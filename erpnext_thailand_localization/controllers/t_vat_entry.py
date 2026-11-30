@@ -34,8 +34,26 @@ class VATEntryTest:
 			entry.tax_amount = 7
 			with self.assertRaisesRegex(frappe.ValidationError, "same sign"):
 				entry.validate_amounts()
-			entry.tax_base = 0
-			with self.assertRaisesRegex(frappe.ValidationError, "must not be zero"):
+			# A fully deducted deposit has no remaining tax base or VAT.
+			entry.tax_base, entry.tax_amount = 0, 0
+			entry.validate_amounts()
+			self.assertEqual(entry.tax_rate, 0)
+			entry.tax_amount = 7
+			with self.assertRaisesRegex(
+				frappe.ValidationError, "must not be zero when VAT amount is nonzero"
+			):
+				entry.validate_amounts()
+			entry.tax_amount = -7
+			with self.assertRaisesRegex(
+				frappe.ValidationError, "must not be zero when VAT amount is nonzero"
+			):
+				entry.validate_amounts()
+			# Preserve finite-number validation before the zero-base shortcut.
+			entry.tax_amount = float("inf")
+			with self.assertRaisesRegex(frappe.ValidationError, "finite numbers"):
+				entry.validate_amounts()
+			entry.tax_base, entry.tax_amount = float("nan"), 0
+			with self.assertRaisesRegex(frappe.ValidationError, "finite numbers"):
 				entry.validate_amounts()
 
 		def test_validate_account(self):

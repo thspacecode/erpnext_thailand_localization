@@ -66,7 +66,10 @@ class VATEntry(Document):
 		if not all(isfinite(flt(self.get(field))) for field in ("tax_base", "tax_amount")):
 			frappe.throw(_("VAT amounts must be finite numbers."))
 		if not flt(self.tax_base):
-			frappe.throw(_("Tax base must not be zero."))
+			if flt(self.tax_amount):
+				frappe.throw(_("Tax base must not be zero when VAT amount is nonzero."))
+			self.tax_rate = 0
+			return
 		if flt(self.tax_base) * flt(self.tax_amount) < 0:
 			frappe.throw(_("Tax base and VAT amount must have the same sign."))
 		self.tax_rate = flt(flt(self.tax_amount) / flt(self.tax_base) * 100, 6)
