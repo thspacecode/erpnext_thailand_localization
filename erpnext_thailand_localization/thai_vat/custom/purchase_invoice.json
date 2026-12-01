@@ -121,6 +121,29 @@
    "property_type": "Data",
    "row_name": null,
    "value": "Supplier Invoice No / Tax Invoice No"
+  },
+  {
+   "_assign": null,
+   "_comments": null,
+   "_liked_by": null,
+   "_user_tags": null,
+   "creation": "2026-12-01 16:01:44.845786",
+   "default_value": null,
+   "doc_type": "Purchase Invoice",
+   "docstatus": 0,
+   "doctype_or_field": "DocField",
+   "field_name": "custom_vat_posting_date",
+   "idx": 0,
+   "is_system_generated": 0,
+   "modified": "2026-12-01 16:01:44.845786",
+   "modified_by": "Administrator",
+   "module": "Thai VAT",
+   "name": "Purchase Invoice-custom_vat_posting_date-show_description_on_click",
+   "owner": "Administrator",
+   "property": "show_description_on_click",
+   "property_type": "Check",
+   "row_name": null,
+   "value": "1"
   }
  ],
  "sync_on_migrate": 1
