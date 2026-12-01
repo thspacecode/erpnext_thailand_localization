@@ -28,7 +28,6 @@ override_whitelisted_methods = {
 }
 override_doctype_dashboards = {
 	"Payment Entry": "erpnext_thailand_localization.thai_wht.payment_entry_dashboard.get_dashboard_data",
-	"Purchase Invoice": "erpnext_thailand_localization.thai_vat.purchase_invoice_dashboard.get_dashboard_data",
 }
 
 # Includes in <head>
