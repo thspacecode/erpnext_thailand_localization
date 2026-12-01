@@ -94,10 +94,18 @@ def create_entries(source, rows):
 		identity = hashlib.sha256(json.dumps(sorted(row.identities)).encode()).hexdigest()
 		key = generation_key(source.doctype, source.name, identity)
 		existing = frappe.db.get_value(doctype, {"generation_key": key}, "name")
+		amended_from = None
+		if doctype == "Purchase VAT Entry" and row.get("undue_vat_account"):
+			while existing and frappe.db.get_value(doctype, existing, "docstatus") == 2:
+				amended_from = existing
+				key = generation_key(source.doctype, source.name, f"{identity}:{amended_from}")
+				existing = frappe.db.get_value(doctype, {"generation_key": key}, "name")
 		if existing:
 			entries.append(frappe.get_doc(doctype, existing))
 			continue
 		entry = frappe.new_doc(doctype)
+		if amended_from:
+			entry.amended_from = amended_from
 		for field in (
 			"party",
 			"party_name",
