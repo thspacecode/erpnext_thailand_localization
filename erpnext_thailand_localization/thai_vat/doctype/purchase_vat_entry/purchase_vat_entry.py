@@ -126,7 +126,8 @@ class PurchaseVATEntry(VATEntry):
 			if generation_key(
 				invoice.doctype,
 				invoice.name,
-				hashlib.sha256(json.dumps(sorted(row.identities)).encode()).hexdigest(),
+				hashlib.sha256(json.dumps(sorted(row.identities)).encode()).hexdigest()
+				+ (f":{self.amended_from}" if self.amended_from else ""),
 			)
 			== self.generation_key
 		]
