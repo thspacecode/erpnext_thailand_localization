@@ -17,9 +17,7 @@ class PP30Filing(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
-		from erpnext_thailand_localization.thai_vat.doctype.pp30_branch.pp30_branch import (
-			PP30Branch,
-		)
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_branch.pp30_branch import PP30Branch
 		from erpnext_thailand_localization.thai_vat.doctype.pp30_purchase_entry.pp30_purchase_entry import (
 			PP30PurchaseEntry,
 		)
@@ -32,6 +30,7 @@ class PP30Filing(Document):
 		branches: DF.Table[PP30Branch]
 		carried_forward_credit: DF.Currency
 		company: DF.Link
+		company_address_display: DF.SmallText | None
 		company_tax_address: DF.Link
 		excess_vat: DF.Currency
 		excess_vat_before_credit: DF.Currency
@@ -230,12 +229,8 @@ class PP30Filing(Document):
 				if not start <= getdate(entry.report_date) <= end:
 					frappe.throw(_("VAT Entry must belong to the PP30 reporting period."))
 				entry.validate_report_details()
-				if (
-					entry.company_currency != "THB"
-					or entry.company_tax_id != self.tax_id
-					or int(entry.company_branch_code) != int(self.branch_no)
-				):
-					frappe.throw(_("VAT Entry taxpayer details must match PP30 and use THB."))
+				if entry.company_currency != "THB":
+					frappe.throw(_("VAT Entry must use THB."))
 				if self.get_other_return(doctype, entry.name):
 					frappe.throw(_("VAT Entry is already used by another submitted PP30."))
 				base, tax = self.signed_money(entry.tax_base), self.signed_money(entry.tax_amount)
@@ -274,6 +269,9 @@ class PP30Filing(Document):
 		return sorted(entries, key=lambda e: (str(e.tax_invoice_date), e.tax_invoice_number, e.name))
 
 	def set_company_details(self):
+		previous = self.get_doc_before_save()
+		if self.docstatus == 2 or (self.docstatus == 1 and (not previous or previous.docstatus == 1)):
+			return
 		company = frappe.get_doc("Company", self.company)
 		company.check_permission("read")
 		if company.default_currency != "THB":
@@ -287,3 +285,8 @@ class PP30Filing(Document):
 		self.branch_no = address.branch_code
 		self.taxpayer_name = company.company_name
 		self.tax_id = company.tax_id
+		self.company_address_display = ", ".join(
+			str(address.get(field))
+			for field in ("address_line1", "address_line2", "city", "state", "pincode", "country")
+			if address.get(field)
+		)

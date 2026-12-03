@@ -22,7 +22,7 @@ class VATEntry(Document):
 		self.validate_amounts()
 		self.set_party_details()
 		if self.company_tax_address:
-			self.set_company_details()
+			self.validate_company_details()
 
 	def validate_account(self):
 		company = frappe.get_cached_doc("Company", self.company)
@@ -85,7 +85,7 @@ class VATEntry(Document):
 
 	def before_submit(self):
 		self.set_party_details()
-		self.set_company_details()
+		self.validate_company_details()
 		self.validate_report_details()
 
 	def before_cancel(self):
@@ -97,7 +97,7 @@ class VATEntry(Document):
 		if rows and frappe.db.exists("PP30 Filing", {"name": ["in", rows], "docstatus": 1}):
 			frappe.throw(_("Cancel the submitted PP30 before cancelling this VAT Entry."))
 
-	def set_company_details(self):
+	def validate_company_details(self):
 		company = frappe.get_doc("Company", self.company)
 		company.check_permission("read")
 		if company.default_currency != "THB":
@@ -108,28 +108,25 @@ class VATEntry(Document):
 		address.check_permission("read")
 		if not any(row.link_doctype == "Company" and row.link_name == self.company for row in address.links):
 			frappe.throw(_("Company Tax Address must belong to the selected Company."))
-		self.company_taxpayer_name = company.company_name
-		self.company_tax_id = company.tax_id
-		self.company_branch_code = address.get("branch_code")
-		self.company_address_display = ", ".join(
-			str(address.get(field))
-			for field in ("address_line1", "address_line2", "city", "state", "pincode", "country")
-			if address.get(field)
-		)
 
 	def validate_report_details(self):
 		for field in ("tax_invoice_number", "tax_invoice_date", "report_date"):
 			if not self.get(field):
 				frappe.throw(_("Tax invoice number, date and report date are required before submission."))
-		for label, value in ((_("Tax ID"), self.tax_id), (_("Company Tax ID"), self.company_tax_id)):
-			if not value or not value.isascii() or not value.isdigit() or len(value) != 13:
-				frappe.throw(_("{0} must contain exactly 13 digits.").format(label))
-		for label, value in (
-			(_("Branch Code"), self.branch_code),
-			(_("Company Branch Code"), self.company_branch_code),
+		if (
+			not self.tax_id
+			or not self.tax_id.isascii()
+			or not self.tax_id.isdigit()
+			or len(self.tax_id) != 13
 		):
-			if not value or not value.isascii() or not value.isdigit() or len(value) > 5:
-				frappe.throw(_("{0} must contain 1 to 5 digits.").format(label))
+			frappe.throw(_("Tax ID must contain exactly 13 digits."))
+		if (
+			not self.branch_code
+			or not self.branch_code.isascii()
+			or not self.branch_code.isdigit()
+			or len(self.branch_code) > 5
+		):
+			frappe.throw(_("Branch Code must contain 1 to 5 digits."))
 		if not self.party_name:
 			frappe.throw(_("Party Name is required for VAT reporting."))
 		if self.vat_category != "Taxable" and flt(self.tax_amount):
