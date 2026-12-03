@@ -1,0 +1,172 @@
+"""Map source events to the localization register service, never GL events."""
+
+import frappe
+from frappe import _
+from frappe.utils import flt
+
+from erpnext_thailand_localization.thai_vat.service.vat_entry import (
+	cancel_entries,
+	create_entries,
+)
+
+
+def source_details(invoice):
+	return dict(
+		direction="Sales",
+		party=invoice.get("customer"),
+		party_name=invoice.get("customer_name"),
+		tax_id=invoice.get("tax_id"),
+		branch_code=invoice.get("branch_code"),
+		company_tax_address=invoice.get("company_address"),
+		tax_invoice_number=invoice.name,
+		tax_invoice_date=invoice.posting_date,
+		report_date=invoice.posting_date,
+	)
+
+
+def invoice_rows(invoice):
+	"""Use the recognized VAT account and actual item tax amounts, not a fixed rate."""
+	if invoice.doctype != "Sales Invoice":
+		return []
+	account = frappe.get_cached_value("Company", invoice.company, "sales_value_added_tax_account")
+	taxes = [row for row in invoice.taxes if row.account_head == account]
+	if not taxes:
+		return []
+	rows = []
+	used = set()
+	for tax in taxes:
+		details = [row for row in invoice.get("item_wise_tax_details") or [] if row.tax_row == tax.name]
+		for item in invoice.items:
+			category = invoice_vat_category(invoice, item, account)
+			item_details = [detail for detail in details if detail.item_row == item.name]
+			if category == "Exempt" and not item_details:
+				if item.name in used:
+					frappe.throw(_("Multiple VAT charges on one item are not supported."))
+				used.add(item.name)
+				if flt(item.base_net_amount):
+					row = source_details(invoice)
+					row.update(
+						source_identity=f"{tax.name}:{item.name}",
+						vat_category="Exempt",
+						rate=0,
+						tax_base=item.base_net_amount,
+						tax_amount=0,
+					)
+					rows.append(row)
+				continue
+			if not item_details:
+				frappe.throw(_("Item VAT amounts are unavailable."))
+			for detail in item_details:
+				if detail.item_row in used:
+					frappe.throw(_("Multiple VAT charges on one item are not supported."))
+				used.add(detail.item_row)
+				if not flt(detail.taxable_amount):
+					continue
+				if category == "Exempt" and (flt(detail.rate) or flt(detail.amount)):
+					frappe.throw(_("Exempt VAT source details must have zero rate and amount."))
+				if not flt(detail.rate):
+					category = "Exempt" if category == "Exempt" else "Zero Rated"
+				else:
+					category = "Taxable"
+				row = source_details(invoice)
+				row.update(
+					source_identity=f"{tax.name}:{detail.item_row}",
+					vat_category=category,
+					rate=detail.rate,
+					tax_base=detail.taxable_amount,
+					tax_amount=detail.amount,
+				)
+				rows.append(row)
+	return rows
+
+
+def invoice_vat_category(invoice, item, account):
+	"""Use the sales item's explicit exemption flag, not a zero tax amount."""
+	if invoice.doctype == "Sales Invoice" and item.item_tax_template:
+		template = frappe.get_cached_doc("Item Tax Template", item.item_tax_template)
+		if any(row.tax_type == account and row.not_applicable for row in template.taxes):
+			return "Exempt"
+	return "Taxable"
+
+
+def payment_rows(payment):
+	"""Read the persisted conversion share. Do not calculate VAT again."""
+	rows = []
+	for conversion in payment.get("custom_vat_conversions") or []:
+		if conversion.reference_doctype != "Sales Invoice":
+			continue
+		invoice = frappe.get_doc("Sales Invoice", conversion.reference_name)
+		company = frappe.get_cached_doc("Company", payment.company)
+		templates = {
+			row.tax_template for row in company.get("custom_undue_sales_value_added_tax_templates") or []
+		}
+		if company.get("default_undue_sales_value_added_tax_template"):
+			templates.add(company.default_undue_sales_value_added_tax_template)
+		if invoice.company != payment.company or invoice.taxes_and_charges not in templates:
+			continue
+		account = frappe.get_cached_value("Company", payment.company, "sales_value_added_tax_account")
+		if conversion.account != account:
+			continue
+		amount = flt(conversion.credit) - flt(conversion.debit)
+		if not amount:
+			continue
+		row = source_details(invoice)
+		row.update(
+			source_identity=conversion.name,
+			tax_invoice_identity=f"{invoice.doctype}:{invoice.name}",
+			vat_category="Taxable",
+			tax_base=conversion.tax_base,
+			tax_amount=amount,
+			report_date=payment.posting_date,
+			tax_invoice_number=None,
+			tax_invoice_date=None,
+		)
+		if (
+			payment.get("custom_payment_receipt")
+			and payment.get("custom_payment_receipt_type") == "Sales Payment Receipt"
+		):
+			receipt = frappe.get_doc(payment.custom_payment_receipt_type, payment.custom_payment_receipt)
+			row.update(tax_invoice_number=receipt.name, tax_invoice_date=receipt.posting_date)
+		rows.append(row)
+	return rows
+
+
+def on_submit(doc, method=None):
+	"""Generate sales register drafts from recognized invoice or payment VAT."""
+	if doc.doctype == "Sales Invoice":
+		rows = invoice_rows(doc)
+	elif doc.doctype == "Payment Entry":
+		rows = payment_rows(doc)
+	else:
+		return
+	if rows:
+		create_entries(doc, rows)
+
+
+def before_cancel(doc, method=None):
+	cancel_entries(doc)
+	# ERPNext's link check must not block the generated cancellation tombstones.
+	doc.ignore_linked_doctypes = (
+		*getattr(doc, "ignore_linked_doctypes", ()),
+		"Purchase VAT Entry",
+		"Sales VAT Entry",
+	)
+
+
+def clear_purchase_invoice_tax_details(doc, method=None):
+	"""Clear all supplier tax details after cancelling the last active undue VAT entry."""
+	if not doc.undue_vat_account or doc.voucher_type != "Purchase Invoice":
+		return
+	invoice = frappe.get_doc("Purchase Invoice", doc.voucher_no, for_update=True)
+	if frappe.db.exists(
+		"Purchase VAT Entry",
+		{"voucher_type": "Purchase Invoice", "voucher_no": invoice.name, "docstatus": ["!=", 2]},
+	):
+		return
+	# Cancellation owns this derived cleanup, including when invoice cancellation calls it.
+	frappe.db.set_value(
+		"Purchase Invoice",
+		invoice.name,
+		{"bill_no": "", "bill_date": None, "custom_vat_posting_date": None},
+	)
+	frappe.clear_document_cache("Purchase Invoice", invoice.name)
