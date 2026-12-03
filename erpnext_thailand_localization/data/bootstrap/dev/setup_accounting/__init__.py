@@ -1,22 +1,15 @@
-from pathlib import Path
-
 import frappe
 
 from erpnext_thailand_localization.data.bootstrap.abc.setup_accounting import SetupAccounting
 
 
 class SetupAccountingDev(SetupAccounting):
-	data_csv_path = Path(__file__).parent / "assets"
-
-	def make(self):
-		self.make_account()
-		self.update_company()
-		return self.report
-
 	def make_account(self) -> None:
-		self.csv_loader(
+		self.make_from_csv(
 			"Account",
-			csv_replacements={
+			"Account.csv",
+			mode="insert_named",
+			replacements={
 				"asset_root": self.get_root_account("Asset"),
 				"liability_root": self.get_root_account("Liability"),
 			},

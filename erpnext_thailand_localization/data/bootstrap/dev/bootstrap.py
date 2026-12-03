@@ -2,6 +2,7 @@ from erpnext_thailand_localization.data.abc.helper.dev_bootstrap_marker import (
 	bootstrap_dev_is_done,
 	mark_bootstrap_dev_as_done,
 )
+from erpnext_thailand_localization.data.abc.helper.report import merge_report
 from erpnext_thailand_localization.data.bootstrap.dev.setup_accounting import SetupAccountingDev
 from erpnext_thailand_localization.data.bootstrap.dev.setup_master_data import SetupMasterDataDev
 from erpnext_thailand_localization.data.bootstrap.dev.setup_site import SetupSiteDev
@@ -17,9 +18,13 @@ def execute():
 	if bootstrap_dev_is_done():
 		return report
 
-	for step in (SetupSiteDev(), SetupAccountingDev(), SetupMasterDataDev(), SetupTransactionsDev()):
-		for action, changes in step.make().items():
-			for doctype, names in changes.items():
-				report[action].setdefault(doctype, []).extend(names)
+	report = merge_report(
+		[
+			SetupSiteDev().make(),
+			SetupAccountingDev().make(),
+			SetupMasterDataDev().make(),
+			SetupTransactionsDev().make(),
+		]
+	)
 	mark_bootstrap_dev_as_done()
 	return report

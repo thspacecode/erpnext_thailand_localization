@@ -52,41 +52,6 @@ class InvoiceItem(TypedDict):
 class SetupTransactionsDev(SetupTransactions):
 	"""Set up transactions for development. Avoid using these transactions in test cases."""
 
-	def make(self) -> Report:
-		self.company_address = self.make_company_address()
-
-		sales_invoices = self.make_sales_invoice()
-		for invoice in sales_invoices:
-			# Keep Vance Refrigeration as an unpaid sales invoice scenario.
-			if invoice.customer == "Vance Refrigeration":
-				continue
-			payment_entry = self.make_payment_entry(invoice, invoice.posting_date)
-			self.make_sales_withholding_tax_entry(invoice, payment_entry)
-
-		purchase_invoices = self.make_purchase_invoice()
-		purchase_entries = {}
-		for invoice in purchase_invoices:
-			# Keep one Aaron Grandy purchase invoice unpaid for payment-entry development.
-			if invoice.bill_no == "AG-LEGAL-CONSULTING-UNPAID-001":
-				continue
-			payment_entry = self.make_payment_entry(invoice, invoice.posting_date)
-			purchase_entries[invoice.bill_no] = self.make_purchase_withholding_tax_entry(payment_entry)
-
-		two_months_ago = self.get_month_date(-2)
-		period_key = getdate(two_months_ago).strftime("%Y-%m")
-		self.make_pnd_filing(
-			"PND3 Filing",
-			two_months_ago,
-			[purchase_entries[f"AG-LEGAL-CONSULTING-{period_key}"]],
-		)
-		self.make_pnd_filing(
-			"PND53 Filing",
-			two_months_ago,
-			[purchase_entries[f"HPC-DELIVERY-SERVICE-{period_key}"]],
-		)
-
-		return self.report
-
 	def make_company_address(self) -> str:
 		address: "Address" = CompanyAddressFactory.create(
 			address_title=self.company,

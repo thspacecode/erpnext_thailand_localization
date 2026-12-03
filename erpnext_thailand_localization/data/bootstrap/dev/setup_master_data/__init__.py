@@ -1,26 +1,14 @@
-from pathlib import Path
-
 import frappe
 
 from erpnext_thailand_localization.data.bootstrap.abc.setup_master_data import SetupMasterData
 
 
 class SetupMasterDataDev(SetupMasterData):
-	data_csv_path = Path(__file__).parent / "assets"
-
-	def make(self):
-		self.make_customer()
-		self.make_supplier()
-		self.set_thai_localization_settings()
-		self.make_item()
-		self.make_party_addresses()
-		return self.report
-
 	def make_customer(self) -> None:
-		self.csv_loader("Customer")
+		self.make_from_csv("Customer", "Customer.csv", mode="insert_named")
 
 	def make_supplier(self) -> None:
-		self.csv_loader("Supplier")
+		self.make_from_csv("Supplier", "Supplier.csv", mode="insert_named")
 
 	def set_thai_localization_settings(self) -> None:
 		settings = frappe.get_doc("Thai Localization Settings")
@@ -29,7 +17,7 @@ class SetupMasterDataDev(SetupMasterData):
 
 	def make_item(self) -> None:
 		self.set_service_undue_vat()
-		self.csv_loader("Item")
+		self.make_from_csv("Item", "Item.csv", mode="insert_named")
 
 	def set_service_undue_vat(self) -> None:
 		"""Allow service Items to inherit undue VAT in both directions."""
@@ -38,4 +26,4 @@ class SetupMasterDataDev(SetupMasterData):
 		group.save()
 
 	def make_party_addresses(self) -> None:
-		self.csv_loader("Address")
+		self.make_from_csv("Address", "Address.csv", mode="insert_named")

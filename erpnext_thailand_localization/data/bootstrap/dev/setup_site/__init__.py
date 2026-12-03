@@ -1,22 +1,12 @@
-from pathlib import Path
-
 import frappe
 
 from erpnext_thailand_localization.data.bootstrap.abc.setup_site import SetupSite
 
 
 class SetupSiteDev(SetupSite):
-	data_csv_path = Path(__file__).parent / "assets"
-
-	def make(self):
-		self.hotfix_standard_price()
-		self.complete_setup_wizard()
-		self.complete_module_onboarding()
-		return self.report
-
 	def hotfix_standard_price(self) -> None:
 		"""Pre-seed ERPNext defaults required before its setup wizard runs."""
-		self.csv_loader("Price List", mode="upsert")
+		self.make_from_csv("Price List", "Price List.csv", mode="upsert")
 
 	def complete_setup_wizard(self) -> None:
 		from frappe.desk.page.setup_wizard.setup_wizard import setup_complete

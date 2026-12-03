@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from erpnext_thailand_localization.data.abc import BaseImporter, Report
 
 
@@ -10,9 +8,11 @@ class SetWithholdingTax(BaseImporter):
 	maintained by the company's accounting team.
 	"""
 
-	data_csv_path = Path(__file__).parent / "assets"
-
 	def make(self) -> Report:
-		self.csv_loader("Thai Withholding Tax Category", mode="skip_existing")
-		self.csv_loader("Thai Withholding Tax Income Type", mode="skip_existing")
+		self.make_from_csv(
+			"Thai Withholding Tax Category", "Thai Withholding Tax Category.csv", mode="skip_existing"
+		)
+		self.make_from_csv(
+			"Thai Withholding Tax Income Type", "Thai Withholding Tax Income Type.csv", mode="skip_existing"
+		)
 		return self.report
