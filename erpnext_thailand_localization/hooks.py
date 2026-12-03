@@ -160,6 +160,20 @@ app_include_js = "/assets/erpnext_thailand_localization/js/pnd_filing.js"
 
 doc_events = {
 	"Address": {"validate": "erpnext_thailand_localization.thai_wht.address.validate_address"},
+	"Sales Invoice": {
+		"on_submit": "erpnext_thailand_localization.doc_events.vat_entry.on_submit",
+		"before_cancel": "erpnext_thailand_localization.doc_events.vat_entry.before_cancel",
+	},
+	"Purchase Invoice": {
+		"before_cancel": "erpnext_thailand_localization.doc_events.vat_entry.before_cancel",
+	},
+	"Payment Entry": {
+		"on_submit": "erpnext_thailand_localization.doc_events.vat_entry.on_submit",
+		"before_cancel": "erpnext_thailand_localization.doc_events.vat_entry.before_cancel",
+	},
+	"Purchase VAT Entry": {
+		"on_cancel": "erpnext_thailand_localization.doc_events.vat_entry.clear_purchase_invoice_tax_details",
+	},
 }
 
 # Scheduled Tasks
