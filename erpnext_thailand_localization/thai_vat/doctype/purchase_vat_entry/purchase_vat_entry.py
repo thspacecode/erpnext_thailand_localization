@@ -27,12 +27,8 @@ class PurchaseVATEntry(VATEntry):
 		amended_from: DF.Link | None
 		branch_code: DF.Data | None
 		company: DF.Link
-		company_address_display: DF.SmallText | None
-		company_branch_code: DF.Data | None
 		company_currency: DF.Link | None
 		company_tax_address: DF.Link | None
-		company_tax_id: DF.Data | None
-		company_taxpayer_name: DF.Data | None
 		conversion_cost_center: DF.Link | None
 		generation_key: DF.Data | None
 		gl_entry: DF.Link | None

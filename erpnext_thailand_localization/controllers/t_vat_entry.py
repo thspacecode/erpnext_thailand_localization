@@ -146,8 +146,6 @@ class VATEntryTest:
 					report_date="2026-11-01",
 					tax_id="0105551234567",
 					branch_code="00000",
-					company_tax_id="0105557654321",
-					company_branch_code="00001",
 					vat_category="Taxable",
 				)
 			)
@@ -161,8 +159,8 @@ class VATEntryTest:
 			with self.assertRaisesRegex(frappe.ValidationError, "must have zero VAT"):
 				entry.validate_report_details()
 
-		def test_set_company_details(self):
-			"""Copy establishment details and reject an address linked to another Company."""
+		def test_validate_company_details(self):
+			"""Validate the establishment link without storing company snapshots."""
 			entry = self.make_entry()
 			entry.company_tax_address = "Office"
 			company = frappe.get_doc(
@@ -181,13 +179,10 @@ class VATEntryTest:
 				patch.object(type(company), "check_permission"),
 				patch.object(type(address), "check_permission"),
 			):
-				entry.set_company_details()
-				self.assertEqual(entry.company_taxpayer_name, "Company Name")
-				self.assertEqual(entry.company_branch_code, "00001")
-				self.assertIn("1 Main Road", entry.company_address_display)
+				entry.validate_company_details()
 				address.links[0].link_name = "Other"
 				with self.assertRaisesRegex(frappe.ValidationError, "must belong to the selected Company"):
-					entry.set_company_details()
+					entry.validate_company_details()
 
 		def test_before_cancel(self):
 			"""Require cancellation of a submitted return before its source VAT Entry."""

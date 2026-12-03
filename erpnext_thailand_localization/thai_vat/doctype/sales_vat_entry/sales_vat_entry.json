@@ -16,10 +16,9 @@
   "branch_code",
   "main_section",
   "company",
-  "company_tax_address",
   "main_column",
+  "company_tax_address",
   "naming_series",
-  "company_currency",
   "tax_invoice_section",
   "tax_invoice_number",
   "tax_invoice_date",
@@ -28,13 +27,15 @@
   "tax_invoice_attachment",
   "source_section",
   "voucher_type",
-  "voucher_no",
   "source_column",
+  "voucher_no",
   "gl_entry",
   "amounts_section",
   "account",
-  "tax_base",
+  "vat_category",
+  "company_currency",
   "amounts_column",
+  "tax_base",
   "tax_rate",
   "tax_amount",
   "more_info_tab",
@@ -44,11 +45,6 @@
   "remarks",
   "connections_tab",
   "tax_invoice_book",
-  "vat_category",
-  "company_taxpayer_name",
-  "company_tax_id",
-  "company_branch_code",
-  "company_address_display",
   "generation_key",
   "source_identity"
  ],
@@ -103,7 +99,6 @@
    "label": "Tax Invoice Date"
   },
   {
-   "description": "Date used to select the VAT reporting period. This does not validate statutory claim deadlines.",
    "fieldname": "report_date",
    "fieldtype": "Date",
    "in_standard_filter": 1,
@@ -135,7 +130,6 @@
    "read_only": 1
   },
   {
-   "description": "Tax ID as shown on the tax invoice.",
    "fieldname": "tax_id",
    "fieldtype": "Data",
    "label": "Tax ID"
@@ -166,7 +160,6 @@
    "reqd": 1
   },
   {
-   "description": "Effective rate calculated from the tax base and VAT amount.",
    "fieldname": "tax_rate",
    "fieldtype": "Percent",
    "label": "VAT Rate (%)",
@@ -230,7 +223,7 @@
   {
    "fieldname": "main_section",
    "fieldtype": "Section Break",
-   "label": "Main Information"
+   "label": "Company Information"
   },
   {
    "fieldname": "main_column",
@@ -285,32 +278,9 @@
    "reqd": 1
   },
   {
-   "fieldname": "company_taxpayer_name",
-   "fieldtype": "Data",
-   "label": "Company Taxpayer Name",
-   "read_only": 1
-  },
-  {
-   "fieldname": "company_tax_id",
-   "fieldtype": "Data",
-   "label": "Company Tax ID",
-   "read_only": 1
-  },
-  {
-   "fieldname": "company_branch_code",
-   "fieldtype": "Data",
-   "label": "Company Branch Code",
-   "read_only": 1
-  },
-  {
-   "fieldname": "company_address_display",
-   "fieldtype": "Small Text",
-   "label": "Company Address",
-   "read_only": 1
-  },
-  {
    "fieldname": "generation_key",
    "fieldtype": "Data",
+   "hidden": 1,
    "label": "Generation Key",
    "no_copy": 1,
    "read_only": 1,
@@ -319,6 +289,7 @@
   {
    "fieldname": "source_identity",
    "fieldtype": "Data",
+   "hidden": 1,
    "label": "Source Identity",
    "no_copy": 1,
    "read_only": 1
@@ -327,8 +298,9 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-13 14:17:45.830125",
+ "modified": "2026-12-03 11:38:06.743653",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Sales VAT Entry",

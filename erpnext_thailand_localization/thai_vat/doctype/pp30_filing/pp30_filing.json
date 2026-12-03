@@ -15,6 +15,7 @@
   "taxpayer_column",
   "branch_no",
   "company_tax_address",
+  "company_address_display",
   "period_section",
   "tax_year",
   "tax_month",
@@ -69,18 +70,18 @@
    "reqd": 1
   },
   {
-   "fetch_from": "company.company_name",
    "fieldname": "taxpayer_name",
    "fieldtype": "Data",
    "label": "Taxpayer Name",
+   "read_only": 1,
    "reqd": 1
   },
   {
-   "fetch_from": "company.tax_id",
    "fieldname": "tax_id",
    "fieldtype": "Data",
    "label": "Tax ID",
    "length": 13,
+   "read_only": 1,
    "reqd": 1
   },
   {
@@ -93,6 +94,7 @@
    "fieldtype": "Data",
    "label": "Branch Number",
    "length": 5,
+   "read_only": 1,
    "reqd": 1
   },
   {
@@ -304,13 +306,20 @@
    "no_copy": 1,
    "options": "PP30 Filing",
    "read_only": 1
+  },
+  {
+   "fieldname": "company_address_display",
+   "fieldtype": "Small Text",
+   "label": "Company Address",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-13 11:50:51.798616",
+ "modified": "2026-12-03 11:30:34.377966",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",

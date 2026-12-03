@@ -1,13 +1,12 @@
 {% include "erpnext_thailand_localization/templates/print_formats/components/vat_style.html.jinja" %}
 {% set entries = doc.get_report_entries(entry_table) %}
-{% set first = entries[0] if entries else none %}
 <div class="vat-print">
 <h2>{{ "รายงานภาษีซื้อ" if entry_table == "purchase_entries" else "รายงานภาษีขาย" }}</h2>
 <p class="vat-center">เดือนภาษี {{ doc.tax_month | e }} ปี {{ doc.tax_year | e }}</p>
 <div class="vat-meta">
-<div>ชื่อผู้ประกอบการ {{ (first.company_taxpayer_name if first else doc.taxpayer_name) | e }}</div>
-<div>เลขประจำตัวผู้เสียภาษีอากร {{ (first.company_tax_id if first else doc.tax_id) | e }}</div>
-<div>สถานประกอบการ {{ (first.company_address_display if first else "") | e }}</div>
+<div>ชื่อผู้ประกอบการ {{ doc.taxpayer_name | e }}</div>
+<div>เลขประจำตัวผู้เสียภาษีอากร {{ doc.tax_id | e }}</div>
+<div>สถานประกอบการ {{ doc.company_address_display | e }}</div>
 <div>{{ "สำนักงานใหญ่" if doc.branch_no | int == 0 else "สาขาที่ " ~ doc.branch_no }}</div>
 </div>
 <p>{{ doc.name | e }} — {{ "Draft" if doc.docstatus == 0 else "Submitted" if doc.docstatus == 1 else "Cancelled" }}</p>

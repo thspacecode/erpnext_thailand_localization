@@ -17,12 +17,8 @@ class SalesVATEntry(VATEntry):
 		amended_from: DF.Link | None
 		branch_code: DF.Data | None
 		company: DF.Link
-		company_address_display: DF.SmallText | None
-		company_branch_code: DF.Data | None
 		company_currency: DF.Link | None
 		company_tax_address: DF.Link | None
-		company_tax_id: DF.Data | None
-		company_taxpayer_name: DF.Data | None
 		generation_key: DF.Data | None
 		gl_entry: DF.Link | None
 		naming_series: DF.Literal["SVAT-.YYYY.-.#####"]

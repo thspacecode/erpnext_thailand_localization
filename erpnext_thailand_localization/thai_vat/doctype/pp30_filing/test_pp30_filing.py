@@ -112,8 +112,6 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 				company="Example",
 				company_tax_address="Office",
 				company_currency="THB",
-				company_tax_id="0105551234567",
-				company_branch_code="00000",
 				party_name="Invoice Party",
 				tax_invoice_number=name,
 				tax_invoice_date="2026-01-15",
@@ -139,6 +137,14 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 			self.assertEqual(doc.sales_amount, Decimal("900.00"))
 			self.assertEqual(doc.input_vat, Decimal("35.00"))
 			self.assertEqual(doc.vat_payable, Decimal("28.00"))
+			sale.company_tax_address = "Other Office"
+			with self.assertRaisesRegex(frappe.ValidationError, "match the PP30 Company and establishment"):
+				doc.calculate_from_entries()
+			sale.company_tax_address = "Office"
+			sale.company_currency = "USD"
+			with self.assertRaisesRegex(frappe.ValidationError, "must use THB"):
+				doc.calculate_from_entries()
+			sale.company_currency = "THB"
 			sale.docstatus = 0
 			with self.assertRaisesRegex(frappe.ValidationError, "Only submitted VAT Entries"):
 				doc.calculate_from_entries()
@@ -193,12 +199,16 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 		from unittest.mock import patch
 
 		doc = frappe.get_doc(
-			doctype="PP30 Filing", name="PP30-PRINT", tax_year=2569, tax_month="01", branch_no="00000"
+			doctype="PP30 Filing",
+			name="PP30-PRINT",
+			tax_year=2569,
+			tax_month="01",
+			branch_no="00000",
+			taxpayer_name="Stored Company",
+			tax_id="0105551234567",
+			company_address_display="Stored Address",
 		)
 		entry = frappe._dict(
-			company_taxpayer_name="Company",
-			company_tax_id="0105551234567",
-			company_address_display="Stored Address",
 			tax_invoice_date="2026-01-15",
 			tax_invoice_number="INV-1",
 			tax_invoice_book="B1",
@@ -218,3 +228,42 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 			self.assertIn("Stored &lt;Supplier&gt;", html)
 			self.assertIn("INV-1", html)
 			self.assertIn("Stored Address", html)
+
+	def test_set_company_details(self):
+		"""Capture taxpayer details on draft and submission; preserve submitted snapshots."""
+		from unittest.mock import patch
+
+		# Arrange: Mock master reads only; exercise the real snapshot method.
+		doc = frappe.get_doc(doctype="PP30 Filing", company="Example", company_tax_address="Office")
+		company = frappe.get_doc(
+			doctype="Company", company_name="Original Company", tax_id="0105551234567", default_currency="THB"
+		)
+		address = frappe.get_doc(
+			doctype="Address",
+			branch_code="00001",
+			address_line1="Original Road",
+			links=[dict(link_doctype="Company", link_name="Example")],
+		)
+		with (
+			patch("frappe.get_doc", side_effect=lambda dt, name: company if dt == "Company" else address),
+			patch.object(type(company), "check_permission"),
+			patch.object(type(address), "check_permission"),
+		):
+			# Act and assert: Drafts refresh, including the final validation before submission.
+			doc.set_company_details()
+			self.assertEqual(doc.taxpayer_name, "Original Company")
+			self.assertEqual(doc.tax_id, "0105551234567")
+			self.assertEqual(doc.branch_no, "00001")
+			self.assertEqual(doc.company_address_display, "Original Road")
+			company.company_name = "Updated Company"
+			doc.docstatus = 1
+			with patch.object(doc, "get_doc_before_save", return_value=frappe._dict(docstatus=0)):
+				doc.set_company_details()
+			self.assertEqual(doc.taxpayer_name, "Updated Company")
+			# Submitted reports keep the saved header without reading changed master records.
+			company.company_name = "Later Company"
+			address.address_line1 = "Later Road"
+			with patch.object(doc, "get_doc_before_save", return_value=frappe._dict(docstatus=1)):
+				doc.set_company_details()
+			self.assertEqual(doc.taxpayer_name, "Updated Company")
+			self.assertEqual(doc.company_address_display, "Original Road")
