@@ -6,3 +6,5 @@
 # Patches added in this section will be executed after doctypes are migrated
 erpnext_thailand_localization.patches.remove_purchase_vat_allowance
 erpnext_thailand_localization.patches.store_pp30_company_address
+
+erpnext_thailand_localization.patches.set_initial_withholding_tax

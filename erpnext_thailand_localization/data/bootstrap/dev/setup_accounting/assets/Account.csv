@@ -1,0 +1,6 @@
+name,account_name,company,parent_account,is_group,account_type
+Thai Withholding Tax Receivable - DM,Thai Withholding Tax Receivable,Dunder Mifflin,{{ asset_root }},1,
+Sales Withholding Tax Receivable - DM,Sales Withholding Tax Receivable,Dunder Mifflin,Thai Withholding Tax Receivable - DM,0,Tax
+Thai Withholding Tax Payable - DM,Thai Withholding Tax Payable,Dunder Mifflin,{{ liability_root }},1,
+Purchase Withholding Tax PND 3 Payable - DM,Purchase Withholding Tax PND 3 Payable,Dunder Mifflin,Thai Withholding Tax Payable - DM,0,Tax
+Purchase Withholding Tax PND 53 Payable - DM,Purchase Withholding Tax PND 53 Payable,Dunder Mifflin,Thai Withholding Tax Payable - DM,0,Tax

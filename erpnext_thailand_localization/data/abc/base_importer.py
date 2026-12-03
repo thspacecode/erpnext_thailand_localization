@@ -37,8 +37,14 @@ class BaseImporter(ABC):
 				self.report[change_type].setdefault(doctype, []).extend(names)
 		return self.report
 
-	def csv_loader(self, filename: str, csv_replacements: Mapping[str, str] | None = None) -> Report:
-		"""Create or update DocType records from a CSV file.
+	def csv_loader(
+		self,
+		filename: str,
+		csv_replacements: Mapping[str, str] | None = None,
+		*,
+		mode: Literal["insert", "upsert", "skip_existing"] = "insert",
+	) -> Report:
+		"""Import CSV records with explicit insert, upsert, or skip-existing behavior.
 
 		File naming convention:
 		- Name the file exactly after the parent DocType, including spaces and capitalization.
@@ -93,6 +99,8 @@ class BaseImporter(ABC):
 		The method returns the importer's cumulative created, updated, and skipped
 		report.
 		"""
+		if mode not in ("insert", "upsert", "skip_existing"):
+			raise ValueError("Invalid CSV import mode")
 		if self.data_csv_path is None:
 			raise ValueError("data_csv_path must be configured")
 
@@ -181,7 +189,7 @@ class BaseImporter(ABC):
 
 		for expected_values in records:
 			name = get_record_name(expected_values)
-			if not frappe.db.exists(doctype, name):
+			if mode == "insert" or not frappe.db.exists(doctype, name):
 				doc = frappe.get_doc({"doctype": doctype, **expected_values})
 				if expected_values.get("name"):
 					doc.flags.name_set = True
@@ -190,6 +198,10 @@ class BaseImporter(ABC):
 						child.flags.name_set = True
 				doc.insert()
 				self.record_change("created", doctype, doc.name)
+				continue
+
+			if mode == "skip_existing":
+				self.record_change("skipped", doctype, name)
 				continue
 
 			doc = frappe.get_doc(doctype, name)
