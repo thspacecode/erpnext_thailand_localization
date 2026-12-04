@@ -23,6 +23,9 @@ from erpnext_thailand_localization.thai_wht.override_whitelist_method.get_paymen
 from erpnext_thailand_localization.thai_wht.service.pnd_filing import (
 	add_purchase_withholding_tax_entry_to_filing,
 )
+from erpnext_thailand_localization.thai_wht.service.withholding_tax import (
+	is_withholding_tax_payer_eligible,
+)
 
 if TYPE_CHECKING:
 	from erpnext.accounts.doctype.payment_entry.payment_entry import PaymentEntry
@@ -226,7 +229,10 @@ class SetupTransactionsDev(SetupTransactions):
 		self,
 		invoice: "SalesInvoice",
 		payment_entry: "PaymentEntry",
-	) -> "SalesWHTEntry":
+	) -> "SalesWHTEntry | None":
+		"""Create certificates only for customers eligible to withhold tax."""
+		if not is_withholding_tax_payer_eligible("Customer", invoice.customer, invoice.company):
+			return None
 		certificate_number = f"SWHT-{invoice.po_no}"
 		doc = make_sales_withholding_tax_entry(payment_entry.name)
 		doc.naming_series = "SWHT-.YYYY.-.#####"

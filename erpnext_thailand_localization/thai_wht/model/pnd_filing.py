@@ -215,13 +215,16 @@ class PNDFiling(Document):
 			frappe.throw(_("The same Withholding Tax Entry Item cannot be included more than once."))
 
 		for item in self.items:
-			for item_doctype in ("Thai PND 3 Filing Item", "Thai PND 53 Filing Item"):
+			for item_doctype, parent_doctype in (
+				("Thai PND 3 Filing Item", "PND3 Filing"),
+				("Thai PND 53 Filing Item", "PND53 Filing"),
+			):
 				duplicate = frappe.db.get_value(
 					item_doctype,
 					{
 						"withholding_tax_entry_item": item.withholding_tax_entry_item,
 						"parent": ["!=", self.name],
-						"parenttype": item_doctype.removesuffix(" Item"),
+						"parenttype": parent_doctype,
 						"docstatus": 1,
 					},
 					"parent",
