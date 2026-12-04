@@ -41,7 +41,6 @@ add_to_apps_screen = [
 		"name": app_name,
 		"logo": app_logo_url,
 		"title": app_title,
-		"route": "/desk/thai-localization-settings",
 	}
 ]
 
