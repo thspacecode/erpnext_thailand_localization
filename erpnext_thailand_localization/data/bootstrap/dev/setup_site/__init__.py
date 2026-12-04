@@ -31,7 +31,7 @@ class SetupSiteDev(SetupSite):
 	def complete_module_onboarding(self) -> None:
 		for name in frappe.get_all(
 			"Module Onboarding",
-			filters={"is_complete": 0},
+			filters={"is_complete": 0, "module": ["!=", "ERPNext Thailand Localization"]},
 			pluck="name",
 		):
 			doc = frappe.get_doc("Module Onboarding", name)

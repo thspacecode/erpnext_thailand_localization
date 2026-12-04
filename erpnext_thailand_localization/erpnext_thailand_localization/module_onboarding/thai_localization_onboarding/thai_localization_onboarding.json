@@ -1,0 +1,68 @@
+{
+ "allow_roles": [
+  {
+   "role": "Accounts Manager"
+  }
+ ],
+ "creation": "2026-12-04 13:35:24.237150",
+ "docstatus": 0,
+ "doctype": "Module Onboarding",
+ "idx": 0,
+ "is_complete": 0,
+ "modified": "2026-12-04 13:38:48.124004",
+ "modified_by": "Administrator",
+ "module": "ERPNext Thailand Localization",
+ "name": "Thai Localization Onboarding",
+ "owner": "Administrator",
+ "steps": [
+  {
+   "is_optional": 0,
+   "step": "Thai Setup Revenue Department"
+  },
+  {
+   "is_optional": 0,
+   "step": "Thai Setup Company Tax Details"
+  },
+  {
+   "is_optional": 0,
+   "step": "Thai Setup WHT Accounts"
+  },
+  {
+   "is_optional": 0,
+   "step": "Thai Setup WHT Features"
+  },
+  {
+   "is_optional": 0,
+   "step": "Thai Setup VAT Accounts"
+  },
+  {
+   "is_optional": 1,
+   "step": "Thai Setup Undue VAT Accounts"
+  },
+  {
+   "is_optional": 1,
+   "step": "Thai Setup Undue VAT Templates"
+  },
+  {
+   "is_optional": 0,
+   "step": "Thai Setup WHT Reference Data"
+  },
+  {
+   "is_optional": 0,
+   "step": "Thai Setup Party Tax Details"
+  },
+  {
+   "is_optional": 0,
+   "step": "Thai Setup Item WHT Rules"
+  },
+  {
+   "is_optional": 1,
+   "step": "Thai Setup Item Undue VAT"
+  },
+  {
+   "is_optional": 0,
+   "step": "Thai Setup Tax Addresses"
+  }
+ ],
+ "title": "Set up Thailand localization"
+}

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Thai Tax</title>
+  <defs>
+    <clipPath id="flag-clip">
+      <circle cx="48" cy="48" r="12"/>
+    </clipPath>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#163C76"/>
+  <path d="M19 11h17l10 10v27l-5-3-5 3-5-3-5 3-5-3-6 3V15a4 4 0 0 1 4-4Z" fill="#F8FBFF"/>
+  <path d="M36 11v7a3 3 0 0 0 3 3h7Z" fill="#B5D5FF"/>
+  <path d="M21 23h18v5h-2.75l-.75-1.5h-3.25v9.75l2.75 1V39H25v-1.75l2.75-1V26.5H24.5l-.75 1.5H21Z" fill="#2059AC"/>
+  <circle cx="48" cy="48" r="15" fill="#163C76"/>
+  <circle cx="48" cy="48" r="13" fill="#F8FBFF"/>
+  <g clip-path="url(#flag-clip)">
+    <path d="M36 36h24v24H36Z" fill="#A51931"/>
+    <path d="M36 40h24v16H36Z" fill="#FFF"/>
+    <path d="M36 44h24v8H36Z" fill="#2D2A4A"/>
+  </g>
+</svg>

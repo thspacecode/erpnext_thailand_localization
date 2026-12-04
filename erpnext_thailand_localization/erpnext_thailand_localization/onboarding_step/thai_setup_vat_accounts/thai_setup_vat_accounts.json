@@ -1,0 +1,21 @@
+{
+ "action": "Go to Page",
+ "action_label": "Review setup",
+ "creation": "2026-12-04 13:35:24.125797",
+ "description": "Create and assign Purchase Value Added Tax Account and Sales Value Added Tax Account on each Company.\n\nOpening this page marks this review step complete. It does not validate every record. Complete the setup for all applicable Companies before using the feature.",
+ "docstatus": 0,
+ "doctype": "Onboarding Step",
+ "idx": 0,
+ "is_complete": 0,
+ "is_single": 0,
+ "is_skipped": 0,
+ "modified": "2026-12-04 13:35:24.125797",
+ "modified_by": "Administrator",
+ "name": "Thai Setup VAT Accounts",
+ "owner": "Administrator",
+ "path": "List/Company",
+ "show_form_tour": 0,
+ "show_full_form": 0,
+ "title": "Set Company VAT accounts",
+ "validate_action": 0
+}

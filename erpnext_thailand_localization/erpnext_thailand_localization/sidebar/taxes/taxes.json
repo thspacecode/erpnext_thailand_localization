@@ -1,11 +1,27 @@
 {
  "app": "erpnext_thailand_localization",
- "creation": "2026-12-04 11:11:39.407223",
+ "creation": "2026-12-04 13:18:56.916907",
  "docstatus": 0,
  "doctype": "Sidebar",
  "header_icon": "receipt",
  "idx": 0,
  "items": [
+  {
+   "added": 0,
+   "child": 0,
+   "collapsible": 1,
+   "hidden": 0,
+   "icon": "house",
+   "indent": 0,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Home",
+   "link_to": "Taxes Home",
+   "link_type": "Workspace",
+   "open_in_new_tab": 1,
+   "show_arrow": 0,
+   "type": "Link"
+  },
   {
    "added": 0,
    "child": 0,
@@ -142,7 +158,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-04 11:19:55.640674",
+ "modified": "2026-12-04 14:02:39.986300",
  "modified_by": "Administrator",
  "module": "ERPNext Thailand Localization",
  "name": "Taxes",

@@ -1,0 +1,23 @@
+{
+ "creation": "2026-12-04 14:02:39.665251",
+ "currency": "THB",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Purchase VAT Entry",
+ "filters_json": "[\n [\n  \"Purchase VAT Entry\",\n  \"docstatus\",\n  \"=\",\n  1\n ]\n]",
+ "function": "Count",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Submitted Purchase VAT Entries",
+ "modified": "2026-12-04 14:02:39.665251",
+ "modified_by": "Administrator",
+ "module": "ERPNext Thailand Localization",
+ "name": "Submitted Purchase VAT Entries",
+ "owner": "Administrator",
+ "report_function": "Sum",
+ "show_full_number": 0,
+ "show_percentage_stats": 0,
+ "stats_time_interval": "Daily",
+ "type": "Document Type"
+}

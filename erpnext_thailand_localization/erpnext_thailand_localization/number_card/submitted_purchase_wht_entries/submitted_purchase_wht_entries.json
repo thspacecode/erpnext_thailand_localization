@@ -1,0 +1,23 @@
+{
+ "creation": "2026-12-04 14:02:39.673321",
+ "currency": "THB",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Purchase WHT Entry",
+ "filters_json": "[\n [\n  \"Purchase WHT Entry\",\n  \"docstatus\",\n  \"=\",\n  1\n ]\n]",
+ "function": "Count",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Submitted Purchase WHT Entries",
+ "modified": "2026-12-04 14:02:39.673321",
+ "modified_by": "Administrator",
+ "module": "ERPNext Thailand Localization",
+ "name": "Submitted Purchase WHT Entries",
+ "owner": "Administrator",
+ "report_function": "Sum",
+ "show_full_number": 0,
+ "show_percentage_stats": 0,
+ "stats_time_interval": "Daily",
+ "type": "Document Type"
+}
