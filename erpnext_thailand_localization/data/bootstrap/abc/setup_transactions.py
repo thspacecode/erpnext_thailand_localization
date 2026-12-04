@@ -1,12 +1,16 @@
 from abc import abstractmethod
 
+import frappe
 from frappe.utils import getdate
 
-from erpnext_thailand_localization.data.abc import Report
-from erpnext_thailand_localization.data.bootstrap.abc.bootstrap_step import BootstrapStep
+from erpnext_thailand_localization.data.abc import BaseImporter, Report
 
 
-class SetupTransactions(BootstrapStep):
+class SetupTransactions(BaseImporter):
+	def __init__(self, *, company: str):
+		super().__init__()
+		self.company = company
+
 	def make(self) -> Report:
 		self.company_address = self.make_company_address()
 
@@ -73,3 +77,27 @@ class SetupTransactions(BootstrapStep):
 	@abstractmethod
 	def make_purchase_withholding_tax_entry(self, payment_entry):
 		raise NotImplementedError
+
+	def get_leaf_account(self, root_type: str, account_type: str | None = None) -> str:
+		filters = {
+			"company": self.company,
+			"root_type": root_type,
+			"is_group": 0,
+			"disabled": 0,
+		}
+		if account_type:
+			filters["account_type"] = account_type
+
+		account = frappe.db.get_value("Account", filters, "name", order_by="lft asc")
+		if not account and account_type:
+			filters.pop("account_type")
+			account = frappe.db.get_value("Account", filters, "name", order_by="lft asc")
+		if not account:
+			frappe.throw(f"No active {root_type} account exists for Company {self.company}.")
+		return account
+
+	def get_company_account(self, default_field: str, root_type: str, account_type: str) -> str:
+		account = frappe.get_cached_value("Company", self.company, default_field)
+		if account and not frappe.get_cached_value("Account", account, "is_group"):
+			return account
+		return self.get_leaf_account(root_type, account_type)

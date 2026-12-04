@@ -1,9 +1,9 @@
 from abc import abstractmethod
 
-from erpnext_thailand_localization.data.bootstrap.abc.bootstrap_step import BootstrapStep
+from erpnext_thailand_localization.data.abc import BaseImporter
 
 
-class SetupMasterData(BootstrapStep):
+class SetupMasterData(BaseImporter):
 	def make(self):
 		self.make_customer()
 		self.make_supplier()

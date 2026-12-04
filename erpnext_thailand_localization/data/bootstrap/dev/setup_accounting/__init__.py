@@ -4,6 +4,9 @@ from erpnext_thailand_localization.data.bootstrap.abc.setup_accounting import Se
 
 
 class SetupAccountingDev(SetupAccounting):
+	def __init__(self):
+		super().__init__(company="Dunder Mifflin", company_abbr="DM")
+
 	def make_account(self) -> None:
 		self.make_from_csv(
 			"Account",

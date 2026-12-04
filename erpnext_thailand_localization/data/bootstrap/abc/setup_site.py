@@ -1,9 +1,9 @@
 from abc import abstractmethod
 
-from erpnext_thailand_localization.data.bootstrap.abc.bootstrap_step import BootstrapStep
+from erpnext_thailand_localization.data.abc import BaseImporter
 
 
-class SetupSite(BootstrapStep):
+class SetupSite(BaseImporter):
 	def make(self):
 		self.hotfix_standard_price()
 		self.complete_setup_wizard()

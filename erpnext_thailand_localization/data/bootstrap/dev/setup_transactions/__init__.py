@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, TypedDict
 
 import frappe
-from frappe.utils import add_days, add_months, flt, get_first_day, getdate
+from frappe.utils import add_days, add_months, flt, get_first_day, getdate, now_datetime
 from frappe.utils.file_manager import save_file
 
 from erpnext_thailand_localization.data.abc import Report
@@ -51,6 +51,10 @@ class InvoiceItem(TypedDict):
 
 class SetupTransactionsDev(SetupTransactions):
 	"""Set up transactions for development. Avoid using these transactions in test cases."""
+
+	def __init__(self):
+		super().__init__(company="Dunder Mifflin")
+		self.now = now_datetime()
 
 	def make_company_address(self) -> str:
 		address: "Address" = CompanyAddressFactory.create(

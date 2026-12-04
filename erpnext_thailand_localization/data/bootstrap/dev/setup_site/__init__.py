@@ -1,4 +1,5 @@
 import frappe
+from frappe.utils import now_datetime
 
 from erpnext_thailand_localization.data.bootstrap.abc.setup_site import SetupSite
 
@@ -11,15 +12,15 @@ class SetupSiteDev(SetupSite):
 	def complete_setup_wizard(self) -> None:
 		from frappe.desk.page.setup_wizard.setup_wizard import setup_complete
 
-		current_year = self.now.year
+		current_year = now_datetime().year
 		setup_complete(
 			{
 				"currency": "THB",
 				"country": "Thailand",
 				"timezone": "Asia/Bangkok",
 				"language": "English",
-				"company_name": self.company,
-				"company_abbr": self.company_abbr,
+				"company_name": "Dunder Mifflin",
+				"company_abbr": "DM",
 				"chart_of_accounts": "Standard",
 				"fy_start_date": f"{current_year}-01-01",
 				"fy_end_date": f"{current_year}-12-31",
