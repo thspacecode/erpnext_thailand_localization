@@ -1,0 +1,21 @@
+{
+ "action": "Go to Page",
+ "action_label": "Review setup",
+ "creation": "2026-12-04 13:35:24.122483",
+ "description": "Complete the following setup for each Company.\n\n*Company tax details*\n\nOn the first Company tab, set:\n\n- Tax ID\n- Thai Withholding Tax Category\n\n*Withholding tax*\n\nOn the Thai Tax tab, enable these features as needed:\n\n- Enable Sales Withholding Tax\n- Enable Purchase Withholding Tax\n\nAssign these accounts:\n\n- Sales Withholding Tax Account\n- Purchase Withholding Tax PND 3 Account\n- Purchase Withholding Tax PND 53 Account\n\n*VAT accounts*\n\nOn the Thai Tax tab, assign:\n\n- Purchase Value Added Tax Account\n- Sales Value Added Tax Account\n\n*Undue VAT accounts and templates \u2014 Optional*\n\nComplete this setup only if the Company uses undue VAT.\n\nOn the Thai Tax tab, assign:\n\n- Undue Purchase Value Added Tax Account\n- Undue Sales Value Added Tax Account\n\nConversion requires separate active VAT and undue VAT ledger accounts. These accounts must belong to the same Company and use the Company currency.\n\nCreate the applicable tax templates. Set the undue purchase and sales VAT template lists on the Thai Tax tab. Set their default templates.",
+ "docstatus": 0,
+ "doctype": "Onboarding Step",
+ "idx": 0,
+ "is_complete": 0,
+ "is_single": 0,
+ "is_skipped": 0,
+ "modified": "2026-12-04 15:07:10.387681",
+ "modified_by": "Administrator",
+ "name": "Thai Setup Company Tax Details",
+ "owner": "Administrator",
+ "path": "List/Company",
+ "show_form_tour": 0,
+ "show_full_form": 0,
+ "title": "Set Company tax settings",
+ "validate_action": 0
+}

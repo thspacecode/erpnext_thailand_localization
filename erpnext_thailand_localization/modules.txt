@@ -1,3 +1,4 @@
 ERPNext Thailand Localization
 Thai WHT
 Thai VAT
+Thai Setup
