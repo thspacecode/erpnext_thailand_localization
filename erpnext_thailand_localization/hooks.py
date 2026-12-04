@@ -37,7 +37,7 @@ app_include_js = "/assets/erpnext_thailand_localization/js/pnd_filing.js"
 
 add_to_apps_screen = [
 	{
-		"name": "erpnext_thai",
+		"name": "erpnext_thailand_localization",
 		"logo": "/assets/erpnext_thailand_localization/images/erpnext_thai.svg",
 		"title": "ERPNext Thai",
 	}
