@@ -1,6 +1,6 @@
 {
  "app": "erpnext_thailand_localization",
- "creation": "2026-12-04 11:34:16.201239",
+ "creation": "2026-12-04 13:18:58.679233",
  "docstatus": 0,
  "doctype": "Dock",
  "idx": 0,
@@ -9,9 +9,9 @@
    "added": 0,
    "hidden": 0,
    "icon": "calculator-soft",
-   "link_to": "Taxes",
+   "link_to": "Thai Taxes",
    "link_type": "Sidebar",
-   "title": "Taxes"
+   "title": "Thai Taxes"
   },
   {
    "added": 0,
@@ -22,7 +22,7 @@
    "title": "Setup"
   }
  ],
- "modified": "2026-12-04 11:58:00.898985",
+ "modified": "2026-12-04 15:21:00.671258",
  "modified_by": "Administrator",
  "name": "erpnext_thailand_localization",
  "owner": "Administrator",

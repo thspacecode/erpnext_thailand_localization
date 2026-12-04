@@ -158,11 +158,11 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-04 14:02:39.986300",
+ "modified": "2026-12-04 15:21:00.420252",
  "modified_by": "Administrator",
  "module": "ERPNext Thailand Localization",
- "name": "Taxes",
+ "name": "Thai Taxes",
  "owner": "Administrator",
  "standard": 1,
- "title": "Taxes"
+ "title": "Thai Taxes"
 }
