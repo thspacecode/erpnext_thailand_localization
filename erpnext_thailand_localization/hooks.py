@@ -261,3 +261,6 @@ jinja = {
 		"erpnext_thailand_localization.templates.print_formats.withholding_tax_certificate.purchase_withholding_certificate",
 	],
 }
+
+
+after_migrate = "erpnext_thailand_localization.sidebar.setup_accounts_sidebar"
