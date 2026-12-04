@@ -9,9 +9,9 @@
  "doctype": "Module Onboarding",
  "idx": 0,
  "is_complete": 0,
- "modified": "2026-12-04 15:07:10.397284",
+ "modified": "2026-12-04 15:14:54.172565",
  "modified_by": "Administrator",
- "module": "Thai Setup",
+ "module": "ERPNext Thailand Localization",
  "name": "Thai Localization Onboarding",
  "owner": "Administrator",
  "steps": [
