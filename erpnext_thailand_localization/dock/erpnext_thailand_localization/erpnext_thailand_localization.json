@@ -1,6 +1,6 @@
 {
  "app": "erpnext_thailand_localization",
- "creation": "2026-12-04 11:11:39.577165",
+ "creation": "2026-12-04 11:34:16.201239",
  "docstatus": 0,
  "doctype": "Dock",
  "idx": 0,
@@ -12,9 +12,17 @@
    "link_to": "Taxes",
    "link_type": "Sidebar",
    "title": "Taxes"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "sliders-soft",
+   "link_to": "Thai Setup",
+   "link_type": "Sidebar",
+   "title": "Setup"
   }
  ],
- "modified": "2026-12-04 11:19:55.763791",
+ "modified": "2026-12-04 11:58:00.898985",
  "modified_by": "Administrator",
  "name": "erpnext_thailand_localization",
  "owner": "Administrator",
