@@ -1,0 +1,23 @@
+{
+ "app": "erpnext_thailand_localization",
+ "creation": "2026-12-04 11:11:39.577165",
+ "docstatus": 0,
+ "doctype": "Dock",
+ "idx": 0,
+ "items": [
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "calculator-soft",
+   "link_to": "Taxes",
+   "link_type": "Sidebar",
+   "title": "Taxes"
+  }
+ ],
+ "modified": "2026-12-04 11:19:55.763791",
+ "modified_by": "Administrator",
+ "name": "erpnext_thailand_localization",
+ "owner": "Administrator",
+ "standard": 1,
+ "user": ""
+}
