@@ -8,13 +8,13 @@
   {
    "added": 0,
    "hidden": 0,
-   "icon": "receipt",
+   "icon": "calculator-soft",
    "link_to": "Taxes",
    "link_type": "Sidebar",
    "title": "Taxes"
   }
  ],
- "modified": "2026-12-04 11:11:39.577165",
+ "modified": "2026-12-04 11:19:55.763791",
  "modified_by": "Administrator",
  "name": "erpnext_thailand_localization",
  "owner": "Administrator",
