@@ -34,7 +34,7 @@ override_doctype_dashboards = {
 app_include_js = "/assets/erpnext_thailand_localization/js/pnd_filing.js"
 
 # Each item in the list will be shown as an app in the apps page
-app_logo_url = "/assets/erpnext_thailand_localization/images/thailand-localization.svg"
+app_logo_url = "/assets/erpnext_thailand_localization/images/thai-tax.svg"
 
 add_to_apps_screen = [
 	{
