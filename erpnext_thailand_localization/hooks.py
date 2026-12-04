@@ -1,5 +1,5 @@
 app_name = "erpnext_thailand_localization"
-app_title = "ERPNext Thailand Localization"
+app_title = "Thai Loc."
 app_publisher = "SpaceCode Co., Ltd."
 app_description = "Thailand localization for ERPNext"
 app_email = "p@spacecode.co.th"
@@ -40,7 +40,7 @@ add_to_apps_screen = [
 	{
 		"name": app_name,
 		"logo": app_logo_url,
-		"title": "Thailand Localization",
+		"title": app_title,
 		"route": "/desk/thai-localization-settings",
 	}
 ]
