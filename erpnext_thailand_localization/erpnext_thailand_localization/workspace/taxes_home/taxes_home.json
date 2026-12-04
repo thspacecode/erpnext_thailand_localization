@@ -1,15 +1,11 @@
 {
  "charts": [
   {
-   "chart_name": "Monthly Sales VAT Entries",
-   "label": "Monthly Sales VAT Entries"
-  },
-  {
-   "chart_name": "Monthly Purchase VAT Entries",
-   "label": "Monthly Purchase VAT Entries"
+   "chart_name": "Current Year VAT",
+   "label": "Current Year VAT"
   }
  ],
- "content": "[{\"data\": {\"col\": 12, \"onboarding_name\": \"Thai Localization Onboarding\"}, \"id\": \"tax-guide\", \"type\": \"onboarding\"}, {\"data\": {\"col\": 4, \"shortcut_name\": \"New Sales VAT Entry\"}, \"id\": \"sales_vat_entry\", \"type\": \"shortcut\"}, {\"data\": {\"col\": 4, \"shortcut_name\": \"New Purchase VAT Entry\"}, \"id\": \"purchase_vat_entry\", \"type\": \"shortcut\"}, {\"data\": {\"col\": 4, \"shortcut_name\": \"New Sales WHT Entry\"}, \"id\": \"sales_wht_entry\", \"type\": \"shortcut\"}, {\"data\": {\"col\": 4, \"shortcut_name\": \"New Purchase WHT Entry\"}, \"id\": \"purchase_wht_entry\", \"type\": \"shortcut\"}, {\"data\": {\"col\": 4, \"shortcut_name\": \"New PP30 Filing\"}, \"id\": \"pp30_filing\", \"type\": \"shortcut\"}, {\"data\": {\"col\": 4, \"shortcut_name\": \"New PND3 Filing\"}, \"id\": \"pnd3_filing\", \"type\": \"shortcut\"}, {\"data\": {\"col\": 4, \"shortcut_name\": \"New PND53 Filing\"}, \"id\": \"pnd53_filing\", \"type\": \"shortcut\"}, {\"data\": {\"col\": 3, \"number_card_name\": \"Submitted Sales VAT Entries\"}, \"id\": \"submitted_sales_vat_entries\", \"type\": \"number_card\"}, {\"data\": {\"col\": 3, \"number_card_name\": \"Submitted Purchase VAT Entries\"}, \"id\": \"submitted_purchase_vat_entries\", \"type\": \"number_card\"}, {\"data\": {\"col\": 3, \"number_card_name\": \"Submitted Sales WHT Entries\"}, \"id\": \"submitted_sales_wht_entries\", \"type\": \"number_card\"}, {\"data\": {\"col\": 3, \"number_card_name\": \"Submitted Purchase WHT Entries\"}, \"id\": \"submitted_purchase_wht_entries\", \"type\": \"number_card\"}, {\"data\": {\"chart_name\": \"Monthly Sales VAT Entries\", \"col\": 6}, \"id\": \"monthly_sales_vat_entries\", \"type\": \"chart\"}, {\"data\": {\"chart_name\": \"Monthly Purchase VAT Entries\", \"col\": 6}, \"id\": \"monthly_purchase_vat_entries\", \"type\": \"chart\"}, {\"data\": {\"card_name\": \"VAT\", \"col\": 4}, \"id\": \"vat\", \"type\": \"card\"}, {\"data\": {\"card_name\": \"Withholding Tax\", \"col\": 4}, \"id\": \"withholding_tax\", \"type\": \"card\"}, {\"data\": {\"card_name\": \"Tax Setup\", \"col\": 4}, \"id\": \"tax_setup\", \"type\": \"card\"}]",
+ "content": "[{\"data\": {\"col\": 12, \"onboarding_name\": \"Thai Localization Onboarding\"}, \"id\": \"tax-guide\", \"type\": \"onboarding\"}, {\"id\": \"current_year_vat\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Current Year VAT\", \"col\": 12}}, {\"id\": \"total_sales_withholding_tax\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Total Sales Withholding Tax\", \"col\": 4}}]",
  "creation": "2026-12-04 14:02:39.710704",
  "custom_blocks": [],
  "docstatus": 0,
@@ -21,195 +17,15 @@
  "is_hidden": 0,
  "label": "Taxes Home",
  "link_type": "DocType",
- "links": [
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "VAT",
-   "link_count": 0,
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Card Break"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Sales VAT Entry",
-   "link_count": 0,
-   "link_to": "Sales VAT Entry",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Purchase VAT Entry",
-   "link_count": 0,
-   "link_to": "Purchase VAT Entry",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "PP30 Filing",
-   "link_count": 0,
-   "link_to": "PP30 Filing",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Withholding Tax",
-   "link_count": 0,
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Card Break"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Sales WHT Entry",
-   "link_count": 0,
-   "link_to": "Sales WHT Entry",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Purchase WHT Entry",
-   "link_count": 0,
-   "link_to": "Purchase WHT Entry",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "PND3 Filing",
-   "link_count": 0,
-   "link_to": "PND3 Filing",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "PND53 Filing",
-   "link_count": 0,
-   "link_to": "PND53 Filing",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Tax Setup",
-   "link_count": 0,
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Card Break"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Thai Localization Settings",
-   "link_count": 0,
-   "link_to": "Thai Localization Settings",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Company",
-   "link_count": 0,
-   "link_to": "Company",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Supplier",
-   "link_count": 0,
-   "link_to": "Supplier",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Customer",
-   "link_count": 0,
-   "link_to": "Customer",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Item Group",
-   "link_count": 0,
-   "link_to": "Item Group",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Thai Withholding Tax Category",
-   "link_count": 0,
-   "link_to": "Thai Withholding Tax Category",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  },
-  {
-   "hidden": 0,
-   "is_query_report": 0,
-   "label": "Thai Withholding Tax Income Type",
-   "link_count": 0,
-   "link_to": "Thai Withholding Tax Income Type",
-   "link_type": "DocType",
-   "onboard": 0,
-   "type": "Link"
-  }
- ],
- "modified": "2026-12-04 14:02:39.710704",
+ "links": [],
+ "modified": "2026-12-04 16:12:26.465805",
  "modified_by": "Administrator",
  "module": "ERPNext Thailand Localization",
  "name": "Taxes Home",
  "number_cards": [
   {
-   "label": "Submitted Sales VAT Entries",
-   "number_card_name": "Submitted Sales VAT Entries"
-  },
-  {
-   "label": "Submitted Purchase VAT Entries",
-   "number_card_name": "Submitted Purchase VAT Entries"
-  },
-  {
-   "label": "Submitted Sales WHT Entries",
-   "number_card_name": "Submitted Sales WHT Entries"
-  },
-  {
-   "label": "Submitted Purchase WHT Entries",
-   "number_card_name": "Submitted Purchase WHT Entries"
+   "label": "Total Sales Withholding Tax",
+   "number_card_name": "Total Sales Withholding Tax"
   }
  ],
  "owner": "Administrator",
@@ -217,57 +33,7 @@
  "quick_lists": [],
  "roles": [],
  "sequence_id": 0.0,
- "shortcuts": [
-  {
-   "color": "Grey",
-   "doc_view": "New",
-   "label": "New Sales VAT Entry",
-   "link_to": "Sales VAT Entry",
-   "type": "DocType"
-  },
-  {
-   "color": "Grey",
-   "doc_view": "New",
-   "label": "New Purchase VAT Entry",
-   "link_to": "Purchase VAT Entry",
-   "type": "DocType"
-  },
-  {
-   "color": "Grey",
-   "doc_view": "New",
-   "label": "New Sales WHT Entry",
-   "link_to": "Sales WHT Entry",
-   "type": "DocType"
-  },
-  {
-   "color": "Grey",
-   "doc_view": "New",
-   "label": "New Purchase WHT Entry",
-   "link_to": "Purchase WHT Entry",
-   "type": "DocType"
-  },
-  {
-   "color": "Grey",
-   "doc_view": "New",
-   "label": "New PP30 Filing",
-   "link_to": "PP30 Filing",
-   "type": "DocType"
-  },
-  {
-   "color": "Grey",
-   "doc_view": "New",
-   "label": "New PND3 Filing",
-   "link_to": "PND3 Filing",
-   "type": "DocType"
-  },
-  {
-   "color": "Grey",
-   "doc_view": "New",
-   "label": "New PND53 Filing",
-   "link_to": "PND53 Filing",
-   "type": "DocType"
-  }
- ],
+ "shortcuts": [],
  "standard": 1,
  "title": "Taxes Home",
  "type": "Workspace"
