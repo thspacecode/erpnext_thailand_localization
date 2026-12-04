@@ -34,15 +34,16 @@ override_doctype_dashboards = {
 app_include_js = "/assets/erpnext_thailand_localization/js/pnd_filing.js"
 
 # Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "erpnext_thailand_localization",
-# 		"logo": "/assets/erpnext_thailand_localization/logo.png",
-# 		"title": "ERPNext Thailand Localization",
-# 		"route": "/erpnext_thailand_localization",
-# 		"has_permission": "erpnext_thailand_localization.api.permission.has_app_permission"
-# 	}
-# ]
+app_logo_url = "/assets/erpnext_thailand_localization/images/thailand-localization.svg"
+
+add_to_apps_screen = [
+	{
+		"name": app_name,
+		"logo": app_logo_url,
+		"title": "Thailand Localization",
+		"route": "/desk/thai-localization-settings",
+	}
+]
 
 # Includes in <head>
 # ------------------

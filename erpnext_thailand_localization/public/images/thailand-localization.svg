@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Thailand Localization">
+  <defs>
+    <clipPath id="rounded"><rect width="64" height="64" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#rounded)">
+    <path fill="#a51931" d="M0 0h64v64H0z"/>
+    <path fill="#f4f5f8" d="M0 11h64v42H0z"/>
+    <path fill="#2d2a4a" d="M0 22h64v20H0z"/>
+  </g>
+</svg>
