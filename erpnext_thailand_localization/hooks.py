@@ -1,5 +1,5 @@
 app_name = "erpnext_thailand_localization"
-app_title = "Thai Loc."
+app_title = "Thai Tax"
 app_publisher = "SpaceCode Co., Ltd."
 app_description = "Thailand localization for ERPNext"
 app_email = "p@spacecode.co.th"
