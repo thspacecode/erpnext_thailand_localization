@@ -1,5 +1,5 @@
 app_name = "erpnext_thailand_localization"
-app_title = "Thai Tax"
+app_title = "ERPNext Thailand Localization"
 app_publisher = "SpaceCode Co., Ltd."
 app_description = "Thailand localization for ERPNext"
 app_email = "p@spacecode.co.th"
@@ -34,12 +34,11 @@ override_doctype_dashboards = {
 app_include_js = "/assets/erpnext_thailand_localization/js/pnd_filing.js"
 
 # Each item in the list will be shown as an app in the apps page
-app_logo_url = "/assets/erpnext_thailand_localization/images/thai-tax.svg"
 
 add_to_apps_screen = [
 	{
-		"name": app_name,
-		"logo": app_logo_url,
+		"name": "ERPNext Thai",
+		"logo": "/assets/erpnext_thailand_localization/images/thai-tax.svg",
 		"title": app_title,
 	}
 ]
