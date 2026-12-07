@@ -1,11 +1,10 @@
 from decimal import Decimal
+from unittest import TestCase
 
 import frappe
 
-from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 
-
-class TestPP30Filing(ERPNextThaiTestSuite):
+class TestPP30Filing(TestCase):
 	def test_calculate_amounts(self):
 		"""Calculate normal-filing VAT and apply prior-period credit without a fixed tax rate."""
 		# Arrange: Sales contain 200 zero-rated and 100 exempt; credit is 10.
@@ -118,13 +117,14 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 				tax_id="0105557654321",
 				branch_code="00000",
 				report_date="2026-01-15",
-				vat_category="Taxable",
-				**kwargs,
+				vat_details=[dict(vat_category="Taxable", tax_rate=7, **kwargs)],
 			)
 
 		purchase = entry("Purchase VAT Entry", "P1", tax_base=500, tax_amount=35)
 		sale = entry("Sales VAT Entry", "S1", tax_base=1000, tax_amount=70)
 		credit = entry("Sales VAT Entry", "S2", tax_base=-100, tax_amount=-7)
+		sale.append("vat_details", dict(vat_category="Zero Rated", tax_rate=0, tax_base=200, tax_amount=0))
+		sale.append("vat_details", dict(vat_category="Exempt", tax_rate=0, tax_base=100, tax_amount=0))
 		entries = {"P1": purchase, "S1": sale, "S2": credit}
 		# Act and assert: Run real selection validation and arithmetic with mocked source reads.
 		with (
@@ -134,7 +134,9 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 			patch.object(doc, "get_other_return", return_value=None),
 		):
 			doc.calculate_from_entries()
-			self.assertEqual(doc.sales_amount, Decimal("900.00"))
+			self.assertEqual(doc.sales_amount, Decimal("1200.00"))
+			self.assertEqual(doc.zero_rated_sales, Decimal("200.00"))
+			self.assertEqual(doc.exempt_sales, Decimal("100.00"))
 			self.assertEqual(doc.input_vat, Decimal("35.00"))
 			self.assertEqual(doc.vat_payable, Decimal("28.00"))
 			sale.company_tax_address = "Other Office"

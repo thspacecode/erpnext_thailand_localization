@@ -39,9 +39,11 @@ class TestVATSourceEvents(TestCase):
 			credit=35,
 			debit=0,
 			tax_base=500,
+			tax_rate=7,
 		)
 		payment = frappe._dict(
 			company="Company",
+			name="PAY-1",
 			posting_date="2026-12-02",
 			custom_vat_conversions=[conversion],
 			custom_payment_receipt_type="Sales Payment Receipt",
@@ -62,6 +64,9 @@ class TestVATSourceEvents(TestCase):
 			self.assertEqual(len(rows), 1)
 			self.assertEqual((rows[0]["tax_base"], rows[0]["tax_amount"]), (500, 35))
 			self.assertEqual(rows[0]["tax_invoice_number"], "RT-1")
+			self.assertEqual(rows[0]["rate"], 7)
+			payment.custom_payment_receipt = None
+			self.assertEqual(payment_rows(payment)[0]["tax_invoice_number"], "PAY-1")
 			invoice.taxes_and_charges = "Regular VAT"
 			self.assertEqual(payment_rows(payment), [])
 			invoice.taxes_and_charges = "Undue VAT"

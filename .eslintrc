@@ -25,6 +25,7 @@
 	},
 	"root": true,
 	"globals": {
+		"erpnext_thailand_localization": "readonly",
 		"frappe": true,
 		"Vue": true,
 		"SetVueGlobals": true,

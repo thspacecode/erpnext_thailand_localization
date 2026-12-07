@@ -70,6 +70,50 @@ class TestVATEntryService(TestCase):
 			new_doc.assert_not_called()
 			self.assertEqual(reviewed.tax_invoice_number, "CHECKED")
 
+	def test_create_entries_mixed_categories(self):
+		"""Create one parent with grouped rows; mock persistence, not row grouping."""
+		source = MagicMock(doctype="Sales Invoice", company="Company", docstatus=1)
+		source.name = "INV-1"
+		source.get.return_value = "Customer"
+		entry = frappe.get_doc(doctype="Sales VAT Entry")
+		frappe.get_doc(doctype="VAT Entry Detail")
+		rows = [
+			self.row(),
+			self.row("b"),
+			dict(self.row("c"), vat_category="Zero Rated", rate=0, tax_amount=0),
+			dict(self.row("d"), vat_category="Exempt", rate=0, tax_amount=0),
+		]
+		with (
+			patch("frappe.get_cached_doc", return_value=frappe._dict(default_currency="THB")),
+			patch("frappe.db.get_value", return_value=None),
+			patch("frappe.get_doc"),
+			patch("frappe.new_doc", return_value=entry),
+			patch.object(entry, "insert") as insert,
+		):
+			self.assertEqual(create_entries(source, rows), [entry])
+			insert.assert_called_once()
+			self.assertEqual(len(entry.vat_details), 3)
+			self.assertEqual(entry.vat_details[0].tax_base, 200)
+			self.assertEqual(entry.vat_details[0].tax_amount, 14)
+			self.assertEqual(entry.generation_key, generation_key("Sales Invoice", "INV-1"))
+
+	def test_create_entries_amendment(self):
+		"""Return the active replacement when a cancelled generation key remains."""
+		source = MagicMock(doctype="Sales Invoice", company="Company", docstatus=1)
+		source.name = "INV-1"
+		source.get.return_value = "Customer"
+		replacement = MagicMock()
+		with (
+			patch("frappe.get_cached_doc", return_value=frappe._dict(default_currency="THB")),
+			patch("frappe.db.get_value", side_effect=["OLD", 2, "NEW", 1]) as lookup,
+			patch("frappe.get_doc", return_value=replacement),
+		):
+			self.assertEqual(create_entries(source, [self.row()]), [replacement])
+			self.assertEqual(
+				lookup.call_args_list[2].args[1],
+				{"generation_key": generation_key("Sales Invoice", "INV-1", "OLD")},
+			)
+
 	def test_cancel_entries(self):
 		"""A PP30 failure must stop all changes, including draft tombstones."""
 		first, second = MagicMock(docstatus=0), MagicMock(docstatus=1)

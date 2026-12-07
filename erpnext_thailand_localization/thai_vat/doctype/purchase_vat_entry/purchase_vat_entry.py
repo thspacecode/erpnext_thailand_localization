@@ -1,9 +1,6 @@
 # Copyright (c) 2026, SpaceCode Co., Ltd. and contributors
 # For license information, please see license.txt
 
-import hashlib
-import json
-
 import frappe
 from erpnext.accounts.general_ledger import make_gl_entries, make_reverse_gl_entries
 from frappe import _
@@ -22,6 +19,10 @@ class PurchaseVATEntry(VATEntryController):
 
 	if TYPE_CHECKING:
 		from frappe.types import DF
+
+		from erpnext_thailand_localization.thai_vat.doctype.vat_entry_detail.vat_entry_detail import (
+			VATEntryDetail,
+		)
 
 		account: DF.Link
 		amended_from: DF.Link | None
@@ -45,9 +46,8 @@ class PurchaseVATEntry(VATEntryController):
 		tax_invoice_book: DF.Data | None
 		tax_invoice_date: DF.Date | None
 		tax_invoice_number: DF.Data | None
-		tax_rate: DF.Percent
 		undue_vat_account: DF.Link | None
-		vat_category: DF.Literal["Taxable", "Zero Rated", "Exempt"]
+		vat_details: DF.Table[VATEntryDetail]
 		voucher_no: DF.DynamicLink
 		voucher_type: DF.Link
 	# end: auto-generated types
@@ -115,24 +115,19 @@ class PurchaseVATEntry(VATEntryController):
 			tax_invoice_date=self.tax_invoice_date,
 			report_date=self.report_date,
 		)
-		matches = [
-			row
+		expected_key = generation_key(invoice.doctype, invoice.name, self.amended_from or "")
+		expected = sorted(
+			(row.vat_category, flt(row.get("rate")), flt(row.tax_base, 2), flt(row.tax_amount, 2))
 			for row in group_rows(rows)
-			if generation_key(
-				invoice.doctype,
-				invoice.name,
-				hashlib.sha256(json.dumps(sorted(row.identities)).encode()).hexdigest()
-				+ (f":{self.amended_from}" if self.amended_from else ""),
-			)
-			== self.generation_key
-		]
+		)
+		actual = sorted(
+			(row.vat_category, flt(row.tax_rate), flt(row.tax_base, 2), flt(row.tax_amount, 2))
+			for row in self.vat_details
+		)
 		if (
-			len(matches) != 1
-			or any(
-				flt(self.get(field), 2) != flt(matches[0].get(field), 2)
-				for field in ("tax_base", "tax_amount")
-			)
-			or self.conversion_cost_center != matches[0].get("conversion_cost_center")
+			self.generation_key != expected_key
+			or expected != actual
+			or any(self.conversion_cost_center != row.get("conversion_cost_center") for row in rows)
 		):
 			frappe.throw(_("Purchase VAT conversion must match the source invoice tax amounts."))
 

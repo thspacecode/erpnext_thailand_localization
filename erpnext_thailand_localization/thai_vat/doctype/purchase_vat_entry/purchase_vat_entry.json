@@ -30,13 +30,13 @@
   "source_column",
   "voucher_no",
   "gl_entry",
+  "vat_details_section",
+  "vat_details",
   "amounts_section",
   "account",
-  "vat_category",
   "company_currency",
   "amounts_column",
   "tax_base",
-  "tax_rate",
   "tax_amount",
   "more_info_tab",
   "additional_references_section",
@@ -157,22 +157,17 @@
   {
    "fieldname": "tax_base",
    "fieldtype": "Currency",
-   "label": "Tax Base",
+   "label": "Total VAT Base",
    "options": "company_currency",
-   "reqd": 1
-  },
-  {
-   "fieldname": "tax_rate",
-   "fieldtype": "Percent",
-   "label": "VAT Rate (%)",
    "read_only": 1
   },
   {
    "fieldname": "tax_amount",
    "fieldtype": "Currency",
    "in_list_view": 1,
-   "label": "VAT Amount",
-   "options": "company_currency"
+   "label": "Total VAT Amount",
+   "options": "company_currency",
+   "read_only": 1
   },
   {
    "fieldname": "source_section",
@@ -272,14 +267,6 @@
    "label": "Tax Invoice Book"
   },
   {
-   "default": "Taxable",
-   "fieldname": "vat_category",
-   "fieldtype": "Select",
-   "label": "VAT Category",
-   "options": "Taxable\nZero Rated\nExempt",
-   "reqd": 1
-  },
-  {
    "fieldname": "generation_key",
    "fieldtype": "Data",
    "hidden": 1,
@@ -309,6 +296,19 @@
    "label": "Conversion Cost Center",
    "options": "Cost Center",
    "read_only": 1
+  },
+  {
+   "fieldname": "vat_details_section",
+   "fieldtype": "Section Break",
+   "label": "VAT Details"
+  },
+  {
+   "fieldname": "vat_details",
+   "fieldtype": "Table",
+   "label": "VAT Details",
+   "options": "VAT Entry Detail",
+   "read_only_depends_on": "eval:!!doc.generation_key",
+   "reqd": 1
   }
  ],
  "grid_page_length": 50,
@@ -316,7 +316,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-03 11:38:06.470890",
+ "modified": "2026-12-07 15:01:40.507616",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Purchase VAT Entry",

@@ -2,6 +2,9 @@
 // For license information, please see license.txt
 
 frappe.ui.form.on("Purchase VAT Entry", {
+	setup(frm) {
+		frm.script_manager.make(erpnext_thailand_localization.VATEntryController);
+	},
 	refresh(frm) {
 		if (frm.is_new() || frm.doc.docstatus === 0) {
 			return;

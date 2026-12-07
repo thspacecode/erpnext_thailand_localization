@@ -13,6 +13,10 @@ class SalesVATEntry(VATEntryController):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		from erpnext_thailand_localization.thai_vat.doctype.vat_entry_detail.vat_entry_detail import (
+			VATEntryDetail,
+		)
+
 		account: DF.Link
 		amended_from: DF.Link | None
 		branch_code: DF.Data | None
@@ -34,8 +38,7 @@ class SalesVATEntry(VATEntryController):
 		tax_invoice_book: DF.Data | None
 		tax_invoice_date: DF.Date | None
 		tax_invoice_number: DF.Data | None
-		tax_rate: DF.Percent
-		vat_category: DF.Literal["Taxable", "Zero Rated", "Exempt"]
+		vat_details: DF.Table[VATEntryDetail]
 		voucher_no: DF.DynamicLink
 		voucher_type: DF.Link
 	# end: auto-generated types
