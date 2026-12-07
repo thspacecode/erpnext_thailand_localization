@@ -52,7 +52,6 @@ class PurchaseVATEntry(VATEntryController):
 		voucher_type: DF.Link
 	# end: auto-generated types
 
-	party_type = "Supplier"
 	direction = "purchase"
 
 	def validate(self):

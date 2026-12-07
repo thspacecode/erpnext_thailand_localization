@@ -41,10 +41,7 @@ class PurchaseWHTEntry(WHTEntryController):
 		total_tax_amount: DF.Currency
 	# end: auto-generated types
 
-	party_type = "Supplier"
-	party_field = "supplier"
-	address_field = "supplier_address"
-	payment_type = "Pay"
+	direction = "purchase"
 
 	def before_cancel(self) -> None:
 		for item_doctype in ("Thai PND 3 Filing Item", "Thai PND 53 Filing Item"):

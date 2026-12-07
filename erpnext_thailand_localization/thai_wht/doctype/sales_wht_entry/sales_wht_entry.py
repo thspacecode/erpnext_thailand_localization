@@ -16,10 +16,7 @@ from erpnext_thailand_localization.thai_wht.service.payment_entry import (
 
 
 class SalesWHTEntry(WHTEntryController):
-	party_type = "Customer"
-	party_field = "customer"
-	address_field = "customer_address"
-	payment_type = "Receive"
+	direction = "sales"
 
 	def validate(self) -> None:
 		if self.certificate_number:

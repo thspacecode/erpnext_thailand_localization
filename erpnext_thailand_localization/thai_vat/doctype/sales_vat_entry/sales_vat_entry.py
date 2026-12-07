@@ -40,5 +40,4 @@ class SalesVATEntry(VATEntryController):
 		voucher_type: DF.Link
 	# end: auto-generated types
 
-	party_type = "Customer"
 	direction = "sales"
