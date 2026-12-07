@@ -2,14 +2,14 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 
-from erpnext_thailand_localization.data.abc import BaseImporter
+from erpnext_thailand_localization.data.bootstrap.abc.setup_vat import SetupVAT
 from erpnext_thailand_localization.thai_vat.service.vat_entry import create_entries
 
 
-class SetupVATDev(BaseImporter):
+class SetupVATDev(SetupVAT):
 	"""Create mixed-category register examples from posted journal sources, once per fresh site."""
 
-	def make(self):
+	def make_vat_entries(self):
 		company = frappe.get_doc("Company", "Dunder Mifflin")
 		address = frappe.get_all(
 			"Dynamic Link",
@@ -106,11 +106,15 @@ class SetupVATDev(BaseImporter):
 			entry.submit()
 			self.record_change("created", entry.doctype, entry.name)
 			entries.append(entry)
+		return entries
+
+	def make_pp30_filing(self, entries):
+		posting_date = getdate(entries[0].report_date)
 		filing = frappe.new_doc("PP30 Filing")
 		filing.update(
 			dict(
-				company=company.name,
-				company_tax_address=address,
+				company="Dunder Mifflin",
+				company_tax_address=entries[0].company_tax_address,
 				tax_year=posting_date.year + 543,
 				tax_month=f"{posting_date.month:02d}",
 				remarks="Development mixed-category VAT example.",
@@ -120,4 +124,3 @@ class SetupVATDev(BaseImporter):
 		filing.append("purchase_entries", dict(vat_entry=entries[1].name))
 		filing.insert()
 		self.record_change("created", filing.doctype, filing.name)
-		return self.report
