@@ -257,18 +257,6 @@ class PP30Filing(Document):
 		except (InvalidOperation, ValueError):
 			frappe.throw(_("VAT amounts must be finite numbers."))
 
-	def get_report_entries(self, table):
-		if table not in ("purchase_entries", "sales_entries"):
-			frappe.throw(_("Invalid VAT entry table."))
-		self.check_permission("read")
-		doctype = "Purchase VAT Entry" if table == "purchase_entries" else "Sales VAT Entry"
-		entries = []
-		for row in self.get(table) or []:
-			entry = frappe.get_doc(doctype, row.vat_entry)
-			entry.check_permission("read")
-			entries.append(entry)
-		return sorted(entries, key=lambda e: (str(e.tax_invoice_date), e.tax_invoice_number, e.name))
-
 	def set_company_details(self):
 		previous = self.get_doc_before_save()
 		if self.docstatus == 2 or (self.docstatus == 1 and (not previous or previous.docstatus == 1)):
