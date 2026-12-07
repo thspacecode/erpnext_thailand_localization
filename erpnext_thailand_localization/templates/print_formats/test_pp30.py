@@ -66,6 +66,24 @@ class TestPP30Print(unittest.TestCase):
 				self.assertGreater(float(satang["x"]), divider)
 				self.assertLess(float(satang["x"]), right - 1)
 
+	def test_render_alignment_sample(self):
+		"""Fill all official fields only when the explicit review flag is present."""
+		# Arrange: Keep the request flag local to this render.
+		original = frappe.local.form_dict.copy()
+		try:
+			frappe.local.form_dict["pp30_alignment"] = "1"
+			# Act: Render the same entry template used by standalone print.
+			soup = BeautifulSoup(self.render_form(), "html.parser")
+		finally:
+			frappe.local.form_dict.clear()
+			frappe.local.form_dict.update(original)
+		# Assert: Include 28 checks, 32 money parts, and all text/digit fields.
+		self.assertEqual(len(soup.select("[data-review-field]")), 87)
+		self.assertEqual(len(soup.select('[data-review-field^="check_"]')), 28)
+		self.assertEqual(len(soup.select('[data-review-field^="amount_"]')), 32)
+		self.assertIn("NOT FOR FILING", soup.get_text())
+		self.assertNotIn("data-review-field", self.render_form())
+
 	def test_background_title(self):
 		"""Preserve the original title glyphs while removing the red PDF reset control."""
 		# Arrange and act: Read the app-owned background used by the print template.
