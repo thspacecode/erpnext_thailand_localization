@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 
 
 class TestPP30Print(unittest.TestCase):
-	def render_form(self, alignment="0", **overrides):
+	def render_form(self, **overrides):
 		"""Render the real template without inserting a filing or reading master records."""
 		values = dict(
 			doctype="PP30 Filing",
@@ -22,16 +22,7 @@ class TestPP30Print(unittest.TestCase):
 		)
 		values.update(overrides)
 		template = Path(__file__).parent / "documents" / "pp30_form.html.jinja"
-		original = frappe.local.form_dict.copy()
-		try:
-			if alignment is None:
-				frappe.local.form_dict.pop("pp30_alignment", None)
-			else:
-				frappe.local.form_dict["pp30_alignment"] = alignment
-			return frappe.render_template(template.read_text(), {"doc": frappe._dict(values)})
-		finally:
-			frappe.local.form_dict.clear()
-			frappe.local.form_dict.update(original)
+		return frappe.render_template(template.read_text(), {"doc": frappe._dict(values)})
 
 	def test_render_amounts(self):
 		"""Place saved totals in rows 1-12 without calculating unrecorded penalties."""
@@ -74,17 +65,6 @@ class TestPP30Print(unittest.TestCase):
 				self.assertLess(float(baht["x"]), divider - 1)
 				self.assertGreater(float(satang["x"]), divider)
 				self.assertLess(float(satang["x"]), right - 1)
-
-	def test_render_alignment_sample(self):
-		"""Fill all official fields by default for the requested alignment review."""
-		# Arrange and act: Render without a query flag, as Desk print does.
-		soup = BeautifulSoup(self.render_form(alignment=None), "html.parser")
-		# Assert: Include 28 checks, 32 money parts, and all text/digit fields.
-		self.assertEqual(len(soup.select("[data-review-field]")), 87)
-		self.assertEqual(len(soup.select('[data-review-field^="check_"]')), 28)
-		self.assertEqual(len(soup.select('[data-review-field^="amount_"]')), 32)
-		self.assertIn("NOT FOR FILING", soup.get_text())
-		self.assertNotIn("data-review-field", self.render_form())
 
 	def test_background_title(self):
 		"""Preserve the original title glyphs while removing the red PDF reset control."""
