@@ -9,6 +9,10 @@ test("tax dock keeps VAT, WHT and Setup in separate sidebars", async ({ page }) 
 		await page.getByRole("button", { name: dock, exact: true }).click();
 		await expect(sidebar).toHaveAttribute("data-title", `Thai ${dock}`);
 		if (dock === "Setup") {
+			await expect(sidebar.getByRole("link", { name: "Home", exact: true })).toHaveAttribute(
+				"href", "/desk/thai-setup/setup-home",
+			);
+			await expect(page.getByText("Set up Thailand localization", { exact: true })).toBeVisible();
 			await expect(sidebar.getByRole("link", { name: "Company", exact: true })).toBeVisible();
 		} else {
 			for (const section of ["Filing", "Entry", "Settings"]) {
