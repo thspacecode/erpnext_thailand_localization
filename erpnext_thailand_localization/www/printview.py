@@ -6,6 +6,6 @@ no_cache = 1
 
 def get_context(context):
 	context.update(get_standard_context(context))
-	context.pp30_print = frappe.form_dict.get("format") == "PP30 Summary"
+	context.pp30_print = frappe.form_dict.get("format") in ("PP30", "PP30 Summary")
 
 	return context
