@@ -19,6 +19,52 @@ class WHTEntryControllerTest:
 			"""Return a new document for the concrete entry type."""
 			pass
 
+		def test_party_type(self):
+			"""Derive party type for the concrete WHT entry direction."""
+			# Arrange: Build the concrete entry without inserting business records.
+			entry = self.get_base_doc()
+
+			# Act and assert: The direction selects the matching value.
+			self.assertEqual(
+				entry.party_type,
+				{"Sales WHT Entry": "Customer", "Purchase WHT Entry": "Supplier"}[entry.doctype],
+			)
+
+		def test_party_field(self):
+			"""Derive party field for the concrete WHT entry direction."""
+			# Arrange: Build the concrete entry without inserting business records.
+			entry = self.get_base_doc()
+
+			# Act and assert: The direction selects the matching value.
+			self.assertEqual(
+				entry.party_field,
+				{"Sales WHT Entry": "customer", "Purchase WHT Entry": "supplier"}[entry.doctype],
+			)
+
+		def test_address_field(self):
+			"""Derive address field for the concrete WHT entry direction."""
+			# Arrange: Build the concrete entry without inserting business records.
+			entry = self.get_base_doc()
+
+			# Act and assert: The direction selects the matching value.
+			self.assertEqual(
+				entry.address_field,
+				{"Sales WHT Entry": "customer_address", "Purchase WHT Entry": "supplier_address"}[
+					entry.doctype
+				],
+			)
+
+		def test_payment_type(self):
+			"""Derive payment type for the concrete WHT entry direction."""
+			# Arrange: Build the concrete entry without inserting business records.
+			entry = self.get_base_doc()
+
+			# Act and assert: The direction selects the matching value.
+			self.assertEqual(
+				entry.payment_type,
+				{"Sales WHT Entry": "Receive", "Purchase WHT Entry": "Pay"}[entry.doctype],
+			)
+
 		def test_calculate_totals(self) -> None:
 			doc = self.get_base_doc()
 			doc.set(

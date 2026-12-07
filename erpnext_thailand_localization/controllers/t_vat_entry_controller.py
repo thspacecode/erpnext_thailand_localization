@@ -19,6 +19,17 @@ class VATEntryControllerTest:
 				voucher_no="JE-1",
 			)
 
+		def test_party_type(self):
+			"""Derive the party type for the concrete VAT entry direction."""
+			# Arrange: Build the concrete entry without inserting business records.
+			entry = self.make_entry()
+
+			# Act and assert: The direction selects the matching party type.
+			self.assertEqual(
+				entry.party_type,
+				{"Sales VAT Entry": "Customer", "Purchase VAT Entry": "Supplier"}[entry.doctype],
+			)
+
 		def test_validate_amounts(self):
 			"""Calculate effective VAT rates for normal, zero-rated, and credit amounts."""
 			entry = self.make_entry()
