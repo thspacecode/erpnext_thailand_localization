@@ -81,28 +81,37 @@ class SetupVATDev(SetupVAT):
 			journal.submit()
 			self.record_change("created", journal.doctype, journal.name)
 			rows = []
-			for category, rate, row_base, row_tax in (
-				("Taxable", 7, base, tax),
-				("Zero Rated", 0, 500, 0),
-				("Exempt", 0, 300, 0),
+			for source_row, (category, rate, row_base, row_tax) in zip(
+				journal.accounts,
+				(
+					("Taxable", 7, base, tax),
+					("Zero Rated", 0, 500, 0),
+					("Exempt", 0, 300, 0),
+				),
+				strict=True,
 			):
 				rows.append(
 					dict(
-						source_identity=category,
-						direction=direction,
-						party=party,
-						company_tax_address=address,
-						branch_code="00000",
-						tax_invoice_number=journal.name,
-						tax_invoice_date=posting_date,
-						report_date=posting_date,
+						field_name="accounts",
+						row_name=source_row.name,
 						vat_category=category,
 						rate=rate,
 						tax_base=row_base,
 						tax_amount=row_tax,
 					)
 				)
-			entry = create_entries(journal, rows)[0]
+			entry = create_entries(
+				journal.doctype,
+				journal.name,
+				rows,
+				direction=direction,
+				party=party,
+				company_tax_address=address,
+				branch_code="00000",
+				tax_invoice_number=journal.name,
+				tax_invoice_date=posting_date,
+				report_date=posting_date,
+			)[0]
 			entry.submit()
 			self.record_change("created", entry.doctype, entry.name)
 			entries.append(entry)

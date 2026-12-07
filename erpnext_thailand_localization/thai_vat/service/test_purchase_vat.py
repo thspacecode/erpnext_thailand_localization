@@ -40,4 +40,5 @@ class TestPurchaseVatConversion(TestCase):
 				)
 				self.assertEqual(rows[0]["tax_base"], expected_base)
 				self.assertEqual(rows[0]["tax_amount"], after)
-				self.assertEqual(rows[0]["source_identity"], "TAX-ROW")
+				self.assertEqual(rows[0]["field_name"], "taxes")
+				self.assertEqual(rows[0]["row_name"], "TAX-ROW")

@@ -8,6 +8,7 @@ from .purchase_order import PurchaseOrderFactory
 from .purchase_wht_entry import PurchaseWHTEntryFactory
 from .sales_invoice import SalesInvoiceFactory
 from .sales_order import SalesOrderFactory
+from .sales_vat_entry import SalesVATEntryFactory
 from .sales_wht_entry import SalesWHTEntryFactory
 
 __all__ = [
@@ -21,5 +22,6 @@ __all__ = [
 	"PurchaseWHTEntryFactory",
 	"SalesInvoiceFactory",
 	"SalesOrderFactory",
+	"SalesVATEntryFactory",
 	"SalesWHTEntryFactory",
 ]

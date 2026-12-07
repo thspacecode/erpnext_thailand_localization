@@ -4,6 +4,7 @@ from unittest.mock import patch
 import frappe
 
 from erpnext_thailand_localization.doc_events.vat_entry import on_submit, payment_rows
+from erpnext_thailand_localization.tests.factories import SalesInvoiceFactory
 
 
 class TestVATSourceEvents(TestCase):
@@ -16,6 +17,40 @@ class TestVATSourceEvents(TestCase):
 			):
 				on_submit(frappe._dict(doctype=doctype, custom_vat_source_details=[{"tax_base": 100}]))
 				create.assert_not_called()
+
+	def test_on_submit_header_parameters(self):
+		"""Pass document fields once and reject inconsistent payment source headers."""
+		source = SalesInvoiceFactory.build(name="INV-1")
+		header = dict(
+			direction="Sales",
+			party="Customer",
+			party_name="Customer Name",
+			tax_id="1234567890123",
+			branch_code="00000",
+			company_tax_address="Company Address",
+			tax_invoice_number="INV-1",
+			tax_invoice_date="2026-12-01",
+			report_date="2026-12-01",
+		)
+		detail = dict(
+			field_name="items", row_name="item-1", vat_category="Taxable", rate=7, tax_base=100, tax_amount=7
+		)
+		with (
+			patch(
+				"erpnext_thailand_localization.doc_events.vat_entry.invoice_rows",
+				return_value=[{**header, **detail}],
+			) as build,
+			patch("erpnext_thailand_localization.doc_events.vat_entry.create_entries") as create,
+		):
+			# Act and assert: The service receives no header fields inside the tax row.
+			on_submit(source)
+			create.assert_called_once_with("Sales Invoice", "INV-1", [detail], **header)
+			create.reset_mock()
+			# Arrange: A second source row has a different party; do not select the first silently.
+			build.return_value.append({**header, **detail, "row_name": "item-2", "party": "Other"})
+			with self.assertRaisesRegex(frappe.ValidationError, "one party, establishment and tax invoice"):
+				on_submit(source)
+			create.assert_not_called()
 
 	def test_payment_rows(self):
 		"""Use persisted sales conversion shares and reject unrelated conversions."""

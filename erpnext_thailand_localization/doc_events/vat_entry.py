@@ -46,7 +46,8 @@ def invoice_rows(invoice):
 				if flt(item.base_net_amount):
 					row = source_details(invoice)
 					row.update(
-						source_identity=f"{tax.name}:{item.name}",
+						field_name="items",
+						row_name=item.name,
 						vat_category="Exempt",
 						rate=0,
 						tax_base=item.base_net_amount,
@@ -70,7 +71,8 @@ def invoice_rows(invoice):
 					category = "Taxable"
 				row = source_details(invoice)
 				row.update(
-					source_identity=f"{tax.name}:{detail.item_row}",
+					field_name="items",
+					row_name=detail.item_row,
 					vat_category=category,
 					rate=detail.rate,
 					tax_base=detail.taxable_amount,
@@ -122,7 +124,8 @@ def payment_rows(payment):
 			rate = rates.pop()
 		row = source_details(invoice)
 		row.update(
-			source_identity=conversion.name,
+			field_name="custom_vat_conversions",
+			row_name=conversion.name,
 			rate=rate,
 			company_tax_address=payment.get("company_address"),
 			party_name=payment.get("party_name") or invoice.get("customer_name"),
@@ -152,7 +155,28 @@ def on_submit(doc, method=None):
 	else:
 		return
 	if rows:
-		create_entries(doc, rows)
+		header_fields = (
+			"direction",
+			"party",
+			"party_name",
+			"tax_id",
+			"branch_code",
+			"company_tax_address",
+			"tax_invoice_number",
+			"tax_invoice_date",
+			"report_date",
+		)
+		header = {field: rows[0].get(field) for field in header_fields}
+		if any(row.get(field) != header[field] for row in rows for field in header_fields):
+			frappe.throw(_("VAT source must have one party, establishment and tax invoice."))
+		details = [
+			{
+				field: row[field]
+				for field in ("field_name", "row_name", "vat_category", "rate", "tax_base", "tax_amount")
+			}
+			for row in rows
+		]
+		create_entries(doc.doctype, doc.name, details, **header)
 
 
 def before_cancel(doc, method=None):

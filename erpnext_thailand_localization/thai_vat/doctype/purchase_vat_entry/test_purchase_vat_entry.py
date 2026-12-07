@@ -50,7 +50,8 @@ class TestPurchaseVATLedger(unittest.TestCase):
 		account = frappe._dict(company="Company", account_currency="THB", is_group=0, disabled=0)
 		rows = [
 			dict(
-				source_identity="tax-1",
+				field_name="taxes",
+				row_name="tax-1",
 				vat_category="Taxable",
 				rate=7,
 				tax_base=100,
