@@ -3,10 +3,10 @@
 
 from typing import TYPE_CHECKING
 
-from erpnext_thailand_localization.tests.factories import SalesWHTEntryFactory
-from erpnext_thailand_localization.thai_wht.model.t_withholding_tax_entry import (
-	WithholdingTaxEntryTest,
+from erpnext_thailand_localization.controllers.t_wht_entry_controller import (
+	WHTEntryControllerTest,
 )
+from erpnext_thailand_localization.tests.factories import SalesWHTEntryFactory
 
 if TYPE_CHECKING:
 	from erpnext_thailand_localization.thai_wht.doctype.sales_wht_entry.sales_wht_entry import (
@@ -14,6 +14,6 @@ if TYPE_CHECKING:
 	)
 
 
-class IntegrationTestSalesWHTEntry(WithholdingTaxEntryTest.TestCase):
+class IntegrationTestSalesWHTEntry(WHTEntryControllerTest.TestCase):
 	def get_base_doc(self) -> "SalesWHTEntry":
 		return SalesWHTEntryFactory.build()

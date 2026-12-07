@@ -7,15 +7,15 @@ from typing import Any
 import frappe
 from frappe import _
 
-from erpnext_thailand_localization.thai_wht.model.withholding_tax_entry import (
-	WithholdingTaxEntry,
+from erpnext_thailand_localization.controllers.wht_entry_controller import (
+	WHTEntryController,
 )
 from erpnext_thailand_localization.thai_wht.service.payment_entry import (
 	make_withholding_tax_entry,
 )
 
 
-class PurchaseWHTEntry(WithholdingTaxEntry):
+class PurchaseWHTEntry(WHTEntryController):
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
 

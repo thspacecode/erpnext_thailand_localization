@@ -1,5 +1,5 @@
-from erpnext_thailand_localization.controllers.t_vat_entry import VATEntryTest
+from erpnext_thailand_localization.controllers.t_vat_entry_controller import VATEntryControllerTest
 
 
-class TestSalesVATEntry(VATEntryTest.TestCase):
+class TestSalesVATEntry(VATEntryControllerTest.TestCase):
 	entry_doctype = "Sales VAT Entry"

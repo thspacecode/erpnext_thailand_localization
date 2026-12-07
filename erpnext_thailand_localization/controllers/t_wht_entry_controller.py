@@ -7,15 +7,15 @@ from erpnext_thailand_localization.tests.factories import PurchaseInvoiceFactory
 from erpnext_thailand_localization.tests.utils import ERPNextThaiTestSuite
 
 if TYPE_CHECKING:
-	from erpnext_thailand_localization.thai_wht.model.withholding_tax_entry import (
-		WithholdingTaxEntry,
+	from erpnext_thailand_localization.controllers.wht_entry_controller import (
+		WHTEntryController,
 	)
 
 
-class WithholdingTaxEntryTest:
+class WHTEntryControllerTest:
 	class TestCase(ERPNextThaiTestSuite, ABC):
 		@abstractmethod
-		def get_base_doc(self) -> "WithholdingTaxEntry":
+		def get_base_doc(self) -> "WHTEntryController":
 			"""Return a new document for the concrete entry type."""
 			pass
 

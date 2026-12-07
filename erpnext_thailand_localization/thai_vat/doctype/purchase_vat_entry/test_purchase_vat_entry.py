@@ -3,10 +3,10 @@ from unittest.mock import patch
 
 import frappe
 
-from erpnext_thailand_localization.controllers.t_vat_entry import VATEntryTest
+from erpnext_thailand_localization.controllers.t_vat_entry_controller import VATEntryControllerTest
 
 
-class TestPurchaseVATEntry(VATEntryTest.TestCase):
+class TestPurchaseVATEntry(VATEntryControllerTest.TestCase):
 	entry_doctype = "Purchase VAT Entry"
 
 

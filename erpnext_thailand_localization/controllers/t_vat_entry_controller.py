@@ -4,7 +4,7 @@ from unittest.mock import patch
 import frappe
 
 
-class VATEntryTest:
+class VATEntryControllerTest:
 	class TestCase(TestCase):
 		def make_entry(self):
 			"""Build an unsaved register entry without creating linked master records."""

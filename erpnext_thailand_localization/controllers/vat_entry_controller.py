@@ -7,7 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 
-class VATEntry(Document):
+class VATEntryController(Document):
 	party_type: ClassVar[Literal["Customer", "Supplier"]]
 	direction: ClassVar[Literal["sales", "purchase"]]
 
