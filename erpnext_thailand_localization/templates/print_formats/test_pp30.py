@@ -66,6 +66,19 @@ class TestPP30Print(unittest.TestCase):
 				self.assertGreater(float(satang["x"]), divider)
 				self.assertLess(float(satang["x"]), right - 1)
 
+	def test_render_net_vat_checkboxes(self):
+		"""Select the net VAT outcome from saved totals; leave zero totals unchecked."""
+		# Arrange and act: Render payable, excess, zero, and missing saved totals.
+		payable = BeautifulSoup(self.render_form(vat_payable=432.10, excess_vat=0), "html.parser")
+		excess = BeautifulSoup(self.render_form(vat_payable=0, excess_vat=900), "html.parser")
+		zero = BeautifulSoup(self.render_form(vat_payable=0, excess_vat=0), "html.parser")
+		missing = BeautifulSoup(self.render_form(vat_payable=None, excess_vat=None), "html.parser")
+		# Assert: Only the positive net outcome receives a tick.
+		self.assertEqual([g["data-check"] for g in payable.select("[data-check]")], ["vat_payable"])
+		self.assertEqual([g["data-check"] for g in excess.select("[data-check]")], ["excess_vat"])
+		self.assertEqual(zero.select("[data-check]"), [])
+		self.assertEqual(missing.select("[data-check]"), [])
+
 	def test_background_title(self):
 		"""Preserve the original title glyphs while removing the red PDF reset control."""
 		# Arrange and act: Read the app-owned background used by the print template.
