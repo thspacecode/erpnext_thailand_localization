@@ -50,7 +50,7 @@ body:has(.pp30-form) { padding: 0 !important; }
 <div class="pp30-form">
 <img src="/assets/erpnext_thailand_localization/print_formats/pp30.svg?v=4" alt="แบบแสดงรายการภาษีมูลค่าเพิ่ม ภ.พ.30">
 <svg viewBox="0 0 595.276 841.89" xmlns="http://www.w3.org/2000/svg" aria-label="PP30 Filing values">
-{% if frappe.form_dict.get("pp30_alignment") == "1" %}
+{% if frappe.form_dict.get("pp30_alignment") != "0" %}
 {% include "erpnext_thailand_localization/templates/print_formats/documents/pp30_alignment.html.jinja" %}
 {% else %}
 {{ digits(doc.tax_id or '', [157.3, 175.5, 187.5, 199.5, 211.5, 229.4, 241.4, 253.4, 265.4, 277.4, 295.4, 307.4, 325.4], 95) }}

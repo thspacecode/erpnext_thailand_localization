@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 
 
 class TestPP30Print(unittest.TestCase):
-	def render_form(self, **overrides):
+	def render_form(self, alignment="0", **overrides):
 		"""Render the real template without inserting a filing or reading master records."""
 		values = dict(
 			doctype="PP30 Filing",
@@ -22,7 +22,16 @@ class TestPP30Print(unittest.TestCase):
 		)
 		values.update(overrides)
 		template = Path(__file__).parent / "documents" / "pp30_form.html.jinja"
-		return frappe.render_template(template.read_text(), {"doc": frappe._dict(values)})
+		original = frappe.local.form_dict.copy()
+		try:
+			if alignment is None:
+				frappe.local.form_dict.pop("pp30_alignment", None)
+			else:
+				frappe.local.form_dict["pp30_alignment"] = alignment
+			return frappe.render_template(template.read_text(), {"doc": frappe._dict(values)})
+		finally:
+			frappe.local.form_dict.clear()
+			frappe.local.form_dict.update(original)
 
 	def test_render_amounts(self):
 		"""Place saved totals in rows 1-12 without calculating unrecorded penalties."""
@@ -67,16 +76,9 @@ class TestPP30Print(unittest.TestCase):
 				self.assertLess(float(satang["x"]), right - 1)
 
 	def test_render_alignment_sample(self):
-		"""Fill all official fields only when the explicit review flag is present."""
-		# Arrange: Keep the request flag local to this render.
-		original = frappe.local.form_dict.copy()
-		try:
-			frappe.local.form_dict["pp30_alignment"] = "1"
-			# Act: Render the same entry template used by standalone print.
-			soup = BeautifulSoup(self.render_form(), "html.parser")
-		finally:
-			frappe.local.form_dict.clear()
-			frappe.local.form_dict.update(original)
+		"""Fill all official fields by default for the requested alignment review."""
+		# Arrange and act: Render without a query flag, as Desk print does.
+		soup = BeautifulSoup(self.render_form(alignment=None), "html.parser")
 		# Assert: Include 28 checks, 32 money parts, and all text/digit fields.
 		self.assertEqual(len(soup.select("[data-review-field]")), 87)
 		self.assertEqual(len(soup.select('[data-review-field^="check_"]')), 28)
