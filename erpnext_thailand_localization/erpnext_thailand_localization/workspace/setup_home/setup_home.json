@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"data\": {\"col\": 12, \"onboarding_name\": \"Thai Localization Onboarding\"}, \"id\": \"tax-guide\", \"type\": \"onboarding\"}, {\"id\": \"setup-section-0\", \"type\": \"card\", \"data\": {\"card_name\": \"Main\", \"col\": 6}}, {\"id\": \"setup-section-1\", \"type\": \"card\", \"data\": {\"card_name\": \"Master Data\", \"col\": 6}}, {\"id\": \"setup-section-2\", \"type\": \"card\", \"data\": {\"card_name\": \"VAT Settings\", \"col\": 6}}, {\"id\": \"setup-section-3\", \"type\": \"card\", \"data\": {\"card_name\": \"WHT Settings\", \"col\": 6}}]",
+ "content": "[{\"data\": {\"col\": 12, \"onboarding_name\": \"Thai Localization Onboarding\"}, \"id\": \"tax-guide\", \"type\": \"onboarding\"}, {\"id\": \"setup-section-0\", \"type\": \"card\", \"data\": {\"card_name\": \"Main\", \"col\": 4}}, {\"id\": \"setup-section-1\", \"type\": \"card\", \"data\": {\"card_name\": \"Master Data\", \"col\": 4}}, {\"id\": \"setup-section-2\", \"type\": \"card\", \"data\": {\"card_name\": \"VAT Settings\", \"col\": 4}}, {\"id\": \"setup-section-3\", \"type\": \"card\", \"data\": {\"card_name\": \"WHT Settings\", \"col\": 4}}]",
  "creation": "2026-12-04 14:02:39.710704",
  "custom_blocks": [],
  "docstatus": 0,
@@ -196,7 +196,7 @@
    "link_count": 0
   }
  ],
- "modified": "2026-12-07 12:30:00.000000",
+ "modified": "2026-12-07 12:45:00.000000",
  "modified_by": "Administrator",
  "module": "ERPNext Thailand Localization",
  "name": "Setup Home",
