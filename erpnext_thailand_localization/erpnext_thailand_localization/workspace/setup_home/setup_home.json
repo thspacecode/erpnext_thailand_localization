@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"data\": {\"col\": 12, \"onboarding_name\": \"Thai Localization Onboarding\"}, \"id\": \"tax-guide\", \"type\": \"onboarding\"}]",
+ "content": "[{\"data\": {\"col\": 12, \"onboarding_name\": \"Thai Localization Onboarding\"}, \"id\": \"tax-guide\", \"type\": \"onboarding\"}, {\"id\": \"setup-link-0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Thai Localization Settings\", \"col\": 4}}, {\"id\": \"setup-link-1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Company\", \"col\": 4}}, {\"id\": \"setup-link-2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Customer\", \"col\": 4}}, {\"id\": \"setup-link-3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Supplier\", \"col\": 4}}, {\"id\": \"setup-link-4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Sales Taxes and Charges Template\", \"col\": 4}}, {\"id\": \"setup-link-5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Purchase Taxes and Charges Template\", \"col\": 4}}, {\"id\": \"setup-link-6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Item Tax Template\", \"col\": 4}}, {\"id\": \"setup-link-7\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Tax Rule\", \"col\": 4}}, {\"id\": \"setup-link-8\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Thai Withholding Tax Category\", \"col\": 4}}, {\"id\": \"setup-link-9\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Thai Withholding Tax Income Type\", \"col\": 4}}]",
  "creation": "2026-12-04 14:02:39.710704",
  "custom_blocks": [],
  "docstatus": 0,
@@ -13,7 +13,7 @@
  "label": "Setup Home",
  "link_type": "DocType",
  "links": [],
- "modified": "2026-12-07 12:00:00.000000",
+ "modified": "2026-12-07 12:15:00.000000",
  "modified_by": "Administrator",
  "module": "ERPNext Thailand Localization",
  "name": "Setup Home",
@@ -23,7 +23,78 @@
  "quick_lists": [],
  "roles": [],
  "sequence_id": 0.0,
- "shortcuts": [],
+ "shortcuts": [
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Thai Localization Settings",
+   "link_to": "Thai Localization Settings",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Company",
+   "link_to": "Company",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Customer",
+   "link_to": "Customer",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Supplier",
+   "link_to": "Supplier",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Sales Taxes and Charges Template",
+   "link_to": "Sales Taxes and Charges Template",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Purchase Taxes and Charges Template",
+   "link_to": "Purchase Taxes and Charges Template",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Item Tax Template",
+   "link_to": "Item Tax Template",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Tax Rule",
+   "link_to": "Tax Rule",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Thai Withholding Tax Category",
+   "link_to": "Thai Withholding Tax Category",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Thai Withholding Tax Income Type",
+   "link_to": "Thai Withholding Tax Income Type",
+   "type": "DocType"
+  }
+ ],
  "standard": 1,
  "title": "Setup Home",
  "type": "Workspace"
