@@ -42,7 +42,6 @@ class PurchaseVATEntry(VATEntryController):
 		tax_base: DF.Currency
 		tax_id: DF.Data | None
 		tax_invoice_attachment: DF.Attach | None
-		tax_invoice_book: DF.Data | None
 		tax_invoice_date: DF.Date | None
 		tax_invoice_number: DF.Data | None
 		undue_vat_account: DF.Link | None

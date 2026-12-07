@@ -213,7 +213,6 @@ class TestPP30Filing(TestCase):
 		entry = frappe._dict(
 			tax_invoice_date="2026-01-15",
 			tax_invoice_number="INV-1",
-			tax_invoice_book="B1",
 			party_name="Stored <Supplier>",
 			tax_id="0105557654321",
 			branch_code="00000",
@@ -228,6 +227,7 @@ class TestPP30Filing(TestCase):
 				is_path=True,
 			)
 			self.assertIn("Stored &lt;Supplier&gt;", html)
+			self.assertIn("INV-1</td>", html)
 			self.assertIn("INV-1", html)
 			self.assertIn("Stored Address", html)
 
