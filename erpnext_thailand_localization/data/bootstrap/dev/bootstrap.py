@@ -7,6 +7,7 @@ from erpnext_thailand_localization.data.bootstrap.dev.setup_accounting import Se
 from erpnext_thailand_localization.data.bootstrap.dev.setup_master_data import SetupMasterDataDev
 from erpnext_thailand_localization.data.bootstrap.dev.setup_site import SetupSiteDev
 from erpnext_thailand_localization.data.bootstrap.dev.setup_transactions import SetupTransactionsDev
+from erpnext_thailand_localization.data.bootstrap.dev.setup_vat import SetupVATDev
 
 
 def execute():
@@ -24,6 +25,7 @@ def execute():
 			SetupAccountingDev().make(),
 			SetupMasterDataDev().make(),
 			SetupTransactionsDev().make(),
+			SetupVATDev().make(),
 		]
 	)
 	mark_bootstrap_dev_as_done()

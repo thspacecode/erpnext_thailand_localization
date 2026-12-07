@@ -23,6 +23,8 @@ class SetupAccountingDev(SetupAccounting):
 		company.update(
 			{
 				"tax_id": "0105555000001",
+				"sales_value_added_tax_account": "Output VAT - DM",
+				"purchase_value_added_tax_account": "Input VAT - DM",
 				"custom_thai_withholding_tax_category": "Juristic Person - Domestic",
 				"enable_sales_withholding_tax": 1,
 				"sales_withholding_tax_account": (f"Sales Withholding Tax Receivable - {self.company_abbr}"),
