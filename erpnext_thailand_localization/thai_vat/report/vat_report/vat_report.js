@@ -1,5 +1,14 @@
 frappe.query_reports["VAT Report"] = {
+	set_pp30_filter_state(report) {
+		const read_only = Boolean(report.get_filter_value("pp30_filing"));
+		for (const fieldname of ["company", "company_tax_address", "from_date", "to_date"]) {
+			const filter = report.get_filter(fieldname);
+			filter.df.read_only = read_only;
+			filter.refresh();
+		}
+	},
 	onload(report) {
+		report.report_settings.set_pp30_filter_state(report);
 		const render_summary = report.render_summary.bind(report);
 		report.render_summary = (summary) => {
 			report.vat_summary = summary;
@@ -13,6 +22,7 @@ frappe.query_reports["VAT Report"] = {
 			fieldtype: "Link",
 			options: "PP30 Filing",
 			on_change(report) {
+				report.report_settings.set_pp30_filter_state(report);
 				const name = report.get_filter_value("pp30_filing");
 				if (!name) {
 					report.refresh();
