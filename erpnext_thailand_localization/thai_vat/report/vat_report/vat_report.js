@@ -72,6 +72,7 @@ frappe.query_reports["VAT Report"] = {
 			options: "Address",
 			get_query() {
 				return {
+					query: "frappe.contacts.doctype.address.address.address_query",
 					filters: {
 						link_doctype: "Company",
 						link_name: frappe.query_report.get_filter_value("company"),
