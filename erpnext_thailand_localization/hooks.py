@@ -15,6 +15,7 @@ export_python_type_annotations = True
 
 # Include js in doctype views
 doctype_js = {
+	"Address": "public/js/address.js",
 	"Journal Entry": "public/js/journal_entry.js",
 	"Payment Entry": "public/js/payment_entry.js",
 }
@@ -158,7 +159,10 @@ add_to_apps_screen = [
 # Hook on document methods and events
 
 doc_events = {
-	"Address": {"validate": "erpnext_thailand_localization.thai_wht.address.validate_address"},
+	"Address": {
+		"before_validate": "erpnext_thailand_localization.doc_events.address.sync_detailed_thai_address",
+		"validate": "erpnext_thailand_localization.thai_wht.address.validate_address",
+	},
 	"Sales Invoice": {
 		"on_submit": "erpnext_thailand_localization.doc_events.vat_entry.on_submit",
 		"before_cancel": "erpnext_thailand_localization.doc_events.vat_entry.before_cancel",
