@@ -58,7 +58,7 @@ class VATEntryControllerTest:
 		def test_validate_generated_details(self):
 			"""Reject changed generated rows but allow report detail review."""
 			entry = self.make_entry()
-			entry.generation_key = "source-key"
+			entry.auto_generated = 1
 			previous = frappe.get_doc(entry.as_dict())
 			entry.report_date = "2026-12-01"
 			entry.validate_generated_details(previous)

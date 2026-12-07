@@ -19,18 +19,17 @@ class SalesVATEntry(VATEntryController):
 
 		account: DF.Link
 		amended_from: DF.Link | None
+		auto_generated: DF.Check
 		branch_code: DF.Data | None
 		company: DF.Link
 		company_currency: DF.Link | None
 		company_tax_address: DF.Link | None
-		generation_key: DF.Data | None
 		gl_entry: DF.Link | None
 		naming_series: DF.Literal["SVAT-.YYYY.-.#####"]
 		party: DF.Link
 		party_name: DF.Data | None
 		remarks: DF.SmallText | None
 		report_date: DF.Date | None
-		source_identity: DF.Data | None
 		tax_amount: DF.Currency
 		tax_base: DF.Currency
 		tax_id: DF.Data | None

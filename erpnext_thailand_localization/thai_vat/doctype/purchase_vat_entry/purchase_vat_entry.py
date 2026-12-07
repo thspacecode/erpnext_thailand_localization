@@ -8,7 +8,7 @@ from frappe.utils import flt, getdate
 
 from erpnext_thailand_localization.controllers.vat_entry_controller import VATEntryController
 from erpnext_thailand_localization.thai_vat.service.purchase_vat import get_purchase_vat_rows
-from erpnext_thailand_localization.thai_vat.service.vat_entry import generation_key, group_rows
+from erpnext_thailand_localization.thai_vat.service.vat_entry import group_rows
 
 
 class PurchaseVATEntry(VATEntryController):
@@ -26,19 +26,18 @@ class PurchaseVATEntry(VATEntryController):
 
 		account: DF.Link
 		amended_from: DF.Link | None
+		auto_generated: DF.Check
 		branch_code: DF.Data | None
 		company: DF.Link
 		company_currency: DF.Link | None
 		company_tax_address: DF.Link | None
 		conversion_cost_center: DF.Link | None
-		generation_key: DF.Data | None
 		gl_entry: DF.Link | None
 		naming_series: DF.Literal["PVAT-.YYYY.-.#####"]
 		party: DF.Link
 		party_name: DF.Data | None
 		remarks: DF.SmallText | None
 		report_date: DF.Date | None
-		source_identity: DF.Data | None
 		tax_amount: DF.Currency
 		tax_base: DF.Currency
 		tax_id: DF.Data | None
@@ -85,7 +84,7 @@ class PurchaseVATEntry(VATEntryController):
 			frappe.throw(_("Generated purchase VAT conversion details cannot be changed."))
 		if not self.undue_vat_account:
 			return
-		if self.voucher_type != "Purchase Invoice" or not self.generation_key:
+		if self.voucher_type != "Purchase Invoice" or not self.auto_generated:
 			frappe.throw(_("Purchase VAT conversion requires a generated Purchase Invoice source."))
 		invoice = frappe.get_doc(self.voucher_type, self.voucher_no, for_update=True)
 		if (
@@ -115,7 +114,6 @@ class PurchaseVATEntry(VATEntryController):
 			tax_invoice_date=self.tax_invoice_date,
 			report_date=self.report_date,
 		)
-		expected_key = generation_key(invoice.doctype, invoice.name, self.amended_from or "")
 		expected = sorted(
 			(row.vat_category, flt(row.get("rate")), flt(row.tax_base, 2), flt(row.tax_amount, 2))
 			for row in group_rows(rows)
@@ -124,10 +122,8 @@ class PurchaseVATEntry(VATEntryController):
 			(row.vat_category, flt(row.tax_rate), flt(row.tax_base, 2), flt(row.tax_amount, 2))
 			for row in self.vat_details
 		)
-		if (
-			self.generation_key != expected_key
-			or expected != actual
-			or any(self.conversion_cost_center != row.get("conversion_cost_center") for row in rows)
+		if expected != actual or any(
+			self.conversion_cost_center != row.get("conversion_cost_center") for row in rows
 		):
 			frappe.throw(_("Purchase VAT conversion must match the source invoice tax amounts."))
 

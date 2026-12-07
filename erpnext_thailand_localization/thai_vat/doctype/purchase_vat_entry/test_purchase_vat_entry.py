@@ -24,8 +24,6 @@ class TestPurchaseVATLedger(unittest.TestCase):
 
 	def test_validate_conversion(self):
 		"""Match every detail row to the invoice before posting aggregate conversion VAT."""
-		from erpnext_thailand_localization.thai_vat.service.vat_entry import generation_key
-
 		entry = frappe.get_doc(
 			doctype="Purchase VAT Entry",
 			company="Company",
@@ -37,7 +35,7 @@ class TestPurchaseVATLedger(unittest.TestCase):
 			conversion_cost_center="Main",
 			tax_invoice_number="BILL-1",
 			tax_invoice_date="2026-12-01",
-			generation_key=generation_key("Purchase Invoice", "PI-1"),
+			auto_generated=1,
 			vat_details=[dict(vat_category="Taxable", tax_rate=7, tax_base=100, tax_amount=7)],
 		)
 		invoice = frappe._dict(

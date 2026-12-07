@@ -16,10 +16,8 @@ class VATEntryController(Document):
 
 	def validate(self):
 		previous = self.get_doc_before_save()
-		if previous and any(
-			self.get(field) != previous.get(field) for field in ("generation_key", "source_identity")
-		):
-			frappe.throw(_("Generated VAT source identity cannot be changed."))
+		if previous and self.auto_generated != previous.auto_generated:
+			frappe.throw(_("Auto Generated cannot be changed."))
 		self.validate_generated_details(previous)
 		self.validate_account()
 		self.validate_source()
@@ -78,7 +76,7 @@ class VATEntryController(Document):
 				)
 
 	def validate_generated_details(self, previous):
-		if not previous or not previous.generation_key:
+		if not previous or not previous.auto_generated:
 			return
 		fields = ("vat_category", "tax_base", "tax_rate", "tax_amount")
 		before = [tuple(row.get(field) for field in fields) for row in previous.vat_details]

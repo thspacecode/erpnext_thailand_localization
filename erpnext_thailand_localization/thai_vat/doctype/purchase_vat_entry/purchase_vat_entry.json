@@ -45,8 +45,7 @@
   "remarks",
   "connections_tab",
   "tax_invoice_book",
-  "generation_key",
-  "source_identity",
+  "auto_generated",
   "undue_vat_account",
   "conversion_cost_center"
  ],
@@ -269,23 +268,6 @@
    "label": "Tax Invoice Book"
   },
   {
-   "fieldname": "generation_key",
-   "fieldtype": "Data",
-   "hidden": 1,
-   "label": "Generation Key",
-   "no_copy": 1,
-   "read_only": 1,
-   "unique": 1
-  },
-  {
-   "fieldname": "source_identity",
-   "fieldtype": "Data",
-   "hidden": 1,
-   "label": "Source Identity",
-   "no_copy": 1,
-   "read_only": 1
-  },
-  {
    "fieldname": "undue_vat_account",
    "fieldtype": "Link",
    "label": "Undue VAT Account",
@@ -309,8 +291,16 @@
    "fieldtype": "Table",
    "label": "VAT Details",
    "options": "VAT Entry Detail",
-   "read_only_depends_on": "eval:!!doc.generation_key",
+   "read_only_depends_on": "eval:!!doc.auto_generated",
    "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "auto_generated",
+   "fieldtype": "Check",
+   "label": "Auto Generated",
+   "no_copy": 1,
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -318,7 +308,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-07 15:14:04.417368",
+ "modified": "2026-12-07 15:17:49.446790",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Purchase VAT Entry",

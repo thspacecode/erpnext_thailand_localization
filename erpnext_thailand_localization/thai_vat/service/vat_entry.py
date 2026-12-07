@@ -1,15 +1,9 @@
 """Create reviewed-later register entries from explicit recognized THB amounts."""
 
-import hashlib
-import json
 from decimal import Decimal, InvalidOperation
 
 import frappe
 from frappe import _
-
-
-def generation_key(source_type, source_name, identity=""):
-	return hashlib.sha256(json.dumps([source_type, source_name, identity]).encode()).hexdigest()
 
 
 def money(value):
@@ -59,11 +53,10 @@ def group_rows(rows):
 		)
 		if key not in groups:
 			groups[key] = row.copy()
-			groups[key].update(tax_base=Decimal(0), tax_amount=Decimal(0), identities=[])
+			groups[key].update(tax_base=Decimal(0), tax_amount=Decimal(0))
 		group = groups[key]
 		group.tax_base += base
 		group.tax_amount += tax
-		group.identities.append(row.source_identity)
 	return list(groups.values())
 
 
@@ -104,29 +97,25 @@ def create_entries(source, rows):
 		if row.direction != expected or row.party != party:
 			frappe.throw(_("VAT direction and party must match the source invoice."))
 	doctype = f"{row.direction} VAT Entry"
-	key = generation_key(source.doctype, source.name)
-	existing = frappe.db.get_value(doctype, {"generation_key": key}, "name")
-	amended_from = None
-	while existing and frappe.db.get_value(doctype, existing, "docstatus") == 2:
-		amended_from = existing
-		key = generation_key(source.doctype, source.name, amended_from)
-		existing = frappe.db.get_value(doctype, {"generation_key": key}, "name")
+	filters = {"voucher_type": source.doctype, "voucher_no": source.name}
+	existing = frappe.db.get_value(doctype, {**filters, "docstatus": ["!=", 2]}, "name")
 	if existing:
 		return [frappe.get_doc(doctype, existing)]
+	amended_from = frappe.db.get_value(
+		doctype, {**filters, "docstatus": 2}, "name", order_by="creation desc, name desc"
+	)
 	entry = frappe.new_doc(doctype)
 	entry.amended_from = amended_from
 	for field in header_fields:
 		if field != "direction":
 			entry.set(field, row.get(field))
-	identities = sorted(identity for group in groups for identity in group.identities)
 	entry.update(
 		dict(
 			company=source.company,
 			account=company.get(f"{row.direction.lower()}_value_added_tax_account"),
 			voucher_type=source.doctype,
 			voucher_no=source.name,
-			source_identity=hashlib.sha256(json.dumps(identities).encode()).hexdigest(),
-			generation_key=key,
+			auto_generated=1,
 		)
 	)
 	for group in groups:
@@ -151,7 +140,7 @@ def find_entries(source):
 			filters={
 				"voucher_type": source.doctype,
 				"voucher_no": source.name,
-				"generation_key": ["is", "set"],
+				"auto_generated": 1,
 				"docstatus": ["!=", 2],
 			},
 			pluck="name",
@@ -170,5 +159,5 @@ def cancel_entries(source):
 		if entry.docstatus == 1:
 			entry.cancel()
 		else:
-			# Draft documents cannot use Document.cancel; retain the generation tombstone.
+			# Draft documents cannot use Document.cancel; retain the cancelled source record.
 			entry.db_set("docstatus", 2, update_modified=True)
