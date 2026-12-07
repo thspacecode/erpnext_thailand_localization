@@ -29,7 +29,7 @@ const money = (value) => frappe.format(value, {fieldtype: "Currency", precision:
 				<th rowspan="2">ลำดับที่</th><th colspan="2">ใบกำกับภาษี</th>
 				<th rowspan="2">{%= purchase ? "ชื่อผู้ขายสินค้า / ผู้ให้บริการ" : "ชื่อผู้ซื้อสินค้า / ผู้รับบริการ" %}</th>
 				<th rowspan="2">เลขประจำตัวผู้เสียภาษีอากร</th><th colspan="2">สถานประกอบการ</th>
-				<th rowspan="2">{%= __("VAT Base") %}</th><th rowspan="2">{%= __("VAT Regular") %}</th><th rowspan="2">{%= __("VAT 0%") %}</th><th rowspan="2">{%= __("VAT Exempt") %}</th><th rowspan="2">จำนวนเงินภาษีมูลค่าเพิ่ม</th>
+				<th rowspan="2">{%= __("VAT Base") %}</th><th rowspan="2">{%= __("VAT Base (Regular)") %}</th><th rowspan="2">{%= __("VAT Base (0%)") %}</th><th rowspan="2">{%= __("VAT Base (Exempt)") %}</th><th rowspan="2">จำนวนเงินภาษีมูลค่าเพิ่ม</th>
 			</tr>
 			<tr><th>วัน เดือน ปี</th><th>เลขที่ / เล่มที่</th><th>สำนักงานใหญ่</th><th>สาขาที่</th></tr>
 		</thead>
