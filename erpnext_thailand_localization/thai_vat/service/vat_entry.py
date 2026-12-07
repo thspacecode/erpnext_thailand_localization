@@ -86,10 +86,6 @@ def create_entries(source, rows):
 			party = source.get("customer" if expected == "Sales" else "supplier")
 			if row.direction != expected or row.party != party:
 				frappe.throw(_("VAT direction and party must match the source invoice."))
-		if source.doctype in ("Journal Entry", "Expense Claim") and (
-			not row.tax_invoice_number or not row.tax_invoice_date
-		):
-			frappe.throw(_("Explicit tax invoice number and date are required for this source."))
 		doctype = f"{row.direction} VAT Entry"
 		identity = hashlib.sha256(json.dumps(sorted(row.identities)).encode()).hexdigest()
 		key = generation_key(source.doctype, source.name, identity)
