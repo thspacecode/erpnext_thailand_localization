@@ -33,7 +33,8 @@ def get_purchase_vat_rows(doc, taxes, *, tax_invoice_number, tax_invoice_date, r
 				"rate": tax.rate,
 				"tax_base": flt(base, 2),
 				"tax_amount": amount,
-				"source_identity": tax.name,
+				"field_name": "taxes",
+				"row_name": tax.name,
 				"undue_vat_account": tax.account_head,
 				"conversion_cost_center": tax.get("cost_center") or doc.get("cost_center"),
 			}
