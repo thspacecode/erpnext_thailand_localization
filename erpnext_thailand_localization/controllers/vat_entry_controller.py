@@ -16,10 +16,9 @@ class VATEntryController(Document):
 
 	def validate(self):
 		previous = self.get_doc_before_save()
-		if previous and any(
-			self.get(field) != previous.get(field) for field in ("generation_key", "source_identity")
-		):
-			frappe.throw(_("Generated VAT source identity cannot be changed."))
+		if previous and self.auto_generated != previous.auto_generated:
+			frappe.throw(_("Auto Generated cannot be changed."))
+		self.validate_generated_details(previous)
 		self.validate_account()
 		self.validate_source()
 		self.validate_amounts()
@@ -47,10 +46,21 @@ class VATEntryController(Document):
 			"Expense Claim",
 		):
 			frappe.throw(_("Unsupported VAT source document type."))
-		source = frappe.get_doc(self.voucher_type, self.voucher_no)
+		source = frappe.get_doc(self.voucher_type, self.voucher_no, for_update=True)
 		source.check_permission("read")
 		if source.company != self.company or source.docstatus != 1:
 			frappe.throw(_("VAT source must be submitted and belong to the selected Company."))
+		for doctype in ("Sales VAT Entry", "Purchase VAT Entry"):
+			filters = {
+				"voucher_type": self.voucher_type,
+				"voucher_no": self.voucher_no,
+				"docstatus": ["!=", 2],
+			}
+			if doctype == self.doctype:
+				filters["name"] = ["!=", self.name or ""]
+			if frappe.db.exists(doctype, filters):
+				frappe.throw(_("An active VAT Entry already exists for this source."))
+
 		if self.gl_entry:
 			gl = frappe.get_doc("GL Entry", self.gl_entry)
 			gl.check_permission("read")
@@ -65,17 +75,35 @@ class VATEntryController(Document):
 					_("GL Entry must match the VAT account and source document and must not be cancelled.")
 				)
 
-	def validate_amounts(self):
-		if not all(isfinite(flt(self.get(field))) for field in ("tax_base", "tax_amount")):
-			frappe.throw(_("VAT amounts must be finite numbers."))
-		if not flt(self.tax_base):
-			if flt(self.tax_amount):
-				frappe.throw(_("Tax base must not be zero when VAT amount is nonzero."))
-			self.tax_rate = 0
+	def validate_generated_details(self, previous):
+		if not previous or not previous.auto_generated:
 			return
-		if flt(self.tax_base) * flt(self.tax_amount) < 0:
-			frappe.throw(_("Tax base and VAT amount must have the same sign."))
-		self.tax_rate = flt(flt(self.tax_amount) / flt(self.tax_base) * 100, 6)
+		fields = ("vat_category", "tax_base", "tax_rate", "tax_amount")
+		before = [tuple(row.get(field) for field in fields) for row in previous.vat_details]
+		after = [tuple(row.get(field) for field in fields) for row in self.vat_details]
+		if before != after or any(
+			self.get(field) != previous.get(field)
+			for field in ("account", "voucher_type", "voucher_no", "company", "party")
+		):
+			frappe.throw(_("Generated VAT financial details cannot be changed."))
+
+	def validate_amounts(self):
+		self.tax_base = self.tax_amount = 0
+		for row in self.get("vat_details") or []:
+			if not all(isfinite(flt(row.get(field))) for field in ("tax_base", "tax_amount", "tax_rate")):
+				frappe.throw(_("VAT amounts must be finite numbers."))
+			if row.vat_category not in ("Taxable", "Zero Rated", "Exempt"):
+				frappe.throw(_("Select an explicit VAT category."))
+			if not flt(row.tax_base) and flt(row.tax_amount):
+				frappe.throw(_("Tax base must not be zero when VAT amount is nonzero."))
+			if flt(row.tax_base) * flt(row.tax_amount) < 0:
+				frappe.throw(_("Tax base and VAT amount must have the same sign."))
+			if flt(row.tax_rate) < 0:
+				frappe.throw(_("VAT rate must not be negative."))
+			if row.vat_category != "Taxable" and (flt(row.tax_amount) or flt(row.tax_rate)):
+				frappe.throw(_("Zero-rated and exempt entries must have zero VAT and rate."))
+			self.tax_base += flt(row.tax_base)
+			self.tax_amount += flt(row.tax_amount)
 
 	def set_party_details(self):
 		party = frappe.get_doc(self.party_type, self.party)
@@ -132,5 +160,4 @@ class VATEntryController(Document):
 			frappe.throw(_("Branch Code must contain 1 to 5 digits."))
 		if not self.party_name:
 			frappe.throw(_("Party Name is required for VAT reporting."))
-		if self.vat_category != "Taxable" and flt(self.tax_amount):
-			frappe.throw(_("Zero-rated and exempt entries must have zero VAT."))
+		self.validate_amounts()

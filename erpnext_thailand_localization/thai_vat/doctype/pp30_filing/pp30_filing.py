@@ -233,17 +233,18 @@ class PP30Filing(Document):
 					frappe.throw(_("VAT Entry must use THB."))
 				if self.get_other_return(doctype, entry.name):
 					frappe.throw(_("VAT Entry is already used by another submitted PP30."))
-				base, tax = self.signed_money(entry.tax_base), self.signed_money(entry.tax_amount)
-				if doctype == "Purchase VAT Entry":
-					self.purchase_amount += base
-					self.input_vat += tax
-				else:
-					self.sales_amount += base
-					self.output_vat += tax
-					if entry.vat_category == "Zero Rated":
-						self.zero_rated_sales += base
-					elif entry.vat_category == "Exempt":
-						self.exempt_sales += base
+				for detail in entry.vat_details:
+					base, tax = self.signed_money(detail.tax_base), self.signed_money(detail.tax_amount)
+					if doctype == "Purchase VAT Entry":
+						self.purchase_amount += base
+						self.input_vat += tax
+					else:
+						self.sales_amount += base
+						self.output_vat += tax
+						if detail.vat_category == "Zero Rated":
+							self.zero_rated_sales += base
+						elif detail.vat_category == "Exempt":
+							self.exempt_sales += base
 		self.use_branch_totals = 0
 		self.calculate_amounts()
 

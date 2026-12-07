@@ -13,8 +13,7 @@ class VATEntryControllerTest:
 				company="Example",
 				party="Party",
 				account="VAT",
-				tax_base=100,
-				tax_amount=7,
+				vat_details=[dict(vat_category="Taxable", tax_base=100, tax_rate=7, tax_amount=7)],
 				voucher_type="Journal Entry",
 				voucher_no="JE-1",
 			)
@@ -31,41 +30,41 @@ class VATEntryControllerTest:
 			)
 
 		def test_validate_amounts(self):
-			"""Calculate effective VAT rates for normal, zero-rated, and credit amounts."""
+			"""Sum mixed categories and preserve declared rates despite source rounding."""
 			entry = self.make_entry()
-			# Arrange, act, and assert: Preserve signs while deriving the effective rate.
+			entry.vat_details[0].tax_amount = 6.99
+			entry.append(
+				"vat_details", dict(vat_category="Zero Rated", tax_base=50, tax_rate=0, tax_amount=0)
+			)
+			entry.append("vat_details", dict(vat_category="Exempt", tax_base=30, tax_rate=0, tax_amount=0))
 			entry.validate_amounts()
-			self.assertEqual(entry.tax_rate, 7)
-			entry.tax_amount = 0
+			self.assertEqual(entry.tax_base, 180)
+			self.assertEqual(entry.tax_amount, 6.99)
+			self.assertEqual(entry.vat_details[0].tax_rate, 7)
+			row = entry.vat_details[0]
+			row.tax_base, row.tax_amount = -100, -7
 			entry.validate_amounts()
-			self.assertEqual(entry.tax_rate, 0)
-			entry.tax_base, entry.tax_amount = -100, -7
-			entry.validate_amounts()
-			self.assertEqual(entry.tax_rate, 7)
-			entry.tax_amount = 7
+			self.assertEqual(entry.tax_base, -20)
+			row.tax_amount = 7
 			with self.assertRaisesRegex(frappe.ValidationError, "same sign"):
 				entry.validate_amounts()
-			# A fully deducted deposit has no remaining tax base or VAT.
-			entry.tax_base, entry.tax_amount = 0, 0
-			entry.validate_amounts()
-			self.assertEqual(entry.tax_rate, 0)
-			entry.tax_amount = 7
-			with self.assertRaisesRegex(
-				frappe.ValidationError, "must not be zero when VAT amount is nonzero"
-			):
+			row.tax_base = 0
+			with self.assertRaisesRegex(frappe.ValidationError, "must not be zero"):
 				entry.validate_amounts()
-			entry.tax_amount = -7
-			with self.assertRaisesRegex(
-				frappe.ValidationError, "must not be zero when VAT amount is nonzero"
-			):
-				entry.validate_amounts()
-			# Preserve finite-number validation before the zero-base shortcut.
-			entry.tax_amount = float("inf")
+			row.tax_base, row.tax_amount = 100, float("inf")
 			with self.assertRaisesRegex(frappe.ValidationError, "finite numbers"):
 				entry.validate_amounts()
-			entry.tax_base, entry.tax_amount = float("nan"), 0
-			with self.assertRaisesRegex(frappe.ValidationError, "finite numbers"):
-				entry.validate_amounts()
+
+		def test_validate_generated_details(self):
+			"""Reject changed generated rows but allow report detail review."""
+			entry = self.make_entry()
+			entry.auto_generated = 1
+			previous = frappe.get_doc(entry.as_dict())
+			entry.report_date = "2026-12-01"
+			entry.validate_generated_details(previous)
+			entry.vat_details[0].tax_rate = 8
+			with self.assertRaisesRegex(frappe.ValidationError, "financial details"):
+				entry.validate_generated_details(previous)
 
 		def test_validate_account(self):
 			"""Require the configured active Company-currency ledger account."""
@@ -107,9 +106,12 @@ class VATEntryControllerTest:
 			)
 			# Arrange: Mock lookups and permission checks, not source validation.
 			with (
-				patch("frappe.get_doc", side_effect=lambda dt, name: gl if dt == "GL Entry" else source),
+				patch(
+					"frappe.get_doc", side_effect=lambda dt, name, **kw: gl if dt == "GL Entry" else source
+				),
 				patch.object(type(source), "check_permission"),
 				patch.object(type(gl), "check_permission"),
+				patch("frappe.db.exists", return_value=None),
 			):
 				entry.validate_source()
 				source.docstatus = 0
@@ -124,6 +126,18 @@ class VATEntryControllerTest:
 				entry.validate_source()
 				gl.is_cancelled = 1
 				with self.assertRaisesRegex(frappe.ValidationError, "GL Entry must match"):
+					entry.validate_source()
+
+		def test_validate_source_duplicate(self):
+			"""Reject another active VAT Entry for the locked source."""
+			entry = self.make_entry()
+			source = frappe.get_doc(doctype="Journal Entry", company="Example", docstatus=1)
+			with (
+				patch("frappe.get_doc", return_value=source),
+				patch.object(type(source), "check_permission"),
+				patch("frappe.db.exists", return_value="EXISTING-VAT"),
+			):
+				with self.assertRaisesRegex(frappe.ValidationError, "active VAT Entry already exists"):
 					entry.validate_source()
 
 		def test_set_party_details(self):
@@ -166,7 +180,7 @@ class VATEntryControllerTest:
 			with self.assertRaisesRegex(frappe.ValidationError, "exactly 13 digits"):
 				entry.validate_report_details()
 			entry.tax_id = "0105551234567"
-			entry.vat_category = "Zero Rated"
+			entry.vat_details[0].vat_category = "Zero Rated"
 			with self.assertRaisesRegex(frappe.ValidationError, "must have zero VAT"):
 				entry.validate_report_details()
 

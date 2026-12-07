@@ -6,7 +6,6 @@ import frappe
 from erpnext_thailand_localization.thai_vat.service.vat_entry import (
 	cancel_entries,
 	create_entries,
-	generation_key,
 	group_rows,
 )
 
@@ -42,18 +41,6 @@ class TestVATEntryService(TestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "explicit VAT category"):
 			group_rows([dict(self.row(), vat_category=None, tax_amount=0)])
 
-	def test_generation_key(self):
-		"""Keep retry keys stable and separate amendments and document types."""
-		self.assertEqual(
-			generation_key("Sales Invoice", "A", "row"), generation_key("Sales Invoice", "A", "row")
-		)
-		self.assertNotEqual(
-			generation_key("Sales Invoice", "A", "row"), generation_key("Sales Invoice", "A-1", "row")
-		)
-		self.assertNotEqual(
-			generation_key("Sales Invoice", "A", "row"), generation_key("Purchase Invoice", "A", "row")
-		)
-
 	def test_create_entries(self):
 		"""Retries return the reviewed entry without writing defaults over it."""
 		source = MagicMock(doctype="Sales Invoice", company="Company", docstatus=1)
@@ -69,6 +56,55 @@ class TestVATEntryService(TestCase):
 			self.assertEqual(create_entries(source, [self.row()]), [reviewed])
 			new_doc.assert_not_called()
 			self.assertEqual(reviewed.tax_invoice_number, "CHECKED")
+
+	def test_create_entries_mixed_categories(self):
+		"""Create one parent with grouped rows; mock persistence, not row grouping."""
+		source = MagicMock(doctype="Sales Invoice", company="Company", docstatus=1)
+		source.name = "INV-1"
+		source.get.return_value = "Customer"
+		entry = frappe.get_doc(doctype="Sales VAT Entry")
+		frappe.get_doc(doctype="VAT Entry Detail")
+		rows = [
+			self.row(),
+			self.row("b"),
+			dict(self.row("c"), vat_category="Zero Rated", rate=0, tax_amount=0),
+			dict(self.row("d"), vat_category="Exempt", rate=0, tax_amount=0),
+		]
+		with (
+			patch("frappe.get_cached_doc", return_value=frappe._dict(default_currency="THB")),
+			patch("frappe.db.get_value", return_value=None),
+			patch("frappe.get_doc"),
+			patch("frappe.new_doc", return_value=entry),
+			patch.object(entry, "insert") as insert,
+		):
+			self.assertEqual(create_entries(source, rows), [entry])
+			insert.assert_called_once()
+			self.assertEqual(len(entry.vat_details), 3)
+			self.assertEqual(entry.vat_details[0].tax_base, 200)
+			self.assertEqual(entry.vat_details[0].tax_amount, 14)
+			self.assertEqual(entry.auto_generated, 1)
+
+	def test_create_entries_amendment(self):
+		"""Link a new generated entry to the latest cancelled entry for its source."""
+		source = MagicMock(doctype="Sales Invoice", company="Company", docstatus=1)
+		source.name = "INV-1"
+		source.get.return_value = "Customer"
+		entry = frappe.get_doc(doctype="Sales VAT Entry")
+		frappe.get_doc(doctype="VAT Entry Detail")
+		with (
+			patch("frappe.get_cached_doc", return_value=frappe._dict(default_currency="THB")),
+			patch("frappe.db.get_value", side_effect=[None, "OLD"]) as lookup,
+			patch("frappe.get_doc"),
+			patch("frappe.new_doc", return_value=entry),
+			patch.object(entry, "insert"),
+		):
+			self.assertEqual(create_entries(source, [self.row()]), [entry])
+			self.assertEqual(entry.amended_from, "OLD")
+			self.assertEqual(
+				lookup.call_args_list[0].args[1],
+				{"voucher_type": "Sales Invoice", "voucher_no": "INV-1", "docstatus": ["!=", 2]},
+			)
+			self.assertEqual(lookup.call_args_list[1].args[1]["docstatus"], 2)
 
 	def test_cancel_entries(self):
 		"""A PP30 failure must stop all changes, including draft tombstones."""

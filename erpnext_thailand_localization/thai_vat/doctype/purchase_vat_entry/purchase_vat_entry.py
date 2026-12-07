@@ -1,9 +1,6 @@
 # Copyright (c) 2026, SpaceCode Co., Ltd. and contributors
 # For license information, please see license.txt
 
-import hashlib
-import json
-
 import frappe
 from erpnext.accounts.general_ledger import make_gl_entries, make_reverse_gl_entries
 from frappe import _
@@ -11,7 +8,7 @@ from frappe.utils import flt, getdate
 
 from erpnext_thailand_localization.controllers.vat_entry_controller import VATEntryController
 from erpnext_thailand_localization.thai_vat.service.purchase_vat import get_purchase_vat_rows
-from erpnext_thailand_localization.thai_vat.service.vat_entry import generation_key, group_rows
+from erpnext_thailand_localization.thai_vat.service.vat_entry import group_rows
 
 
 class PurchaseVATEntry(VATEntryController):
@@ -23,31 +20,32 @@ class PurchaseVATEntry(VATEntryController):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		from erpnext_thailand_localization.thai_vat.doctype.vat_entry_detail.vat_entry_detail import (
+			VATEntryDetail,
+		)
+
 		account: DF.Link
 		amended_from: DF.Link | None
+		auto_generated: DF.Check
 		branch_code: DF.Data | None
 		company: DF.Link
 		company_currency: DF.Link | None
 		company_tax_address: DF.Link | None
 		conversion_cost_center: DF.Link | None
-		generation_key: DF.Data | None
 		gl_entry: DF.Link | None
 		naming_series: DF.Literal["PVAT-.YYYY.-.#####"]
 		party: DF.Link
 		party_name: DF.Data | None
 		remarks: DF.SmallText | None
 		report_date: DF.Date | None
-		source_identity: DF.Data | None
 		tax_amount: DF.Currency
 		tax_base: DF.Currency
 		tax_id: DF.Data | None
 		tax_invoice_attachment: DF.Attach | None
-		tax_invoice_book: DF.Data | None
 		tax_invoice_date: DF.Date | None
 		tax_invoice_number: DF.Data | None
-		tax_rate: DF.Percent
 		undue_vat_account: DF.Link | None
-		vat_category: DF.Literal["Taxable", "Zero Rated", "Exempt"]
+		vat_details: DF.Table[VATEntryDetail]
 		voucher_no: DF.DynamicLink
 		voucher_type: DF.Link
 	# end: auto-generated types
@@ -85,7 +83,7 @@ class PurchaseVATEntry(VATEntryController):
 			frappe.throw(_("Generated purchase VAT conversion details cannot be changed."))
 		if not self.undue_vat_account:
 			return
-		if self.voucher_type != "Purchase Invoice" or not self.generation_key:
+		if self.voucher_type != "Purchase Invoice" or not self.auto_generated:
 			frappe.throw(_("Purchase VAT conversion requires a generated Purchase Invoice source."))
 		invoice = frappe.get_doc(self.voucher_type, self.voucher_no, for_update=True)
 		if (
@@ -115,24 +113,16 @@ class PurchaseVATEntry(VATEntryController):
 			tax_invoice_date=self.tax_invoice_date,
 			report_date=self.report_date,
 		)
-		matches = [
-			row
+		expected = sorted(
+			(row.vat_category, flt(row.get("rate")), flt(row.tax_base, 2), flt(row.tax_amount, 2))
 			for row in group_rows(rows)
-			if generation_key(
-				invoice.doctype,
-				invoice.name,
-				hashlib.sha256(json.dumps(sorted(row.identities)).encode()).hexdigest()
-				+ (f":{self.amended_from}" if self.amended_from else ""),
-			)
-			== self.generation_key
-		]
-		if (
-			len(matches) != 1
-			or any(
-				flt(self.get(field), 2) != flt(matches[0].get(field), 2)
-				for field in ("tax_base", "tax_amount")
-			)
-			or self.conversion_cost_center != matches[0].get("conversion_cost_center")
+		)
+		actual = sorted(
+			(row.vat_category, flt(row.tax_rate), flt(row.tax_base, 2), flt(row.tax_amount, 2))
+			for row in self.vat_details
+		)
+		if expected != actual or any(
+			self.conversion_cost_center != row.get("conversion_cost_center") for row in rows
 		):
 			frappe.throw(_("Purchase VAT conversion must match the source invoice tax amounts."))
 

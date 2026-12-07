@@ -31,7 +31,7 @@ override_doctype_dashboards = {
 }
 
 # Includes in <head>
-app_include_js = "/assets/erpnext_thailand_localization/js/pnd_filing.js"
+app_include_js = ["/assets/erpnext_thailand_localization/js/pnd_filing.js", "vat_entry.bundle.js"]
 
 # Each item in the list will be shown as an app in the apps page
 

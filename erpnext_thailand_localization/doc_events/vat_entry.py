@@ -110,16 +110,28 @@ def payment_rows(payment):
 		amount = flt(conversion.credit) - flt(conversion.debit)
 		if not amount:
 			continue
+		rate = conversion.get("tax_rate")
+		if rate is None:
+			rates = {
+				flt(tax.rate)
+				for tax in invoice.get("taxes") or []
+				if tax.account_head == company.get("undue_sales_value_added_tax_account")
+			}
+			if len(rates) != 1:
+				frappe.throw(_("Payment VAT conversion requires one declared source VAT rate."))
+			rate = rates.pop()
 		row = source_details(invoice)
 		row.update(
 			source_identity=conversion.name,
-			tax_invoice_identity=f"{invoice.doctype}:{invoice.name}",
+			rate=rate,
+			company_tax_address=payment.get("company_address"),
+			party_name=payment.get("party_name") or invoice.get("customer_name"),
 			vat_category="Taxable",
 			tax_base=conversion.tax_base,
 			tax_amount=amount,
 			report_date=payment.posting_date,
-			tax_invoice_number=None,
-			tax_invoice_date=None,
+			tax_invoice_number=payment.name,
+			tax_invoice_date=payment.posting_date,
 		)
 		if (
 			payment.get("custom_payment_receipt")
