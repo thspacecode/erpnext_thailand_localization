@@ -16,7 +16,9 @@ const money = (value) => frappe.format(value, {fieldtype: "Currency", precision:
 </style>
 <div class="vat-register">
 	<h2>{%= purchase ? "รายงานภาษีซื้อ" : "รายงานภาษีขาย" %}</h2>
+	{% if (!filters.pp30_filing) { %}
 	<p class="period">รอบภาษี {%= escape(frappe.datetime.str_to_user(filters.from_date)) %} – {%= escape(frappe.datetime.str_to_user(filters.to_date)) %}</p>
+	{% } %}
 	{% for (const item of ((report.vat_summary || []).filter(item => item.datatype !== "Currency"))) { %}
 	<p>{%= escape(item.label) %}: {%= escape(item.value) %}</p>
 	{% } %}
