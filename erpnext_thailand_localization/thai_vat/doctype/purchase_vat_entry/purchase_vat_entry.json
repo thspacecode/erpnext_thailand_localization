@@ -292,6 +292,7 @@
    "default": "0",
    "fieldname": "auto_generated",
    "fieldtype": "Check",
+   "hidden": 1,
    "label": "Auto Generated",
    "no_copy": 1,
    "read_only": 1
@@ -302,7 +303,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-07 15:29:02.219791",
+ "modified": "2026-12-07 15:30:41.620601",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Purchase VAT Entry",
