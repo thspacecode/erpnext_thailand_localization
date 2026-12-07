@@ -1,6 +1,6 @@
 import frappe
 from frappe import _
-from frappe.utils import getdate
+from frappe.utils import flt, getdate
 
 
 def execute(filters=None):
@@ -60,6 +60,7 @@ def execute(filters=None):
 		order_by="tax_invoice_date asc, tax_invoice_number asc, name asc",
 		ignore_permissions=False,
 	).run(as_dict=True)
+	set_category_bases(rows, doctype)
 	for index, row in enumerate(rows, 1):
 		row.update(sequence=index, entry_type=doctype)
 		branch = row.branch_code
@@ -69,7 +70,7 @@ def execute(filters=None):
 	summary.extend(
 		[
 			{
-				"label": _("Goods / Services Value"),
+				"label": _("VAT Base"),
 				"value": sum(row.tax_base for row in rows),
 				"datatype": "Currency",
 				"currency": "THB",
@@ -83,6 +84,26 @@ def execute(filters=None):
 		]
 	)
 	return get_columns(filters.vat_type), rows, None, None, summary
+
+
+def set_category_bases(rows, doctype):
+	entries = {row.name: row for row in rows}
+	for row in rows:
+		row.update(vat_regular=0, vat_zero=0, vat_exempt=0)
+	if not entries:
+		return
+	detail = frappe.qb.DocType("VAT Entry Detail")
+	details = (
+		frappe.qb.from_(detail)
+		.select(detail.parent, detail.vat_category, detail.tax_base)
+		.where(detail.parent.isin(list(entries)))
+		.where(detail.parenttype == doctype)
+		.where(detail.parentfield == "vat_details")
+	).run(as_dict=True)
+	fields = {"Taxable": "vat_regular", "Zero Rated": "vat_zero", "Exempt": "vat_exempt"}
+	for item in details:
+		field = fields[item.vat_category]
+		entries[item.parent][field] += flt(item.tax_base)
 
 
 def validate_filters(filters):
@@ -118,10 +139,31 @@ def get_columns(vat_type):
 		{"fieldname": "branch", "label": _("Branch"), "fieldtype": "Data", "width": 90},
 		{
 			"fieldname": "tax_base",
-			"label": _("Goods / Services Value"),
+			"label": _("VAT Base"),
 			"fieldtype": "Currency",
 			"options": "company_currency",
 			"width": 160,
+		},
+		{
+			"fieldname": "vat_regular",
+			"label": _("VAT Regular"),
+			"fieldtype": "Currency",
+			"options": "company_currency",
+			"width": 140,
+		},
+		{
+			"fieldname": "vat_zero",
+			"label": _("VAT 0%"),
+			"fieldtype": "Currency",
+			"options": "company_currency",
+			"width": 140,
+		},
+		{
+			"fieldname": "vat_exempt",
+			"label": _("VAT Exempt"),
+			"fieldtype": "Currency",
+			"options": "company_currency",
+			"width": 140,
 		},
 		{
 			"fieldname": "tax_amount",

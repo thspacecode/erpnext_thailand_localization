@@ -37,6 +37,13 @@ class TestVATReport(TestCase):
 		values.update(overrides)
 		doc = frappe.get_doc(values)
 		doc.db_insert()
+		if not doc.vat_details:
+			doc.append(
+				"vat_details",
+				dict(vat_category="Taxable", tax_base=doc.tax_base, tax_rate=7, tax_amount=doc.tax_amount),
+			)
+		for row in doc.vat_details:
+			row.db_insert()
 		return doc
 
 	def test_validate_filters(self):
@@ -113,6 +120,42 @@ class TestVATReport(TestCase):
 		with patch("frappe.get_doc", side_effect=[company, address]):
 			with self.assertRaisesRegex(frappe.ValidationError, "must belong to the selected Company"):
 				execute(self.filters)
+
+	def test_execute_categories(self):
+		"""Split mixed-category bases and signed credits without multiplying parent totals."""
+		# Arrange: One mixed invoice and one credit, with two regular detail rows.
+		self.make_entry(
+			"VAT-REPORT-MIXED",
+			tax_base=180,
+			vat_details=[
+				dict(vat_category="Taxable", tax_base=60, tax_amount=4.2),
+				dict(vat_category="Taxable", tax_base=40, tax_amount=2.8),
+				dict(vat_category="Zero Rated", tax_base=50, tax_amount=0),
+				dict(vat_category="Exempt", tax_base=30, tax_amount=0),
+			],
+		)
+		self.make_entry("VAT-REPORT-CREDIT", tax_base=-20, tax_amount=-1.4)
+		company = frappe._dict(
+			name=self.filters.company,
+			company_name=self.filters.company,
+			default_currency="THB",
+			tax_id="1234567890123",
+			check_permission=lambda *args: None,
+		)
+		# Act: Run the real parent and child queries; mock only Company lookup.
+		with patch("frappe.get_doc", return_value=company):
+			_, rows, _, _, summary = execute(self.filters)
+		# Assert: Category bases reconcile to each parent; credits retain their sign.
+		self.assertEqual(len(rows), 2)
+		mixed = next(row for row in rows if row.name == "VAT-REPORT-MIXED")
+		self.assertEqual((mixed.vat_regular, mixed.vat_zero, mixed.vat_exempt), (100, 50, 30))
+		credit = next(row for row in rows if row.name == "VAT-REPORT-CREDIT")
+		self.assertEqual((credit.vat_regular, credit.vat_zero, credit.vat_exempt), (-20, 0, 0))
+		for row in rows:
+			self.assertEqual(row.tax_base, row.vat_regular + row.vat_zero + row.vat_exempt)
+		self.assertEqual(summary[-2]["label"], "VAT Base")
+		self.assertEqual(summary[-2]["value"], 160)
+		self.assertAlmostEqual(summary[-1]["value"], 5.6)
 
 	def test_execute_permissions(self):
 		"""Deny report access to a user without VAT entry read permission."""
