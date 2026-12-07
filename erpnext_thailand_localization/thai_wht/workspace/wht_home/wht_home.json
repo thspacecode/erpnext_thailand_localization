@@ -1,0 +1,38 @@
+{
+ "app": "erpnext_thailand_localization",
+ "charts": [],
+ "content": "[{\"id\": \"total_sales_withholding_tax\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Total Sales Withholding Tax\", \"col\": 4}}]",
+ "creation": "2026-08-07 09:18:54.058549",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "receipt-text",
+ "idx": 0,
+ "indicator_color": "green",
+ "is_hidden": 0,
+ "label": "WHT Home",
+ "link_type": "DocType",
+ "links": [],
+ "modified": "2026-08-07 09:01:00.454910",
+ "modified_by": "Administrator",
+ "module": "Thai WHT",
+ "name": "WHT Home",
+ "number_cards": [
+  {
+   "label": "Total Sales Withholding Tax",
+   "number_card_name": "Total Sales Withholding Tax"
+  }
+ ],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 1.0,
+ "shortcuts": [],
+ "title": "WHT Home",
+ "type": "Workspace",
+ "standard": 1
+}

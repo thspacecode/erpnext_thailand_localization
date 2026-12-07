@@ -8,10 +8,18 @@
   {
    "added": 0,
    "hidden": 0,
-   "icon": "calculator-soft",
-   "link_to": "Thai Taxes",
+   "icon": "badge-percent",
+   "link_to": "Thai VAT",
    "link_type": "Sidebar",
-   "title": "Thai Taxes"
+   "title": "VAT"
+  },
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "calculator-soft",
+   "link_to": "Thai WHT",
+   "link_type": "Sidebar",
+   "title": "WHT"
   },
   {
    "added": 0,
@@ -22,7 +30,7 @@
    "title": "Setup"
   }
  ],
- "modified": "2026-12-04 15:21:00.671258",
+ "modified": "2026-12-07 11:25:00.000000",
  "modified_by": "Administrator",
  "name": "erpnext_thailand_localization",
  "owner": "Administrator",
