@@ -20,6 +20,9 @@ const money = (value) => frappe.format(value, {fieldtype: "Currency", precision:
 	{% for (const item of ((report.vat_summary || []).filter(item => item.datatype !== "Currency"))) { %}
 	<p>{%= escape(item.label) %}: {%= escape(item.value) %}</p>
 	{% } %}
+	{% if (filters.pp30_filing) { %}
+	<p>ภ.พ.30: {%= escape(filters.pp30_filing) %}</p>
+	{% } %}
 	{% if (!filters.company_tax_address) { %}
 	<p>รวมทุกสถานประกอบการ</p>
 	{% } %}

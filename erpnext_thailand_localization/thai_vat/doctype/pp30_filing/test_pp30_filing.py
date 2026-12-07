@@ -196,41 +196,6 @@ class TestPP30Filing(TestCase):
 			with self.assertRaisesRegex(frappe.ValidationError, "only be loaded into a draft"):
 				doc.get_vat_entries()
 
-	def test_render_vat_register(self):
-		"""Print stored invoice details with escaping instead of reading current party masters."""
-		from unittest.mock import patch
-
-		doc = frappe.get_doc(
-			doctype="PP30 Filing",
-			name="PP30-PRINT",
-			tax_year=2569,
-			tax_month="01",
-			branch_no="00000",
-			taxpayer_name="Stored Company",
-			tax_id="0105551234567",
-			company_address_display="Stored Address",
-		)
-		entry = frappe._dict(
-			tax_invoice_date="2026-01-15",
-			tax_invoice_number="INV-1",
-			party_name="Stored <Supplier>",
-			tax_id="0105557654321",
-			branch_code="00000",
-			tax_base=100,
-			tax_amount=7,
-		)
-		# Act and assert: Mock the selected records only; render the actual template.
-		with patch.object(doc, "get_report_entries", new=lambda table: [entry]):
-			html = frappe.render_template(
-				"erpnext_thailand_localization/templates/print_formats/documents/vat_register.html.jinja",
-				dict(doc=doc, entry_table="purchase_entries"),
-				is_path=True,
-			)
-			self.assertIn("Stored &lt;Supplier&gt;", html)
-			self.assertIn("INV-1</td>", html)
-			self.assertIn("INV-1", html)
-			self.assertIn("Stored Address", html)
-
 	def test_set_company_details(self):
 		"""Capture taxpayer details on draft and submission; preserve submitted snapshots."""
 		from unittest.mock import patch

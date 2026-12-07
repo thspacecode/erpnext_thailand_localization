@@ -8,6 +8,28 @@ frappe.query_reports["VAT Report"] = {
 	},
 	filters: [
 		{
+			fieldname: "pp30_filing",
+			label: __("PP30 Filing"),
+			fieldtype: "Link",
+			options: "PP30 Filing",
+			on_change(report) {
+				const name = report.get_filter_value("pp30_filing");
+				if (!name) {
+					report.refresh();
+					return;
+				}
+				frappe.db.get_doc("PP30 Filing", name).then((filing) => {
+					const from_date = `${Number(filing.tax_year) - 543}-${filing.tax_month}-01`;
+					return report.set_filter_value({
+						company: filing.company,
+						company_tax_address: filing.company_tax_address,
+						from_date,
+						to_date: moment(from_date).endOf("month").format("YYYY-MM-DD"),
+					});
+				});
+			},
+		},
+		{
 			fieldname: "company",
 			label: __("Company"),
 			fieldtype: "Link",
@@ -15,7 +37,9 @@ frappe.query_reports["VAT Report"] = {
 			default: frappe.defaults.get_user_default("Company"),
 			reqd: 1,
 			on_change(report) {
-				report.set_filter_value("company_tax_address", "");
+				if (!report.get_filter_value("pp30_filing")) {
+					report.set_filter_value("company_tax_address", "");
+				}
 				report.refresh();
 			},
 		},

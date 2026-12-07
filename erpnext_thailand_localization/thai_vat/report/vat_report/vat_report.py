@@ -5,6 +5,7 @@ from frappe.utils import flt, getdate
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
+	filing = apply_pp30_filters(filters)
 	validate_filters(filters)
 	doctype = f"{filters.vat_type} VAT Entry"
 	if not frappe.has_permission(doctype, "read"):
@@ -19,6 +20,10 @@ def execute(filters=None):
 		"docstatus": 1,
 		"report_date": ["between", [filters.from_date, filters.to_date]],
 	}
+	if filing:
+		table = "purchase_entries" if filters.vat_type == "Purchase" else "sales_entries"
+		conditions["name"] = ["in", [row.vat_entry for row in filing.get(table) or []]]
+
 	summary = [
 		{"label": _("Company"), "value": company.company_name, "datatype": "Data"},
 		{"label": _("Tax ID"), "value": company.tax_id or "", "datatype": "Data"},
@@ -84,6 +89,17 @@ def execute(filters=None):
 		]
 	)
 	return get_columns(filters.vat_type), rows, None, None, summary
+
+
+def apply_pp30_filters(filters):
+	if not filters.get("pp30_filing"):
+		return
+	filing = frappe.get_doc("PP30 Filing", filters.pp30_filing)
+	filing.check_permission("read")
+	filters.company = filing.company
+	filters.company_tax_address = filing.company_tax_address
+	filters.from_date, filters.to_date = filing.get_period()
+	return filing
 
 
 def set_category_bases(rows, doctype):

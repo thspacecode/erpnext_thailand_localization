@@ -157,6 +157,59 @@ class TestVATReport(TestCase):
 		self.assertEqual(summary[-2]["value"], 160)
 		self.assertAlmostEqual(summary[-1]["value"], 5.6)
 
+	def test_execute_pp30(self):
+		"""Use only the saved PP30 selection and its period, company and establishment."""
+		# Arrange: Both entries match the period; only one belongs to this filing.
+		self.make_entry("VAT-REPORT-SELECTED", company_tax_address="Report Branch")
+		self.make_entry("VAT-REPORT-UNSELECTED", company_tax_address="Report Branch")
+		filing = frappe.get_doc(
+			doctype="PP30 Filing",
+			company=self.filters.company,
+			company_tax_address="Report Branch",
+			tax_year="2569",
+			tax_month="01",
+			purchase_entries=[dict(vat_entry="VAT-REPORT-SELECTED")],
+		)
+		company = frappe._dict(
+			name=self.filters.company,
+			company_name=self.filters.company,
+			default_currency="THB",
+			tax_id="1234567890123",
+			check_permission=lambda *args: None,
+		)
+		address = frappe._dict(
+			name="Report Branch",
+			address_title="Branch",
+			branch_code="00001",
+			links=[frappe._dict(link_doctype="Company", link_name=self.filters.company)],
+			check_permission=lambda *args: None,
+		)
+		self.filters.update(pp30_filing="PP30-TEST", company="Other", from_date="2025-01-01")
+		# Act: Mock master reads and PP30 permission only; run the real selection query.
+		with (
+			patch.object(filing, "check_permission"),
+			patch("frappe.get_doc", side_effect=[filing, company, address]),
+		):
+			_, rows, _, _, _ = execute(self.filters)
+		self.assertEqual([row.name for row in rows], ["VAT-REPORT-SELECTED"])
+		# Assert: An empty selection must not fall back to all matching entries.
+		filing.set("purchase_entries", [])
+		with (
+			patch.object(filing, "check_permission"),
+			patch("frappe.get_doc", side_effect=[filing, company, address]),
+		):
+			_, rows, _, _, _ = execute(self.filters)
+		self.assertEqual(rows, [])
+		# Assert: Deny access to the filing before reading its selection.
+		with (
+			patch("frappe.get_doc", return_value=filing),
+			patch.object(
+				filing, "check_permission", side_effect=frappe.PermissionError("PP30 access denied")
+			),
+		):
+			with self.assertRaisesRegex(frappe.PermissionError, "PP30 access denied"):
+				execute(self.filters)
+
 	def test_execute_permissions(self):
 		"""Deny report access to a user without VAT entry read permission."""
 		# Arrange: Guest has no VAT entry read permission.

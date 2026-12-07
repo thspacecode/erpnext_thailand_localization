@@ -3,6 +3,35 @@
 
 frappe.ui.form.on("PP30 Filing", {
 	refresh(frm) {
+		if (!frm.is_new()) {
+			for (const [label, vat_type] of [
+				[__("Purchase VAT Report"), "Purchase"],
+				[__("Sales VAT Report"), "Sales"],
+			]) {
+				frm.add_custom_button(
+					label,
+					() => {
+						if (frm.is_dirty()) {
+							frappe.msgprint(__("Save the PP30 before opening the VAT Report."));
+							return;
+						}
+						const year = Number(frm.doc.tax_year) - 543;
+						const month = Number(frm.doc.tax_month);
+						const from_date = `${year}-${String(month).padStart(2, "0")}-01`;
+						frappe.route_options = {
+							pp30_filing: frm.doc.name,
+							company: frm.doc.company,
+							company_tax_address: frm.doc.company_tax_address,
+							from_date,
+							to_date: moment(from_date).endOf("month").format("YYYY-MM-DD"),
+							vat_type,
+						};
+						frappe.set_route("query-report", "VAT Report");
+					},
+					__("View")
+				);
+			}
+		}
 		if (frm.doc.docstatus === 0) {
 			frm.add_custom_button(__("Get VAT Entries"), () => {
 				frappe.confirm(__("Replace the current VAT entry selection?"), () => {
