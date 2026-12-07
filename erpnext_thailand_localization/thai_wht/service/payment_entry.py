@@ -19,8 +19,8 @@ if TYPE_CHECKING:
 		PaymentEntryDeduction,
 	)
 
-	from erpnext_thailand_localization.thai_wht.model.withholding_tax_entry import (
-		WithholdingTaxEntry,
+	from erpnext_thailand_localization.controllers.wht_entry_controller import (
+		WHTEntryController,
 	)
 
 
@@ -171,7 +171,7 @@ def get_payment_entries_with_pending_withholding_tax(
 
 
 def map_payment_entry_deductions(
-	payment_entry: "PaymentEntry", withholding_tax_entry: "WithholdingTaxEntry"
+	payment_entry: "PaymentEntry", withholding_tax_entry: "WHTEntryController"
 ) -> None:
 	existing_deductions = {
 		item.reference_doc_item
@@ -236,8 +236,8 @@ def make_withholding_tax_entry(
 	party_type: str,
 	party_field: str,
 	address_field: str,
-	target_doc: "str | WithholdingTaxEntry | None" = None,
-) -> "WithholdingTaxEntry":
+	target_doc: "str | WHTEntryController | None" = None,
+) -> "WHTEntryController":
 	# Load the source Payment Entry and verify that the user can access it.
 	source = frappe.get_doc("Payment Entry", source_name)
 	source.check_permission("read")
@@ -286,7 +286,7 @@ def make_withholding_tax_entry(
 	company_currency = company_doc.default_currency
 
 	# Populate and validate values that are not handled by the document mapper.
-	def set_target_values(source_doc: "PaymentEntry", target: "WithholdingTaxEntry") -> None:
+	def set_target_values(source_doc: "PaymentEntry", target: "WHTEntryController") -> None:
 		# Ensure an existing target belongs to the same company and party.
 		if has_existing_target:
 			if target.company and target.company != source_doc.company:

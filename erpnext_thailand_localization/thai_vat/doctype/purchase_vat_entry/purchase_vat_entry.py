@@ -9,12 +9,12 @@ from erpnext.accounts.general_ledger import make_gl_entries, make_reverse_gl_ent
 from frappe import _
 from frappe.utils import flt, getdate
 
-from erpnext_thailand_localization.controllers.vat_entry import VATEntry
+from erpnext_thailand_localization.controllers.vat_entry_controller import VATEntryController
 from erpnext_thailand_localization.thai_vat.service.purchase_vat import get_purchase_vat_rows
 from erpnext_thailand_localization.thai_vat.service.vat_entry import generation_key, group_rows
 
 
-class PurchaseVATEntry(VATEntry):
+class PurchaseVATEntry(VATEntryController):
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
 
@@ -52,7 +52,6 @@ class PurchaseVATEntry(VATEntry):
 		voucher_type: DF.Link
 	# end: auto-generated types
 
-	party_type = "Supplier"
 	direction = "purchase"
 
 	def validate(self):

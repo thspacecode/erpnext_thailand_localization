@@ -7,9 +7,12 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 
-class VATEntry(Document):
-	party_type: ClassVar[Literal["Customer", "Supplier"]]
+class VATEntryController(Document):
 	direction: ClassVar[Literal["sales", "purchase"]]
+
+	@property
+	def party_type(self) -> Literal["Customer", "Supplier"]:
+		return "Customer" if self.direction == "sales" else "Supplier"
 
 	def validate(self):
 		previous = self.get_doc_before_save()

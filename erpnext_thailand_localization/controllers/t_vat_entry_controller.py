@@ -4,7 +4,7 @@ from unittest.mock import patch
 import frappe
 
 
-class VATEntryTest:
+class VATEntryControllerTest:
 	class TestCase(TestCase):
 		def make_entry(self):
 			"""Build an unsaved register entry without creating linked master records."""
@@ -17,6 +17,17 @@ class VATEntryTest:
 				tax_amount=7,
 				voucher_type="Journal Entry",
 				voucher_no="JE-1",
+			)
+
+		def test_party_type(self):
+			"""Derive the party type for the concrete VAT entry direction."""
+			# Arrange: Build the concrete entry without inserting business records.
+			entry = self.make_entry()
+
+			# Act and assert: The direction selects the matching party type.
+			self.assertEqual(
+				entry.party_type,
+				{"Sales VAT Entry": "Customer", "Purchase VAT Entry": "Supplier"}[entry.doctype],
 			)
 
 		def test_validate_amounts(self):

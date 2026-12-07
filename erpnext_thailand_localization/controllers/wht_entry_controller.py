@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar, Literal
 
 import frappe
 from frappe import _
@@ -11,11 +11,24 @@ if TYPE_CHECKING:
 	)
 
 
-class WithholdingTaxEntry(Document):
-	party_type: str
-	party_field: str
-	address_field: str
-	payment_type: str
+class WHTEntryController(Document):
+	direction: ClassVar[Literal["sales", "purchase"]]
+
+	@property
+	def party_type(self) -> Literal["Customer", "Supplier"]:
+		return "Customer" if self.direction == "sales" else "Supplier"
+
+	@property
+	def party_field(self) -> Literal["customer", "supplier"]:
+		return "customer" if self.direction == "sales" else "supplier"
+
+	@property
+	def address_field(self) -> str:
+		return f"{self.party_field}_address"
+
+	@property
+	def payment_type(self) -> Literal["Receive", "Pay"]:
+		return "Receive" if self.direction == "sales" else "Pay"
 
 	def validate(self) -> None:
 		self.validate_payment_entry_deductions()

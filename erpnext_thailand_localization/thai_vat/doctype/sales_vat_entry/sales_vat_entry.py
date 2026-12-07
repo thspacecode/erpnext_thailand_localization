@@ -1,10 +1,10 @@
 # Copyright (c) 2026, SpaceCode Co., Ltd. and contributors
 # For license information, please see license.txt
 
-from erpnext_thailand_localization.controllers.vat_entry import VATEntry
+from erpnext_thailand_localization.controllers.vat_entry_controller import VATEntryController
 
 
-class SalesVATEntry(VATEntry):
+class SalesVATEntry(VATEntryController):
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
 
@@ -40,5 +40,4 @@ class SalesVATEntry(VATEntry):
 		voucher_type: DF.Link
 	# end: auto-generated types
 
-	party_type = "Customer"
 	direction = "sales"

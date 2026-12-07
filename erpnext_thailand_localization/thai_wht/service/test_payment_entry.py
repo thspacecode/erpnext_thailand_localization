@@ -34,14 +34,14 @@ if TYPE_CHECKING:
 	from erpnext.buying.doctype.purchase_order.purchase_order import PurchaseOrder
 	from erpnext.selling.doctype.sales_order.sales_order import SalesOrder
 
+	from erpnext_thailand_localization.controllers.wht_entry_controller import (
+		WHTEntryController,
+	)
 	from erpnext_thailand_localization.thai_wht.doctype.purchase_wht_entry.purchase_wht_entry import (
 		PurchaseWHTEntry,
 	)
 	from erpnext_thailand_localization.thai_wht.doctype.sales_wht_entry.sales_wht_entry import (
 		SalesWHTEntry,
-	)
-	from erpnext_thailand_localization.thai_wht.model.withholding_tax_entry import (
-		WithholdingTaxEntry,
 	)
 
 	type Invoice = SalesInvoice | PurchaseInvoice
@@ -86,7 +86,7 @@ class PaymentEntryTest:
 
 		def assert_withholding_tax_entry(
 			self,
-			entry: "WithholdingTaxEntry",
+			entry: "WHTEntryController",
 			payment_entry: "PaymentEntry",
 			invoice: "ReferenceDocument",
 			party_field: str,
@@ -400,7 +400,7 @@ class PaymentEntryDeductionMappingTestCase(ERPNextThaiTestSuite):
 		return create_payment_entry_from_reference(invoice)
 
 	def assert_payment_entry_deduction_mapping(
-		self, entry: "WithholdingTaxEntry", payment_entry: "PaymentEntry"
+		self, entry: "WHTEntryController", payment_entry: "PaymentEntry"
 	) -> None:
 		deduction = next(row for row in payment_entry.deductions if row.custom_is_withholding_tax_entry)
 		self.assertEqual(len(entry.items), 1)
