@@ -11,6 +11,19 @@ test("tax dock keeps VAT, WHT and Setup in separate sidebars", async ({ page }) 
 		if (dock === "Setup") {
 			await expect(sidebar.getByRole("link", { name: "Company", exact: true })).toBeVisible();
 		} else {
+			for (const section of ["Filing", "Entry", "Settings"]) {
+				const row = sidebar.locator(`.section-item[data-id="${section}"]`);
+				await expect(row.locator(".standard-sidebar-item").first()).toHaveClass(/indent/);
+				await expect(row.locator(".sidebar-item-icon").first()).toBeVisible();
+				const children = row.locator(".sidebar-child-item").first();
+				if (!(await children.isVisible())) {
+					await row.locator(".sidebar-item-label").first().click();
+				}
+				await expect(children).toBeVisible();
+				await row.locator(".sidebar-item-label").first().click();
+				await expect(children).toBeHidden();
+				await row.locator(".sidebar-item-label").first().click();
+			}
 			await expect(sidebar.getByRole("link", { name: `Sales ${dock} Entry`, exact: true })).toBeVisible();
 			await expect(sidebar.getByRole("link", { name: `Purchase ${dock} Entry`, exact: true })).toBeVisible();
 			const links = dock === "VAT"
