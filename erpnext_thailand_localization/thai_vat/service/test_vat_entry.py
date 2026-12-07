@@ -1,8 +1,9 @@
 from unittest import TestCase
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import frappe
 
+from erpnext_thailand_localization.tests.factories import SalesInvoiceFactory, SalesVATEntryFactory
 from erpnext_thailand_localization.thai_vat.service.vat_entry import (
 	cancel_entries,
 	create_entries,
@@ -49,34 +50,30 @@ class TestVATEntryService(TestCase):
 
 	def test_validate_source_rows(self):
 		"""Reject fields and child rows that do not belong to the source table."""
-		# Arrange: Mock the source table without database or DocType metadata setup.
-		source = MagicMock()
-		source.meta.get_field.return_value = frappe._dict(fieldtype="Table")
-		source.get.return_value = [frappe._dict(name="a")]
-		# Act and assert: A valid reference passes, but another row cannot be used.
+		# Arrange: Use real Sales Invoice metadata and a factory-built child row.
+		source = SalesInvoiceFactory.build(items=[{"name": "a", "item_code": "WAREHOUSE-RENT"}])
+		# Act and assert: Only a row in a real child-table field can be referenced.
 		validate_source_rows(source, [self.row()])
 		with self.assertRaisesRegex(frappe.ValidationError, "belong to the selected source table"):
 			validate_source_rows(source, [self.row("other")])
-		source.meta.get_field.return_value = frappe._dict(fieldtype="Data")
 		with self.assertRaisesRegex(frappe.ValidationError, "child table on the source document"):
-			validate_source_rows(source, [self.row()])
-		source.meta.get_field.return_value = None
+			validate_source_rows(source, [dict(self.row(), field_name="customer")])
 		with self.assertRaisesRegex(frappe.ValidationError, "child table on the source document"):
-			validate_source_rows(source, [self.row()])
+			validate_source_rows(source, [dict(self.row(), field_name="unknown_table")])
 
 	def test_create_entries(self):
 		"""Retries return the reviewed entry without writing defaults over it."""
-		source = MagicMock(doctype="Sales Invoice", company="Company", docstatus=1)
-		source.name = "INV-1"
-		source.meta.get_field.return_value = frappe._dict(fieldtype="Table")
-		source.get.side_effect = lambda field: (
-			"Customer" if field == "customer" else [frappe._dict(name=name) for name in ("a", "b", "c", "d")]
+		source = SalesInvoiceFactory.build(
+			name="INV-1",
+			docstatus=1,
+			items=[{"name": name, "item_code": "WAREHOUSE-RENT"} for name in ("a", "b", "c", "d")],
 		)
-		reviewed = MagicMock(tax_invoice_number="CHECKED")
+		reviewed = SalesVATEntryFactory.build(name="VAT-1", tax_invoice_number="CHECKED")
 		with (
 			patch("frappe.get_cached_doc", return_value=frappe._dict(default_currency="THB")),
 			patch("frappe.db.get_value", return_value="VAT-1"),
 			patch("frappe.get_doc", side_effect=[source, reviewed]) as get_doc,
+			patch.object(source, "check_permission") as check_permission,
 			patch("frappe.new_doc") as new_doc,
 		):
 			self.assertEqual(
@@ -85,37 +82,38 @@ class TestVATEntryService(TestCase):
 					source.name,
 					[self.row()],
 					direction="Sales",
-					party="Customer",
+					party=source.customer,
 					tax_invoice_number="INV-1",
 				),
 				[reviewed],
 			)
 			get_doc.assert_any_call("Sales Invoice", "INV-1", for_update=True)
-			source.check_permission.assert_called_once_with("read")
+			check_permission.assert_called_once_with("read")
 			new_doc.assert_not_called()
 			self.assertEqual(reviewed.tax_invoice_number, "CHECKED")
 
 	def test_create_entries_unsubmitted_source(self):
 		"""Check the freshly loaded source status before creating any VAT entry."""
-		source = MagicMock(docstatus=0)
+		source = SalesInvoiceFactory.build(name="INV-1")
 		with (
 			patch("frappe.get_doc", return_value=source) as get_doc,
 			patch("frappe.new_doc") as new_doc,
 		):
 			with self.assertRaisesRegex(frappe.ValidationError, "VAT source must be submitted"):
-				create_entries("Sales Invoice", "INV-1", [self.row()], direction="Sales", party="Customer")
+				create_entries(
+					"Sales Invoice", "INV-1", [self.row()], direction="Sales", party=source.customer
+				)
 			get_doc.assert_called_once_with("Sales Invoice", "INV-1", for_update=True)
 			new_doc.assert_not_called()
 
 	def test_create_entries_mixed_categories(self):
 		"""Create one parent with grouped rows; mock persistence, not row grouping."""
-		source = MagicMock(doctype="Sales Invoice", company="Company", docstatus=1)
-		source.name = "INV-1"
-		source.meta.get_field.return_value = frappe._dict(fieldtype="Table")
-		source.get.side_effect = lambda field: (
-			"Customer" if field == "customer" else [frappe._dict(name=name) for name in ("a", "b", "c", "d")]
+		source = SalesInvoiceFactory.build(
+			name="INV-1",
+			docstatus=1,
+			items=[{"name": name, "item_code": "WAREHOUSE-RENT"} for name in ("a", "b", "c", "d")],
 		)
-		entry = frappe.get_doc(doctype="Sales VAT Entry")
+		entry = SalesVATEntryFactory.build(voucher_no=source.name)
 		frappe.get_doc(doctype="VAT Entry Detail")
 		rows = [
 			self.row(),
@@ -127,6 +125,7 @@ class TestVATEntryService(TestCase):
 			patch("frappe.get_cached_doc", return_value=frappe._dict(default_currency="THB")),
 			patch("frappe.db.get_value", return_value=None),
 			patch("frappe.get_doc", return_value=source),
+			patch.object(source, "check_permission"),
 			patch("frappe.new_doc", return_value=entry),
 			patch.object(entry, "insert") as insert,
 		):
@@ -136,7 +135,7 @@ class TestVATEntryService(TestCase):
 					source.name,
 					rows,
 					direction="Sales",
-					party="Customer",
+					party=source.customer,
 					tax_invoice_number="INV-1",
 				),
 				[entry],
@@ -146,23 +145,23 @@ class TestVATEntryService(TestCase):
 			self.assertEqual(entry.vat_details[0].tax_base, 200)
 			self.assertEqual(entry.vat_details[0].tax_amount, 14)
 			self.assertEqual(entry.auto_generated, 1)
-			self.assertEqual(entry.party, "Customer")
+			self.assertEqual(entry.party, source.customer)
 			self.assertEqual(entry.tax_invoice_number, "INV-1")
 
 	def test_create_entries_amendment(self):
 		"""Link a new generated entry to the latest cancelled entry for its source."""
-		source = MagicMock(doctype="Sales Invoice", company="Company", docstatus=1)
-		source.name = "INV-1"
-		source.meta.get_field.return_value = frappe._dict(fieldtype="Table")
-		source.get.side_effect = lambda field: (
-			"Customer" if field == "customer" else [frappe._dict(name=name) for name in ("a", "b", "c", "d")]
+		source = SalesInvoiceFactory.build(
+			name="INV-1",
+			docstatus=1,
+			items=[{"name": name, "item_code": "WAREHOUSE-RENT"} for name in ("a", "b", "c", "d")],
 		)
-		entry = frappe.get_doc(doctype="Sales VAT Entry")
+		entry = SalesVATEntryFactory.build(voucher_no=source.name)
 		frappe.get_doc(doctype="VAT Entry Detail")
 		with (
 			patch("frappe.get_cached_doc", return_value=frappe._dict(default_currency="THB")),
 			patch("frappe.db.get_value", side_effect=[None, "OLD"]) as lookup,
 			patch("frappe.get_doc", return_value=source),
+			patch.object(source, "check_permission"),
 			patch("frappe.new_doc", return_value=entry),
 			patch.object(entry, "insert"),
 		):
@@ -172,7 +171,7 @@ class TestVATEntryService(TestCase):
 					source.name,
 					[self.row()],
 					direction="Sales",
-					party="Customer",
+					party=source.customer,
 					tax_invoice_number="INV-1",
 				),
 				[entry],
@@ -186,17 +185,28 @@ class TestVATEntryService(TestCase):
 
 	def test_cancel_entries(self):
 		"""A PP30 failure must stop all changes, including draft tombstones."""
-		first, second = MagicMock(docstatus=0), MagicMock(docstatus=1)
-		second.before_cancel.side_effect = frappe.ValidationError("Cancel the submitted PP30")
-		with patch(
-			"erpnext_thailand_localization.thai_vat.service.vat_entry.find_entries",
-			return_value=[first, second],
+		# Arrange: Real documents model a draft and a submitted register entry.
+		source = SalesInvoiceFactory.build(name="INV-1", docstatus=1)
+		first = SalesVATEntryFactory.build(name="VAT-1", docstatus=0)
+		second = SalesVATEntryFactory.build(name="VAT-2", docstatus=1)
+		with (
+			patch(
+				"erpnext_thailand_localization.thai_vat.service.vat_entry.find_entries",
+				return_value=[first, second],
+			),
+			patch.object(first, "before_cancel"),
+			patch.object(
+				second, "before_cancel", side_effect=frappe.ValidationError("Cancel the submitted PP30")
+			) as before_cancel,
+			patch.object(first, "db_set") as set_status,
+			patch.object(second, "cancel") as cancel,
 		):
+			# Act and assert: An explicit PP30 failure stops every persistence call.
 			with self.assertRaisesRegex(frappe.ValidationError, "submitted PP30"):
-				cancel_entries(MagicMock())
-			first.db_set.assert_not_called()
-			second.cancel.assert_not_called()
-			second.before_cancel.side_effect = None
-			cancel_entries(MagicMock())
-			first.db_set.assert_called_once_with("docstatus", 2, update_modified=True)
-			second.cancel.assert_called_once()
+				cancel_entries(source)
+			set_status.assert_not_called()
+			cancel.assert_not_called()
+			before_cancel.side_effect = None
+			cancel_entries(source)
+			set_status.assert_called_once_with("docstatus", 2, update_modified=True)
+			cancel.assert_called_once()

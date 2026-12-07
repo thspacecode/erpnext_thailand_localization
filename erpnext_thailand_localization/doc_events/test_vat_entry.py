@@ -1,9 +1,10 @@
 from unittest import TestCase
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import frappe
 
 from erpnext_thailand_localization.doc_events.vat_entry import on_submit, payment_rows
+from erpnext_thailand_localization.tests.factories import SalesInvoiceFactory
 
 
 class TestVATSourceEvents(TestCase):
@@ -19,8 +20,7 @@ class TestVATSourceEvents(TestCase):
 
 	def test_on_submit_header_parameters(self):
 		"""Pass document fields once and reject inconsistent payment source headers."""
-		source = MagicMock(doctype="Sales Invoice")
-		source.name = "INV-1"
+		source = SalesInvoiceFactory.build(name="INV-1")
 		header = dict(
 			direction="Sales",
 			party="Customer",
