@@ -1,6 +1,6 @@
 import frappe
 
-from erpnext_thailand_localization.doc_events.address import get_postal_values
+from erpnext_thailand_localization.doc_events.address import get_address_values
 from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 
 
@@ -31,7 +31,7 @@ class TestDetailedThaiAddress(ERPNextThaiTestSuite):
 			}
 		)
 
-	def test_get_postal_values(self):
+	def test_get_address_values(self):
 		"""Format all optional components and preserve leading zeros."""
 		# Arrange: Include every component in the Thai postal lines.
 		source = self.create_source(
@@ -46,7 +46,7 @@ class TestDetailedThaiAddress(ERPNextThaiTestSuite):
 		)
 		# Act and assert: The mapping is also the permission-checked form endpoint.
 		self.assertEqual(
-			get_postal_values(source.name),
+			get_address_values(source.name),
 			{
 				"address_line1": "อาคารA ห้องเลขที่01 ชั้นที่2 หมู่บ้านB เลขที่001/2 หมู่ที่03",
 				"address_line2": "ซอย4 แยก5 ถนนเจริญกรุง ตำบล/แขวงบางรัก",

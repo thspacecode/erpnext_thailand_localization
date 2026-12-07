@@ -16,11 +16,11 @@ def sync_detailed_thai_address(doc, method=None):
 		or doc.has_value_changed("custom_managed_by_detailed_thai_address")
 	):
 		source.check_permission("read")
-	doc.update(source.get_postal_values())
+	doc.update(source.get_address_values())
 
 
 @frappe.whitelist()
-def get_postal_values(name: str):
+def get_address_values(name: str):
 	source = frappe.get_doc("Detailed Thai Address", name)
 	source.check_permission("read")
-	return source.get_postal_values()
+	return source.get_address_values()

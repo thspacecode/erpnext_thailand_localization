@@ -35,13 +35,13 @@ class DetailedThaiAddress(Document):
 	def validate(self):
 		if not re.fullmatch(r"[0-9]{5}", self.postal_code or ""):
 			frappe.throw(_("Postal Code must contain exactly five digits."))
-		values = self.get_postal_values()
+		values = self.get_address_values()
 		for fieldname in ("address_line1", "address_line2"):
 			if len(values[fieldname]) > 240:
 				frappe.throw(_("Generated {0} exceeds 240 characters.").format(fieldname))
 
 	def on_update(self):
-		values = self.get_postal_values()
+		values = self.get_address_values()
 		for name in frappe.get_all(
 			"Address",
 			filters={
@@ -54,7 +54,7 @@ class DetailedThaiAddress(Document):
 			address.update(values)
 			address.save(ignore_permissions=True)
 
-	def get_postal_values(self):
+	def get_address_values(self):
 		def line(fields):
 			return " ".join(f"{label}{self.get(field)}" for field, label in fields if self.get(field))
 

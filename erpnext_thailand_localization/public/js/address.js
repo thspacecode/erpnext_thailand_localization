@@ -11,7 +11,7 @@ frappe.ui.form.on("Address", {
 		}
 		const name = frm.doc.custom_detailed_thai_address;
 		const { message } = await frappe.call({
-			method: "erpnext_thailand_localization.doc_events.address.get_postal_values",
+			method: "erpnext_thailand_localization.doc_events.address.get_address_values",
 			args: { name },
 		});
 		if (
