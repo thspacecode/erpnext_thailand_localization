@@ -153,17 +153,19 @@
    "reqd": 1
   },
   {
+   "description": "Sum of VAT detail rows.",
    "fieldname": "tax_base",
    "fieldtype": "Currency",
-   "label": "Total VAT Base",
+   "label": "VAT Base",
    "options": "company_currency",
    "read_only": 1
   },
   {
+   "description": "Sum of VAT detail rows.",
    "fieldname": "tax_amount",
    "fieldtype": "Currency",
    "in_list_view": 1,
-   "label": "Total VAT Amount",
+   "label": "VAT Amount",
    "options": "company_currency",
    "read_only": 1
   },
@@ -300,7 +302,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-07 15:01:40.132952",
+ "modified": "2026-12-07 15:14:04.148371",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Sales VAT Entry",
