@@ -13,12 +13,14 @@ test("tax dock keeps VAT, WHT and Setup in separate sidebars", async ({ page }) 
 				"href", "/desk/thai-setup/setup-home",
 			);
 			await expect(page.getByText("Set up Thailand localization", { exact: true })).toBeVisible();
-			const shortcuts = page.locator(".shortcut-widget-box");
-			await expect(shortcuts).toHaveCount(10);
-			await expect(shortcuts.filter({ hasText: "Thai Localization Settings" })).toBeVisible();
-			await expect(shortcuts.filter({ hasText: "Tax Rule" })).toBeVisible();
-			await shortcuts.filter({ hasText: "Company" }).click();
-			await expect(page).toHaveURL(/\/company\/view\/list$/);
+			await expect(page.locator(".shortcut-widget-box")).toHaveCount(0);
+			const sections = page.locator(".widget.links-widget-box");
+			await expect(sections).toHaveCount(4);
+			for (const title of ["Main", "Master Data", "VAT Settings", "WHT Settings"]) {
+				await expect(sections.locator(".widget-title").filter({ hasText: title })).toBeVisible();
+			}
+			await sections.getByRole("link", { name: "Company", exact: true }).click();
+			await expect(page).toHaveURL(/\/company$/);
 			await page.getByRole("button", { name: "Setup", exact: true }).click();
 			await expect(sidebar.getByRole("link", { name: "Company", exact: true })).toBeVisible();
 		} else {
