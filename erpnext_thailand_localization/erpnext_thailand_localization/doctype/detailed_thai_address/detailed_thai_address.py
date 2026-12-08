@@ -74,12 +74,11 @@ class DetailedThaiAddress(Document):
 					("alley", "ซอย"),
 					("yaek", "แยก"),
 					("road", "ถนน"),
-					("subdistrict", "ตำบล/แขวง"),
 				]
 			),
 			"city": self.district,
 			"state": self.province,
-			"county": "",
+			"county": self.subdistrict,
 			"country": "Thailand",
 			"pincode": self.postal_code,
 		}

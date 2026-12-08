@@ -49,10 +49,10 @@ class TestDetailedThaiAddress(ERPNextThaiTestSuite):
 			get_address_values(source.name),
 			{
 				"address_line1": "อาคารA ห้องเลขที่01 ชั้นที่2 หมู่บ้านB เลขที่001/2 หมู่ที่03",
-				"address_line2": "ซอย4 แยก5 ถนนเจริญกรุง ตำบล/แขวงบางรัก",
+				"address_line2": "ซอย4 แยก5 ถนนเจริญกรุง",
 				"city": "บางรัก",
 				"state": "กรุงเทพมหานคร",
-				"county": "",
+				"county": "บางรัก",
 				"country": "Thailand",
 				"pincode": "10500",
 			},
@@ -65,11 +65,12 @@ class TestDetailedThaiAddress(ERPNextThaiTestSuite):
 		address = self.create_address(source)
 		self.assertEqual(address.address_line1, "เลขที่001/2")
 		# Act: Simulate direct API edits, with an independent contact change.
-		address.update({"city": "Override", "country": "Japan", "phone": "021234567"})
+		address.update({"city": "Override", "county": "Override", "country": "Japan", "phone": "021234567"})
 		address.save()
 		# Assert: Only postal fields are controlled by the detailed address.
 		address.reload()
 		self.assertEqual(address.city, "บางรัก")
+		self.assertEqual(address.county, "บางรัก")
 		self.assertEqual(address.country, "Thailand")
 		self.assertEqual(address.phone, "021234567")
 
@@ -84,10 +85,14 @@ class TestDetailedThaiAddress(ERPNextThaiTestSuite):
 		detached.save()
 		# Act: Change the detailed source once.
 		source.house_number = "009/8"
+		source.subdistrict = "สีลม"
 		source.save()
 		# Assert: Managed records update, while detachment preserves copied data.
 		self.assertEqual(first.reload().address_line1, "เลขที่009/8")
 		self.assertEqual(second.reload().address_line1, "เลขที่009/8")
+		self.assertEqual(first.county, "สีลม")
+		self.assertEqual(second.county, "สีลม")
+		self.assertEqual(detached.reload().county, "บางรัก")
 		self.assertEqual(detached.reload().address_line1, "เลขที่001/2")
 		detached.address_line1 = "Manual"
 		detached.save()
