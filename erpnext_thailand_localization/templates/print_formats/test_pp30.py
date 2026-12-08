@@ -135,6 +135,13 @@ class TestPP30Print(unittest.TestCase):
 
 
 class TestPP30Address(unittest.TestCase):
+	def test_combined_print_guard(self):
+		"""Do not render combined totals on the single-establishment official form."""
+		with self.assertRaisesRegex(
+			frappe.ValidationError, "Official combined PP30 printing is not supported"
+		):
+			pp30_address(frappe._dict(combined_filing=1))
+
 	def test_pp30_address_snapshot(self):
 		"""Print submitted branch components without reading changed address masters."""
 		# Arrange: Model a submitted filing with the captured postal components.

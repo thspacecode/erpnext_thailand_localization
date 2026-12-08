@@ -6,6 +6,10 @@ from frappe import _
 
 def pp30_address(doc):
 	"""Require the selected tax address's detailed components for PP30 printing."""
+	if doc.get("combined_filing"):
+		frappe.throw(
+			_("Official combined PP30 printing is not supported. Use PP30 Summary for the branch breakdown.")
+		)
 	if doc.get("docstatus") == 1:
 		branch = next(
 			(row for row in doc.get("branches") or [] if row.company_tax_address == doc.company_tax_address),

@@ -14,3 +14,14 @@
 {% endfor %}
 </tbody></table>
 </div>
+
+{% if doc.combined_filing %}
+<h3>{{ _("Combined Filing Branch Breakdown") }}</h3>
+<p>{{ _("Preparation summary. Not an official filing attachment.") }}</p>
+<p>{{ _("Approval Reference") }}: {{ doc.combined_approval_reference | e }} — {{ doc.combined_approval_date | e }}</p>
+<table><thead><tr><th>{{ _("Establishment") }}</th><th>{{ _("Branch Number") }}</th><th>{{ _("Sales") }}</th><th>{{ _("Output VAT") }}</th><th>{{ _("Purchases") }}</th><th>{{ _("Input VAT") }}</th></tr></thead><tbody>
+{% for branch in doc.branches %}
+<tr><td>{{ branch.company_tax_address | e }}</td><td>{{ branch.branch_no | e }}</td>{% for field in ["sales_amount", "output_vat", "purchase_amount", "input_vat"] %}<td>{{ branch.get_formatted(field) }}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody></table>
+{% endif %}

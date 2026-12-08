@@ -15,6 +15,9 @@
   "taxpayer_column",
   "branch_no",
   "company_tax_address",
+  "combined_filing",
+  "combined_approval_reference",
+  "combined_approval_date",
   "company_address_display",
   "period_section",
   "tax_year",
@@ -158,12 +161,11 @@
    "read_only": 1
   },
   {
-   "description": "Calculated from selected VAT Entries for this establishment. Combined filings are not supported.",
+   "description": "Select establishments for combined filing. All amounts and address details are calculated from VAT Entries.",
    "fieldname": "branches",
    "fieldtype": "Table",
    "label": "Branches",
-   "options": "PP30 Branch",
-   "read_only": 1
+   "options": "PP30 Branch"
   },
   {
    "fieldname": "sales_amount",
@@ -313,6 +315,26 @@
    "fieldtype": "Small Text",
    "label": "Company Address",
    "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "combined_filing",
+   "fieldtype": "Check",
+   "label": "Combined Filing"
+  },
+  {
+   "depends_on": "eval:doc.combined_filing",
+   "fieldname": "combined_approval_reference",
+   "fieldtype": "Data",
+   "label": "Combined Approval Reference",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.combined_filing",
+   "fieldname": "combined_approval_date",
+   "fieldtype": "Date",
+   "label": "Combined Approval Date",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -320,7 +342,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-08 14:14:26.907432",
+ "modified": "2026-12-08 14:31:02.571974",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
