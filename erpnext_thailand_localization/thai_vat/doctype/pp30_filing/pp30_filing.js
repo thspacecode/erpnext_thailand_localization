@@ -2,6 +2,12 @@
 // For license information, please see license.txt
 
 frappe.ui.form.on("PP30 Filing", {
+	setup(frm) {
+		frm.set_query("company_tax_address", "branches", () => ({
+			query: "frappe.contacts.doctype.address.address.address_query",
+			filters: { link_doctype: "Company", link_name: frm.doc.company, disabled: 0 },
+		}));
+	},
 	refresh(frm) {
 		if (!frm.is_new()) {
 			for (const [label, vat_type] of [
@@ -18,7 +24,9 @@ frappe.ui.form.on("PP30 Filing", {
 						frappe.route_options = {
 							pp30_filing: frm.doc.name,
 							company: frm.doc.company,
-							company_tax_address: frm.doc.company_tax_address,
+							company_tax_address: frm.doc.combined_filing
+								? ""
+								: frm.doc.company_tax_address,
 							from_date: "",
 							to_date: "",
 							vat_type,

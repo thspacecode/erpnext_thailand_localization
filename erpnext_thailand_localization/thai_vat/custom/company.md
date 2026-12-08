@@ -6,6 +6,12 @@
 
 | Name | Type | Insert After | Perm Level |
 | --- | --- | --- | --- |
+| custom_combined_vat_approval_date | Date | custom_combined_vat_approval_reference | 0 |
+| custom_combined_vat_approval_reference | Data | custom_enable_combined_vat_filing | 0 |
+| custom_combined_vat_filing_address | Link | custom_combined_vat_filing_column | 0 |
+| custom_combined_vat_filing_column | Column Break | custom_combined_vat_approval_date | 0 |
+| custom_combined_vat_filing_section | Section Break | default_undue_purchase_value_added_tax_template | 0 |
+| custom_enable_combined_vat_filing | Check | custom_combined_vat_filing_section | 0 |
 | custom_undue_purchase_value_added_tax_templates | Table | undue_purchase_value_added_tax_account | 0 |
 | custom_undue_sales_value_added_tax_column | Column Break | custom_undue_value_added_tax_section | 0 |
 | custom_undue_sales_value_added_tax_templates | Table | undue_sales_value_added_tax_account | 0 |

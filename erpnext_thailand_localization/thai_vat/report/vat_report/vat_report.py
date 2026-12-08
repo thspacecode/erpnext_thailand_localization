@@ -97,7 +97,13 @@ def apply_pp30_filters(filters):
 	filing = frappe.get_doc("PP30 Filing", filters.pp30_filing)
 	filing.check_permission("read")
 	filters.company = filing.company
-	filters.company_tax_address = filing.company_tax_address
+	if filing.get("combined_filing"):
+		if filters.get("company_tax_address") and filters.company_tax_address not in {
+			row.company_tax_address for row in filing.branches
+		}:
+			frappe.throw(_("Select an establishment included in this PP30 filing."))
+	else:
+		filters.company_tax_address = filing.company_tax_address
 	filters.from_date, filters.to_date = filing.get_period()
 	return filing
 

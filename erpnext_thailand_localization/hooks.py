@@ -15,6 +15,7 @@ export_python_type_annotations = True
 
 # Include js in doctype views
 doctype_js = {
+	"Company": "public/js/company.js",
 	"Address": "public/js/address.js",
 	"Journal Entry": "public/js/journal_entry.js",
 	"Payment Entry": "public/js/payment_entry.js",

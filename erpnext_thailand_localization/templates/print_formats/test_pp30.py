@@ -135,6 +135,32 @@ class TestPP30Print(unittest.TestCase):
 
 
 class TestPP30Address(unittest.TestCase):
+	def test_combined_print_guard(self):
+		"""Do not render combined totals on the single-establishment official form."""
+		with self.assertRaisesRegex(
+			frappe.ValidationError, "Official combined PP30 printing is not supported"
+		):
+			pp30_address(frappe._dict(combined_filing=1))
+
+	def test_pp30_address_snapshot(self):
+		"""Print submitted branch components without reading changed address masters."""
+		# Arrange: Model a submitted filing with the captured postal components.
+		doc = frappe._dict(
+			docstatus=1,
+			company_tax_address="Office",
+			branches=[
+				frappe._dict(
+					company_tax_address="Office",
+					address_snapshot='{"house_number": "001/2", "postal_code": "10500"}',
+				)
+			],
+		)
+		# Act and assert: The filed address is independent of current master data.
+		with patch("frappe.get_doc") as get_doc:
+			self.assertEqual(pp30_address(doc).house_number, "001/2")
+			self.assertEqual(pp30_address(doc).postal_code, "10500")
+			get_doc.assert_not_called()
+
 	def test_pp30_address(self):
 		"""Read the linked components with permissions and reject missing address links."""
 		# Arrange: Model the tax address and its detailed source without master writes.

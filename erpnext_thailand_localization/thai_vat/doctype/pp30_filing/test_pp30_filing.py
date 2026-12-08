@@ -28,39 +28,47 @@ class TestPP30Filing(TestCase):
 		self.assertEqual(doc.excess_vat, Decimal("21.00"))
 		self.assertEqual(doc.vat_payable, 0)
 
-	def test_branch_totals(self):
-		"""Sum branch amounts and reject equivalent branch numbers with different padding."""
-		# Arrange: Two branch rows replace a stale parent sales value.
+	def test_set_branch_totals(self):
+		"""Replace stale manual rows with one calculated row and preserve its filed address."""
+		from unittest.mock import patch
+
+		# Arrange: A single establishment has calculated VAT and a detailed address.
 		doc = frappe.get_doc(
 			doctype="PP30 Filing",
-			use_branch_totals=1,
-			sales_amount=999,
-			branches=[
-				dict(
-					branch_no="00000",
-					address_number="1",
-					postal_code="10110",
-					sales_amount=100,
-					output_vat=7,
-					input_vat=2,
-				),
-				dict(
-					branch_no="00001",
-					address_number="2",
-					postal_code="10110",
-					sales_amount=200,
-					output_vat=14,
-					input_vat=3,
-				),
-			],
+			company_tax_address="Office",
+			branch_no="00001",
+			sales_amount=100,
+			output_vat=7,
+			input_vat=2,
+			branches=[dict(branch_no="99999", sales_amount=999)],
 		)
-		# Act and assert: Sum the rows, then reject a duplicate numeric branch.
-		doc.calculate_amounts()
-		self.assertEqual(doc.sales_amount, Decimal("300.00"))
-		self.assertEqual(doc.vat_payable, Decimal("16.00"))
-		doc.branches[1].branch_no = "0"
-		with self.assertRaisesRegex(frappe.ValidationError, "Branch Number must not repeat"):
+		address = frappe.get_doc(doctype="Address", pincode="10500", custom_detailed_thai_address="DTA-1")
+		detailed = frappe.get_doc(
+			doctype="Detailed Thai Address", house_number="001/2", subdistrict="สีลม", postal_code="10500"
+		)
+		with (
+			patch("frappe.get_doc", side_effect=lambda dt, name: address if dt == "Address" else detailed),
+			patch.object(type(address), "check_permission"),
+			patch.object(type(detailed), "check_permission"),
+		):
+			# Act and assert: Rebuild instead of accepting manually supplied row totals.
 			doc.calculate_amounts()
+			doc.set_branch_totals()
+			self.assertEqual(len(doc.branches), 1)
+			row = doc.branches[0]
+			self.assertEqual(row.company_tax_address, "Office")
+			self.assertEqual(row.branch_no, "00001")
+			self.assertEqual(row.sales_amount, Decimal("100.00"))
+			self.assertEqual(row.output_vat, Decimal("7.00"))
+			self.assertEqual(row.address_number, "001/2")
+			snapshot = row.address_snapshot
+			# Submitted snapshots must not follow later master address changes.
+			doc.docstatus = 1
+			detailed.house_number = "Changed"
+			address.pincode = "99999"
+			doc.set_branch_totals()
+			self.assertEqual(doc.branches[0].address_snapshot, snapshot)
+			self.assertEqual(doc.branches[0].postal_code, "10500")
 
 	def test_invalid_amounts(self):
 		"""Reject negative amounts and sales categories that exceed total sales."""
@@ -132,6 +140,7 @@ class TestPP30Filing(TestCase):
 			patch.object(type(purchase), "check_permission"),
 			patch.object(type(sale), "check_permission"),
 			patch.object(doc, "get_other_return", return_value=None),
+			patch.object(doc, "set_branch_totals") as set_branch_totals,
 		):
 			doc.calculate_from_entries()
 			self.assertEqual(doc.sales_amount, Decimal("1200.00"))
@@ -139,6 +148,7 @@ class TestPP30Filing(TestCase):
 			self.assertEqual(doc.exempt_sales, Decimal("100.00"))
 			self.assertEqual(doc.input_vat, Decimal("35.00"))
 			self.assertEqual(doc.vat_payable, Decimal("28.00"))
+			self.assertEqual(set_branch_totals.call_args.args[0]["Office"].sales_amount, Decimal("1200.00"))
 			sale.company_tax_address = "Other Office"
 			with self.assertRaisesRegex(frappe.ValidationError, "match the PP30 Company and establishment"):
 				doc.calculate_from_entries()
@@ -158,6 +168,97 @@ class TestPP30Filing(TestCase):
 			doc.append("sales_entries", dict(vat_entry="S1"))
 			with self.assertRaisesRegex(frappe.ValidationError, "only once"):
 				doc.calculate_from_entries()
+
+	def test_combined_entry_totals(self):
+		"""Group two establishments by source address without double counting parent totals."""
+		from unittest.mock import patch
+
+		# Arrange: Two submitted sales entries use different approved establishments.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing",
+			company="Example",
+			company_tax_address="Office",
+			combined_filing=1,
+			tax_year=2569,
+			tax_month="01",
+			sales_entries=[dict(vat_entry="S1"), dict(vat_entry="S2")],
+		)
+		entries = {
+			name: frappe.get_doc(
+				doctype="Sales VAT Entry",
+				name=name,
+				docstatus=1,
+				company="Example",
+				company_tax_address=address,
+				company_currency="THB",
+				report_date="2026-01-15",
+				vat_details=[dict(tax_base=base, tax_amount=tax, vat_category="Taxable")],
+			)
+			for name, address, base, tax in [("S1", "Office", 100, 7), ("S2", "Branch", 200, 14)]
+		}
+		with (
+			patch.object(doc, "validate_establishments", return_value=["Office", "Branch"]),
+			patch("frappe.get_doc", side_effect=lambda dt, name, **kw: entries[name]),
+			patch.object(type(entries["S1"]), "check_permission"),
+			patch.object(type(entries["S1"]), "validate_report_details"),
+			patch.object(doc, "get_other_return", return_value=None),
+			patch.object(doc, "set_branch_totals") as branches,
+		):
+			# Act and assert: The parent reconciles to the two address groups.
+			doc.calculate_from_entries()
+			self.assertEqual(doc.sales_amount, Decimal("300.00"))
+			self.assertEqual(doc.output_vat, Decimal("21.00"))
+			groups = branches.call_args.args[0]
+			self.assertEqual(groups["Office"].sales_amount, Decimal("100.00"))
+			self.assertEqual(groups["Branch"].sales_amount, Decimal("200.00"))
+
+	def test_validate_establishments(self):
+		"""Require recorded approval and unique Company establishments for combined filing."""
+		from unittest.mock import Mock, patch
+
+		# Arrange: Approval covers the period and identifies the filing address.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing",
+			company="Example",
+			company_tax_address="Office",
+			combined_filing=1,
+			tax_year=2569,
+			tax_month="01",
+			branches=[dict(company_tax_address="Office"), dict(company_tax_address="Branch")],
+		)
+		company = frappe._dict(
+			custom_enable_combined_vat_filing=1,
+			custom_combined_vat_approval_reference="APP-1",
+			custom_combined_vat_approval_date="2025-01-01",
+			custom_combined_vat_filing_address="Office",
+			check_permission=Mock(),
+		)
+		addresses = {
+			name: frappe._dict(
+				disabled=0,
+				branch_code=code,
+				links=[frappe._dict(link_doctype="Company", link_name="Example")],
+				check_permission=Mock(),
+			)
+			for name, code in [("Office", "00000"), ("Branch", "00001")]
+		}
+		with patch(
+			"frappe.get_doc", side_effect=lambda dt, name: company if dt == "Company" else addresses[name]
+		):
+			# Act and assert: Accept the baseline; reject approval and scope violations.
+			self.assertEqual(doc.validate_establishments(), ["Office", "Branch"])
+			self.assertEqual(doc.combined_approval_reference, "APP-1")
+			company.custom_enable_combined_vat_filing = 0
+			with self.assertRaisesRegex(frappe.ValidationError, "Record combined VAT filing approval"):
+				doc.validate_establishments()
+			company.custom_enable_combined_vat_filing = 1
+			addresses["Branch"].branch_code = "0"
+			with self.assertRaisesRegex(frappe.ValidationError, "Branch Number must not repeat"):
+				doc.validate_establishments()
+			addresses["Branch"].branch_code = "00001"
+			doc.branches[1].company_tax_address = "Office"
+			with self.assertRaisesRegex(frappe.ValidationError, "only once"):
+				doc.validate_establishments()
 
 	def test_get_other_return(self):
 		"""Ignore the current return when checking submitted allocations."""

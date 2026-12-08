@@ -1,7 +1,7 @@
 frappe.query_reports["VAT Report"] = {
 	set_pp30_filter_state(report) {
 		const read_only = Boolean(report.get_filter_value("pp30_filing"));
-		for (const fieldname of ["company", "company_tax_address", "from_date", "to_date"]) {
+		for (const fieldname of ["company", "from_date", "to_date"]) {
 			const filter = report.get_filter(fieldname);
 			filter.df.read_only = read_only;
 			if (["from_date", "to_date"].includes(fieldname)) {
@@ -37,7 +37,9 @@ frappe.query_reports["VAT Report"] = {
 				frappe.db.get_doc("PP30 Filing", name).then((filing) => {
 					return report.set_filter_value({
 						company: filing.company,
-						company_tax_address: filing.company_tax_address,
+						company_tax_address: filing.combined_filing
+							? ""
+							: filing.company_tax_address,
 						from_date: "",
 						to_date: "",
 					});
