@@ -1,9 +1,18 @@
+import json
+
 import frappe
 from frappe import _
 
 
 def pp30_address(doc):
 	"""Require the selected tax address's detailed components for PP30 printing."""
+	if doc.get("docstatus") == 1:
+		branch = next(
+			(row for row in doc.get("branches") or [] if row.company_tax_address == doc.company_tax_address),
+			None,
+		)
+		if branch and branch.address_snapshot:
+			return frappe._dict(json.loads(branch.address_snapshot))
 	if not doc.get("company_tax_address"):
 		frappe.throw(_("Select a Company Tax Address with a Detailed Thai Address before printing PP30."))
 	address = frappe.get_doc("Address", doc.company_tax_address)

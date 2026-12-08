@@ -154,15 +154,16 @@
    "fieldname": "use_branch_totals",
    "fieldtype": "Check",
    "hidden": 1,
-   "label": "Use Branch Totals"
+   "label": "Use Branch Totals",
+   "read_only": 1
   },
   {
-   "depends_on": "eval:doc.use_branch_totals",
+   "description": "Calculated from selected VAT Entries for this establishment. Combined filings are not supported.",
    "fieldname": "branches",
    "fieldtype": "Table",
-   "hidden": 1,
    "label": "Branches",
-   "options": "PP30 Branch"
+   "options": "PP30 Branch",
+   "read_only": 1
   },
   {
    "fieldname": "sales_amount",
@@ -319,7 +320,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-03 11:30:34.377966",
+ "modified": "2026-12-08 14:14:26.907432",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",

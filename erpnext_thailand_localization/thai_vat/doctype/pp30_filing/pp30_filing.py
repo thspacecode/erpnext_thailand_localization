@@ -87,28 +87,6 @@ class PP30Filing(Document):
 			"purchase_amount",
 			"input_vat",
 		)
-		if self.use_branch_totals:
-			if not self.branches:
-				frappe.throw(_("Add at least one branch when using branch totals."))
-			seen = set()
-			for row in self.branches:
-				self.validate_branch_number(row.branch_no)
-				branch = int(row.branch_no)
-				if branch in seen:
-					frappe.throw(_("Branch Number must not repeat."))
-				seen.add(branch)
-				if not row.address_number:
-					frappe.throw(_("Address Number is required for each branch."))
-				if (
-					not row.postal_code
-					or not row.postal_code.isascii()
-					or not row.postal_code.isdigit()
-					or len(row.postal_code) != 5
-				):
-					frappe.throw(_("Postal Code must contain exactly 5 digits."))
-				self.calculate_taxable_sales(row, fields)
-			for field in fields:
-				self.set(field, sum(self.money(row.get(field)) for row in self.branches))
 		self.calculate_taxable_sales(self, fields)
 		credit = self.money(self.carried_forward_credit)
 		self.carried_forward_credit = credit
@@ -247,6 +225,68 @@ class PP30Filing(Document):
 							self.exempt_sales += base
 		self.use_branch_totals = 0
 		self.calculate_amounts()
+		self.set_branch_totals()
+
+	def set_branch_totals(self):
+		"""Build the single establishment row from validated VAT Entry totals."""
+		import json
+
+		address = frappe.get_doc("Address", self.company_tax_address)
+		address.check_permission("read")
+		previous = self.get_doc_before_save()
+		preserve = self.docstatus == 1 and (not previous or previous.docstatus == 1)
+		saved = next(
+			(row for row in self.branches if row.company_tax_address == self.company_tax_address), None
+		)
+		snapshot = saved.address_snapshot if preserve and saved else None
+		detailed_name = (
+			saved.detailed_thai_address if preserve and saved else address.get("custom_detailed_thai_address")
+		)
+		if not preserve and detailed_name:
+			detailed = frappe.get_doc("Detailed Thai Address", detailed_name)
+			detailed.check_permission("read")
+			snapshot = json.dumps(
+				{
+					field: detailed.get(field)
+					for field in (
+						"building",
+						"room_number",
+						"floor",
+						"village",
+						"house_number",
+						"moo_number",
+						"alley",
+						"yaek",
+						"road",
+						"subdistrict",
+						"district",
+						"province",
+						"postal_code",
+					)
+				},
+				ensure_ascii=False,
+			)
+		values = {
+			"company_tax_address": self.company_tax_address,
+			"branch_no": self.branch_no,
+			"detailed_thai_address": detailed_name,
+			"address_snapshot": snapshot,
+			"address_number": saved.address_number
+			if preserve and saved
+			else (json.loads(snapshot).get("house_number") if snapshot else ""),
+			"postal_code": saved.postal_code if preserve and saved else address.pincode,
+		}
+		for field in (
+			"sales_amount",
+			"zero_rated_sales",
+			"exempt_sales",
+			"taxable_sales",
+			"output_vat",
+			"purchase_amount",
+			"input_vat",
+		):
+			values[field] = self.get(field)
+		self.set("branches", [values])
 
 	def signed_money(self, value):
 		try:

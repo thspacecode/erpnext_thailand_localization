@@ -15,7 +15,10 @@ class PP30Branch(Document):
 		from frappe.types import DF
 
 		address_number: DF.Data | None
-		branch_no: DF.Data
+		address_snapshot: DF.Code | None
+		branch_no: DF.Data | None
+		company_tax_address: DF.Link | None
+		detailed_thai_address: DF.Link | None
 		exempt_sales: DF.Currency
 		input_vat: DF.Currency
 		output_vat: DF.Currency
