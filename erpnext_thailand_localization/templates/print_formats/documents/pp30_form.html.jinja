@@ -53,20 +53,20 @@ body:has(.pp30-form) { padding: 0 !important; }
 <svg viewBox="0 0 595.276 841.89" xmlns="http://www.w3.org/2000/svg" aria-label="PP30 Filing values">
 {{ digits(doc.tax_id or '', [157.3, 175.5, 187.5, 199.5, 211.5, 229.4, 241.4, 253.4, 265.4, 277.4, 295.4, 307.4, 325.4], 95) }}
 {{ digits((doc.branch_no or '0').zfill(5), [276.2, 288.2, 300.2, 312.2, 324.2], 113) }}
-{{ text(95, 136, 234, doc.taxpayer_name) }}
-{{ text(111, 169, 218, doc.taxpayer_name) }}
-{{ text(76, 184, 132, address.building) }}
-{{ text(248, 184, 40, address.room_number) }}
-{{ text(310, 184, 21, address.floor) }}
-{{ text(51, 200.5, 85, address.village) }}
-{{ text(159, 200.5, 35, address.house_number) }}
-{{ text(216, 200.5, 13, address.moo_number) }}
-{{ text(271, 200.5, 60, (address.alley or '') ~ (' แยก' ~ address.yaek if address.yaek else '')) }}
-{{ text(43, 217, 133, address.road) }}
-{{ text(222, 217, 109, address.subdistrict) }}
-{{ text(65, 233.5, 123, address.district) }}
-{{ text(217, 233.5, 114, address.province) }}
-{{ text(76, 250, 85, address.postal_code) }}
+{{ text(97, 134, 232, doc.taxpayer_name) }}
+{{ text(113, 167, 216, doc.taxpayer_name) }}
+{{ text(76, 182, 132, address.building) }}
+{{ text(248, 182, 40, address.room_number) }}
+{{ text(310, 182, 21, address.floor) }}
+{{ text(51, 198.5, 85, address.village) }}
+{{ text(159, 198.5, 35, address.house_number) }}
+{{ text(216, 198.5, 13, address.moo_number) }}
+{{ text(271, 198.5, 60, (address.alley or '') ~ (' แยก' ~ address.yaek if address.yaek else '')) }}
+{{ text(43, 215, 133, address.road) }}
+{{ text(222, 215, 109, address.subdistrict) }}
+{{ text(65, 231.5, 123, address.district) }}
+{{ text(217, 231.5, 114, address.province) }}
+<g data-address="postal_code">{{ digits(address.postal_code, [82.887, 95.125, 107.364, 119.602, 131.841], 249) }}</g>
 {{ text(551, 174, 24, doc.tax_year, 9) }}
 {% set month = doc.tax_month | int %}
 {% if 1 <= month <= 12 %}

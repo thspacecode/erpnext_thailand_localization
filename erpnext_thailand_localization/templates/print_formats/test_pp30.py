@@ -64,6 +64,18 @@ class TestPP30Print(unittest.TestCase):
 		self.assertNotIn("123 ถนนทดสอบ", html)
 		self.assertNotIn("<foreignObject", html)
 
+	def test_render_address_alignment(self):
+		"""Center postal digits in five boxes and lift names above their dotted lines."""
+		# Arrange and act: Render the real form with a five-digit postal code.
+		soup = BeautifulSoup(self.render_form(), "html.parser")
+		digits = soup.select('[data-address="postal_code"] text')
+		# Assert: Each digit has its own center within the original postal box.
+		self.assertEqual([digit.get_text() for digit in digits], list("10500"))
+		self.assertEqual([float(digit["x"]) for digit in digits], [82.887, 95.125, 107.364, 119.602, 131.841])
+		self.assertTrue(all(digit["text-anchor"] == "middle" and digit["y"] == "249" for digit in digits))
+		names = [text for text in soup.select("text") if text.get_text() == "บริษัท <ทดสอบ>"]
+		self.assertEqual([(text["x"], text["y"]) for text in names], [("97", "134"), ("113", "167")])
+
 	def test_render_establishment_and_period(self):
 		"""Mark the selected month and establishment without assuming refund or filing type."""
 		# Arrange and act: Headquarters and branch use different establishment boxes.
