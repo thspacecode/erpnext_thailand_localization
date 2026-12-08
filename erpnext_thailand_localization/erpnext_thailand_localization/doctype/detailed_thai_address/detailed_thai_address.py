@@ -76,9 +76,9 @@ class DetailedThaiAddress(Document):
 					("road", "ถนน"),
 				]
 			),
-			"city": self.district,
+			"city": self.subdistrict,
 			"state": self.province,
-			"county": self.subdistrict,
+			"county": self.district,
 			"country": "Thailand",
 			"pincode": self.postal_code,
 		}

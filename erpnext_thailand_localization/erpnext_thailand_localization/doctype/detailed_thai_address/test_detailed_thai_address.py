@@ -11,7 +11,7 @@ class TestDetailedThaiAddress(ERPNextThaiTestSuite):
 			{
 				"doctype": "Detailed Thai Address",
 				"house_number": "001/2",
-				"subdistrict": "บางรัก",
+				"subdistrict": "สีลม",
 				"district": "บางรัก",
 				"province": "กรุงเทพมหานคร",
 				"postal_code": "10500",
@@ -50,7 +50,7 @@ class TestDetailedThaiAddress(ERPNextThaiTestSuite):
 			{
 				"address_line1": "อาคารA ห้องเลขที่01 ชั้นที่2 หมู่บ้านB เลขที่001/2 หมู่ที่03",
 				"address_line2": "ซอย4 แยก5 ถนนเจริญกรุง",
-				"city": "บางรัก",
+				"city": "สีลม",
 				"state": "กรุงเทพมหานคร",
 				"county": "บางรัก",
 				"country": "Thailand",
@@ -69,7 +69,7 @@ class TestDetailedThaiAddress(ERPNextThaiTestSuite):
 		address.save()
 		# Assert: Only postal fields are controlled by the detailed address.
 		address.reload()
-		self.assertEqual(address.city, "บางรัก")
+		self.assertEqual(address.city, "สีลม")
 		self.assertEqual(address.county, "บางรัก")
 		self.assertEqual(address.country, "Thailand")
 		self.assertEqual(address.phone, "021234567")
@@ -85,13 +85,17 @@ class TestDetailedThaiAddress(ERPNextThaiTestSuite):
 		detached.save()
 		# Act: Change the detailed source once.
 		source.house_number = "009/8"
-		source.subdistrict = "สีลม"
+		source.subdistrict = "สุริยวงศ์"
+		source.district = "เขตใหม่"
 		source.save()
 		# Assert: Managed records update, while detachment preserves copied data.
 		self.assertEqual(first.reload().address_line1, "เลขที่009/8")
 		self.assertEqual(second.reload().address_line1, "เลขที่009/8")
-		self.assertEqual(first.county, "สีลม")
-		self.assertEqual(second.county, "สีลม")
+		self.assertEqual(first.city, "สุริยวงศ์")
+		self.assertEqual(second.city, "สุริยวงศ์")
+		self.assertEqual(first.county, "เขตใหม่")
+		self.assertEqual(second.county, "เขตใหม่")
+		self.assertEqual(detached.reload().city, "สีลม")
 		self.assertEqual(detached.reload().county, "บางรัก")
 		self.assertEqual(detached.reload().address_line1, "เลขที่001/2")
 		detached.address_line1 = "Manual"
