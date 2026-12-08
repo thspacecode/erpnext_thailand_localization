@@ -6,7 +6,7 @@
 
 | Name | Type | Insert After | Perm Level |
 | --- | --- | --- | --- |
-| branch_code | Data | column_break0 | 0 |
+| custom_branch_code | Data | column_break0 | 0 |
 
 ## Custom Permissions
 

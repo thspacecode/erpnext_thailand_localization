@@ -6,16 +6,16 @@
 
 | Name | Type | Insert After | Perm Level |
 | --- | --- | --- | --- |
-| custom_purchase_withholding_tax_section | Column Break | sales_withholding_tax_account | 0 |
+| custom_enable_purchase_withholding_tax | Check | custom_purchase_withholding_tax_section | 0 |
+| custom_enable_sales_withholding_tax | Check | custom_sales_withholding_tax_column | 0 |
+| custom_purchase_withholding_tax_pnd3_account | Link | custom_enable_purchase_withholding_tax | 0 |
+| custom_purchase_withholding_tax_pnd53_account | Link | custom_purchase_withholding_tax_pnd3_account | 0 |
+| custom_purchase_withholding_tax_section | Column Break | custom_sales_withholding_tax_account | 0 |
+| custom_sales_withholding_tax_account | Link | custom_enable_sales_withholding_tax | 0 |
 | custom_sales_withholding_tax_column | Column Break | custom_sales_withholding_tax_section | 0 |
 | custom_sales_withholding_tax_section | Section Break | custom_withholding_tax_tab | 0 |
 | custom_thai_withholding_tax_category | Link | tax_id | 0 |
 | custom_withholding_tax_tab | Tab Break | dashboard_tab | 0 |
-| enable_purchase_withholding_tax | Check | custom_purchase_withholding_tax_section | 0 |
-| enable_sales_withholding_tax | Check | custom_sales_withholding_tax_column | 0 |
-| purchase_withholding_tax_pnd3_account | Link | enable_purchase_withholding_tax | 0 |
-| purchase_withholding_tax_pnd53_account | Link | purchase_withholding_tax_pnd3_account | 0 |
-| sales_withholding_tax_account | Link | enable_sales_withholding_tax | 0 |
 
 ## Custom Permissions
 

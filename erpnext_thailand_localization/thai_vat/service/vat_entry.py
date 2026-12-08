@@ -133,7 +133,7 @@ def create_entries(
 	entry.update(
 		dict(
 			company=source.company,
-			account=company.get(f"{direction.lower()}_value_added_tax_account"),
+			account=company.get(f"custom_{direction.lower()}_value_added_tax_account"),
 			party=party,
 			party_name=party_name,
 			tax_id=tax_id,

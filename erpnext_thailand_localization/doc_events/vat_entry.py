@@ -28,7 +28,7 @@ def invoice_rows(invoice):
 	"""Use the recognized VAT account and actual item tax amounts, not a fixed rate."""
 	if invoice.doctype != "Sales Invoice":
 		return []
-	account = frappe.get_cached_value("Company", invoice.company, "sales_value_added_tax_account")
+	account = frappe.get_cached_value("Company", invoice.company, "custom_sales_value_added_tax_account")
 	taxes = [row for row in invoice.taxes if row.account_head == account]
 	if not taxes:
 		return []
@@ -102,11 +102,9 @@ def payment_rows(payment):
 		templates = {
 			row.tax_template for row in company.get("custom_undue_sales_value_added_tax_templates") or []
 		}
-		if company.get("default_undue_sales_value_added_tax_template"):
-			templates.add(company.default_undue_sales_value_added_tax_template)
 		if invoice.company != payment.company or invoice.taxes_and_charges not in templates:
 			continue
-		account = frappe.get_cached_value("Company", payment.company, "sales_value_added_tax_account")
+		account = frappe.get_cached_value("Company", payment.company, "custom_sales_value_added_tax_account")
 		if conversion.account != account:
 			continue
 		amount = flt(conversion.credit) - flt(conversion.debit)
@@ -117,7 +115,7 @@ def payment_rows(payment):
 			rates = {
 				flt(tax.rate)
 				for tax in invoice.get("taxes") or []
-				if tax.account_head == company.get("undue_sales_value_added_tax_account")
+				if tax.account_head == company.get("custom_undue_sales_value_added_tax_account")
 			}
 			if len(rates) != 1:
 				frappe.throw(_("Payment VAT conversion requires one declared source VAT rate."))

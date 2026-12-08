@@ -17,7 +17,7 @@ def validate_undue_vat_items(doc: Document, method: str | None = None) -> None:
 	templates = {
 		row.tax_template for row in company.get(f"custom_undue_{direction}_value_added_tax_templates") or []
 	}
-	account = company.get(f"undue_{direction}_value_added_tax_account")
+	account = company.get(f"custom_undue_{direction}_value_added_tax_account")
 	uses_undue_account = account and any(row.account_head == account for row in doc.get("taxes") or [])
 	if doc.get("taxes_and_charges") not in templates and not uses_undue_account:
 		return

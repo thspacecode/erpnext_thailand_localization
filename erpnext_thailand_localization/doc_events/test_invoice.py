@@ -22,7 +22,7 @@ class TestInvoiceUndueVat(TestCase):
 						f"custom_undue_{direction}_value_added_tax_templates": [
 							frappe._dict(tax_template="Thai Undue VAT")
 						],
-						f"undue_{direction}_value_added_tax_account": "Undue VAT",
+						f"custom_undue_{direction}_value_added_tax_account": "Undue VAT",
 					}
 				)
 				doc = frappe._dict(

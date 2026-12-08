@@ -29,7 +29,7 @@ class VATEntryController(Document):
 	def validate_account(self):
 		company = frappe.get_cached_doc("Company", self.company)
 		account = frappe.get_cached_doc("Account", self.account)
-		if self.account != company.get(f"{self.direction}_value_added_tax_account"):
+		if self.account != company.get(f"custom_{self.direction}_value_added_tax_account"):
 			frappe.throw(_("Select the configured Company VAT account."))
 		if account.company != self.company or account.is_group or account.disabled:
 			frappe.throw(_("VAT account must be an active ledger account in the selected Company."))

@@ -37,7 +37,7 @@ class SetupVATDev(SetupVAT):
 			("Sales", "Lackawanna County", 3000, 210),
 			("Purchase", "Hammermill Paper Company", 1000, 70),
 		):
-			account = company.get(f"{direction.lower()}_value_added_tax_account")
+			account = company.get(f"custom_{direction.lower()}_value_added_tax_account")
 			journal = frappe.new_doc("Journal Entry")
 			journal.update(
 				dict(
@@ -107,7 +107,7 @@ class SetupVATDev(SetupVAT):
 				direction=direction,
 				party=party,
 				company_tax_address=address,
-				branch_code="00000",
+				custom_branch_code="00000",
 				tax_invoice_number=journal.name,
 				tax_invoice_date=posting_date,
 				report_date=posting_date,

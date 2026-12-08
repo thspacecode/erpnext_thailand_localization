@@ -97,8 +97,8 @@ class PP30Filing(Document):
 				frappe.throw(
 					_("Each establishment must be an enabled Address linked to the selected Company.")
 				)
-			self.validate_branch_number(address.get("branch_code"))
-			code = int(address.branch_code)
+			self.validate_branch_number(address.get("custom_branch_code"))
+			code = int(address.custom_branch_code)
 			if code in codes:
 				frappe.throw(_("Branch Number must not repeat."))
 			codes.add(code)
@@ -340,7 +340,7 @@ class PP30Filing(Document):
 			"company_tax_address": address_name,
 			"branch_no": saved.branch_no
 			if preserve and saved
-			else (self.branch_no if address_name == self.company_tax_address else address.branch_code),
+			else (self.branch_no if address_name == self.company_tax_address else address.custom_branch_code),
 			"detailed_thai_address": detailed_name,
 			"address_snapshot": snapshot,
 			"address_number": saved.address_number
@@ -382,9 +382,9 @@ class PP30Filing(Document):
 		address.check_permission("read")
 		if not any(row.link_doctype == "Company" and row.link_name == self.company for row in address.links):
 			frappe.throw(_("Company Tax Address must belong to the selected Company."))
-		if not address.get("branch_code"):
+		if not address.get("custom_branch_code"):
 			frappe.throw(_("Company Tax Address must have a Branch Code."))
-		self.branch_no = address.branch_code
+		self.branch_no = address.custom_branch_code
 		self.taxpayer_name = company.company_name
 		self.tax_id = company.tax_id
 		self.company_address_display = ", ".join(

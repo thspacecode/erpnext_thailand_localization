@@ -84,7 +84,7 @@ class PNDFiling(Document):
 
 		self.validate_linked_address("Company", self.company, self.company_address)
 		address = frappe.get_cached_doc("Address", self.company_address)
-		self.company_branch_code = normalize_branch_code(address.get("branch_code"))
+		self.company_branch_code = normalize_branch_code(address.get("custom_branch_code"))
 		self.company_address_line1 = address.address_line1
 		self.company_address_line2 = address.address_line2
 		self.company_subdistrict = address.city
@@ -124,7 +124,7 @@ class PNDFiling(Document):
 				self.validate_linked_address("Supplier", source.supplier, source.supplier_address)
 				address = frappe.get_cached_doc("Address", source.supplier_address)
 				item.recipient_branch_code = normalize_branch_code(
-					item.recipient_branch_code or address.get("branch_code")
+					item.recipient_branch_code or address.get("custom_branch_code")
 				)
 				item.address_line1 = address.address_line1
 				item.address_line2 = address.address_line2

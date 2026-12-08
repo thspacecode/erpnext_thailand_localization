@@ -12,6 +12,6 @@ if TYPE_CHECKING:
 
 
 def validate_address(address: "Address", method: str | None = None) -> None:
-	branch_code = normalize_branch_code(address.get("branch_code"))
-	address.set("branch_code", branch_code)
+	branch_code = normalize_branch_code(address.get("custom_branch_code"))
+	address.set("custom_branch_code", branch_code)
 	validate_branch_code(branch_code, _("Branch Code"))

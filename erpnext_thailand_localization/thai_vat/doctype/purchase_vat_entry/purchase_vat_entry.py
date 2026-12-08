@@ -94,7 +94,7 @@ class PurchaseVATEntry(VATEntryController):
 		):
 			frappe.throw(_("Purchase VAT conversion tax invoice details must match the source invoice."))
 		company = frappe.get_cached_doc("Company", self.company)
-		if self.undue_vat_account != company.undue_purchase_value_added_tax_account:
+		if self.undue_vat_account != company.custom_undue_purchase_value_added_tax_account:
 			frappe.throw(_("Select the configured Company undue purchase VAT account."))
 		account = frappe.get_cached_doc("Account", self.undue_vat_account)
 		if (

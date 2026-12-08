@@ -7,22 +7,27 @@
 | Name | Type | Insert After | Perm Level |
 | --- | --- | --- | --- |
 | custom_combined_vat_approval_date | Date | custom_combined_vat_approval_reference | 0 |
-| custom_combined_vat_approval_reference | Data | custom_enable_combined_vat_filing | 0 |
+| custom_combined_vat_approval_reference | Data | custom_combined_vat_settings_section | 0 |
 | custom_combined_vat_filing_address | Link | custom_combined_vat_filing_column | 0 |
 | custom_combined_vat_filing_column | Column Break | custom_combined_vat_approval_date | 0 |
-| custom_combined_vat_filing_section | Section Break | default_undue_purchase_value_added_tax_template | 0 |
+| custom_combined_vat_filing_section | Section Break | custom_undue_purchase_value_added_tax_templates | 0 |
+| custom_combined_vat_settings_section | Section Break | custom_enable_combined_vat_filing | 0 |
 | custom_enable_combined_vat_filing | Check | custom_combined_vat_filing_section | 0 |
-| custom_undue_purchase_value_added_tax_templates | Table | undue_purchase_value_added_tax_account | 0 |
-| custom_undue_sales_value_added_tax_column | Column Break | custom_undue_value_added_tax_section | 0 |
-| custom_undue_sales_value_added_tax_templates | Table | undue_sales_value_added_tax_account | 0 |
+| custom_enable_undue_purchase_vat | Check | custom_purchase_vat_templates | 0 |
+| custom_enable_undue_sales_vat | Check | custom_sales_vat_templates | 0 |
+| custom_enable_vat | Check | custom_undue_value_added_tax_section | 0 |
+| custom_purchase_value_added_tax_account | Link | custom_undue_value_added_tax_column | 0 |
+| custom_purchase_vat_templates | Table | custom_purchase_value_added_tax_account | 0 |
+| custom_sales_value_added_tax_account | Link | custom_undue_sales_value_added_tax_column | 0 |
+| custom_sales_vat_templates | Table | custom_sales_value_added_tax_account | 0 |
+| custom_undue_purchase_value_added_tax_account | Link | custom_enable_undue_purchase_vat | 0 |
+| custom_undue_purchase_value_added_tax_templates | Table | custom_undue_purchase_value_added_tax_account | 0 |
+| custom_undue_sales_value_added_tax_account | Link | custom_enable_undue_sales_vat | 0 |
+| custom_undue_sales_value_added_tax_column | Column Break | custom_vat_settings_section | 0 |
+| custom_undue_sales_value_added_tax_templates | Table | custom_undue_sales_value_added_tax_account | 0 |
 | custom_undue_value_added_tax_column | Column Break | custom_undue_sales_value_added_tax_templates | 0 |
-| custom_undue_value_added_tax_section | Section Break | purchase_withholding_tax_pnd53_account | 0 |
-| default_undue_purchase_value_added_tax_template | Link | custom_undue_purchase_value_added_tax_templates | 0 |
-| default_undue_sales_value_added_tax_template | Link | custom_undue_sales_value_added_tax_templates | 0 |
-| purchase_value_added_tax_account | Link | custom_undue_value_added_tax_column | 0 |
-| sales_value_added_tax_account | Link | custom_undue_sales_value_added_tax_column | 0 |
-| undue_purchase_value_added_tax_account | Link | purchase_value_added_tax_account | 0 |
-| undue_sales_value_added_tax_account | Link | sales_value_added_tax_account | 0 |
+| custom_undue_value_added_tax_section | Section Break | custom_purchase_withholding_tax_pnd53_account | 0 |
+| custom_vat_settings_section | Section Break | custom_enable_vat | 0 |
 
 ## Custom Permissions
 

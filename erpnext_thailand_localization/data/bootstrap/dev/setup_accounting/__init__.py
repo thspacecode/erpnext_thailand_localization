@@ -23,16 +23,18 @@ class SetupAccountingDev(SetupAccounting):
 		company.update(
 			{
 				"tax_id": "0105555000001",
-				"sales_value_added_tax_account": "Output VAT - DM",
-				"purchase_value_added_tax_account": "Input VAT - DM",
+				"custom_sales_value_added_tax_account": "Output VAT - DM",
+				"custom_purchase_value_added_tax_account": "Input VAT - DM",
 				"custom_thai_withholding_tax_category": "Juristic Person - Domestic",
-				"enable_sales_withholding_tax": 1,
-				"sales_withholding_tax_account": (f"Sales Withholding Tax Receivable - {self.company_abbr}"),
-				"enable_purchase_withholding_tax": 1,
-				"purchase_withholding_tax_pnd3_account": (
+				"custom_enable_sales_withholding_tax": 1,
+				"custom_sales_withholding_tax_account": (
+					f"Sales Withholding Tax Receivable - {self.company_abbr}"
+				),
+				"custom_enable_purchase_withholding_tax": 1,
+				"custom_purchase_withholding_tax_pnd3_account": (
 					f"Purchase Withholding Tax PND 3 Payable - {self.company_abbr}"
 				),
-				"purchase_withholding_tax_pnd53_account": (
+				"custom_purchase_withholding_tax_pnd53_account": (
 					f"Purchase Withholding Tax PND 53 Payable - {self.company_abbr}"
 				),
 			}
