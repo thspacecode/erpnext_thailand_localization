@@ -1,8 +1,11 @@
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 import frappe
 from bs4 import BeautifulSoup
+
+from erpnext_thailand_localization.templates.print_formats.pp30 import pp30_address
 
 
 class TestPP30Print(unittest.TestCase):
@@ -22,7 +25,24 @@ class TestPP30Print(unittest.TestCase):
 		)
 		values.update(overrides)
 		template = Path(__file__).parent / "documents" / "pp30_form.html.jinja"
-		return frappe.render_template(template.read_text(), {"doc": frappe._dict(values)})
+		address = frappe._dict(
+			building="อาคารทดสอบ",
+			room_number="01",
+			floor="2",
+			village="หมู่บ้านทดสอบ",
+			house_number="001/2",
+			moo_number="3",
+			alley="4",
+			yaek="5",
+			road="เจริญกรุง",
+			subdistrict="สีลม",
+			district="บางรัก",
+			province="กรุงเทพมหานคร",
+			postal_code="10500",
+		)
+		return frappe.render_template(
+			template.read_text(), {"doc": frappe._dict(values), "pp30_address": lambda doc: address}
+		)
 
 	def test_render_amounts(self):
 		"""Place saved totals in rows 1-12 without calculating unrecorded penalties."""
@@ -37,6 +57,24 @@ class TestPP30Print(unittest.TestCase):
 		self.assertEqual(len(soup.select("[data-field]")), 12)
 		self.assertIn("บริษัท &lt;ทดสอบ&gt;", html)
 		self.assertIn("pp30.svg?v=4", html)
+		self.assertIn("อาคารทดสอบ", html)
+		self.assertIn("001/2", html)
+		self.assertIn("สีลม", html)
+		self.assertIn("บางรัก", html)
+		self.assertNotIn("123 ถนนทดสอบ", html)
+		self.assertNotIn("<foreignObject", html)
+
+	def test_render_address_alignment(self):
+		"""Center postal digits in five boxes and lift names above their dotted lines."""
+		# Arrange and act: Render the real form with a five-digit postal code.
+		soup = BeautifulSoup(self.render_form(), "html.parser")
+		digits = soup.select('[data-address="postal_code"] text')
+		# Assert: Each digit has its own center within the original postal box.
+		self.assertEqual([digit.get_text() for digit in digits], list("10500"))
+		self.assertEqual([float(digit["x"]) for digit in digits], [82.887, 95.125, 107.364, 119.602, 131.841])
+		self.assertTrue(all(digit["text-anchor"] == "middle" and digit["y"] == "249" for digit in digits))
+		names = [text for text in soup.select("text") if text.get_text() == "บริษัท <ทดสอบ>"]
+		self.assertEqual([(text["x"], text["y"]) for text in names], [("97", "134"), ("113", "167")])
 
 	def test_render_establishment_and_period(self):
 		"""Mark the selected month and establishment without assuming refund or filing type."""
@@ -94,3 +132,25 @@ class TestPP30Print(unittest.TestCase):
 		self.assertEqual("".join(title), "ภ.พ.30")
 		self.assertNotIn("#ff0000", str(soup))
 		self.assertEqual(soup.select('g[clip-path="url(#clip_17)"] > path'), [])
+
+
+class TestPP30Address(unittest.TestCase):
+	def test_pp30_address(self):
+		"""Read the linked components with permissions and reject missing address links."""
+		# Arrange: Model the tax address and its detailed source without master writes.
+		address = frappe._dict(name="Tax Address", custom_detailed_thai_address="DTA-00001")
+		detailed = frappe._dict(house_number="001/2")
+		address.check_permission = Mock()
+		detailed.check_permission = Mock()
+		with patch("frappe.get_doc", side_effect=[address, detailed]) as get_doc:
+			# Act and assert: Use the exact source linked from the selected tax address.
+			self.assertIs(pp30_address(frappe._dict(company_tax_address="Tax Address")), detailed)
+			self.assertEqual(get_doc.call_args_list[1].args, ("Detailed Thai Address", "DTA-00001"))
+			address.check_permission.assert_called_once_with("read")
+			detailed.check_permission.assert_called_once_with("read")
+		with self.assertRaisesRegex(frappe.ValidationError, "Select a Company Tax Address"):
+			pp30_address(frappe._dict())
+		address.custom_detailed_thai_address = None
+		with patch("frappe.get_doc", return_value=address):
+			with self.assertRaisesRegex(frappe.ValidationError, "Set Detailed Thai Address"):
+				pp30_address(frappe._dict(company_tax_address="Tax Address"))
