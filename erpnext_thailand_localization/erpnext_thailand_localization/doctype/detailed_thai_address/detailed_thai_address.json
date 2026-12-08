@@ -9,6 +9,7 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
+  "details_tab",
   "location_details",
   "building",
   "room_number",
@@ -23,7 +24,8 @@
   "subdistrict",
   "district",
   "province",
-  "postal_code"
+  "postal_code",
+  "connections_tab"
  ],
  "fields": [
   {
@@ -107,13 +109,30 @@
    "in_list_view": 1,
    "label": "Postal Code",
    "reqd": 1
+  },
+  {
+   "fieldname": "details_tab",
+   "fieldtype": "Tab Break",
+   "label": "Details"
+  },
+  {
+   "fieldname": "connections_tab",
+   "fieldtype": "Tab Break",
+   "label": "Connections",
+   "show_dashboard": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
- "links": [],
- "modified": "2026-12-07 21:03:48.737715",
+ "links": [
+  {
+   "group": "Address",
+   "link_doctype": "Address",
+   "link_fieldname": "custom_detailed_thai_address"
+  }
+ ],
+ "modified": "2026-12-08 09:50:49.118902",
  "modified_by": "Administrator",
  "module": "ERPNext Thailand Localization",
  "name": "Detailed Thai Address",
