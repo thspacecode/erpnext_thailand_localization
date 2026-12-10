@@ -19,6 +19,7 @@ class SetupAccountingDev(SetupAccounting):
 		)
 
 	def update_company(self) -> None:
+		self.delete_tax_templates()
 		company = frappe.get_doc("Company", self.company)
 		sales_template = self.make_vat_template("Sales", "Output VAT - DM")
 		purchase_template = self.make_vat_template("Purchase", "Input VAT - DM")
@@ -57,11 +58,19 @@ class SetupAccountingDev(SetupAccounting):
 		)
 		company.save()
 
+	def delete_tax_templates(self) -> None:
+		"""Replace setup-wizard templates only for the bootstrap Company."""
+		for direction in ("Sales", "Purchase"):
+			doctype = f"{direction} Taxes and Charges Template"
+			for name in frappe.get_all(doctype, filters={"company": self.company}, pluck="name"):
+				frappe.delete_doc(doctype, name)
+
 	def make_vat_template(self, direction: str, account: str, *, undue: bool = False):
 		return self.insert_record(
 			f"{direction} Taxes and Charges Template",
 			{
-				"title": f"Development {direction} {'Undue ' if undue else ''}VAT 7%",
+				"title": "Thai Undue VAT" if undue else "Thai VAT Regular",
+				"is_default": int(undue if direction == "Purchase" else not undue),
 				"company": self.company,
 				"taxes": [
 					{
