@@ -20,9 +20,25 @@ class SetupAccountingDev(SetupAccounting):
 
 	def update_company(self) -> None:
 		company = frappe.get_doc("Company", self.company)
+		sales_template = self.make_vat_template("Sales", "Output VAT - DM")
+		purchase_template = self.make_vat_template("Purchase", "Input VAT - DM")
+		undue_sales_template = self.make_vat_template("Sales", "Undue Output VAT - DM", undue=True)
+		undue_purchase_template = self.make_vat_template("Purchase", "Undue Input VAT - DM", undue=True)
 		company.update(
 			{
 				"tax_id": "0105555000001",
+				"custom_enable_vat": 1,
+				"custom_sales_vat_templates": [{"tax_template": sales_template.name}],
+				"custom_purchase_vat_templates": [{"tax_template": purchase_template.name}],
+				"custom_enable_undue_sales_vat": 1,
+				"custom_enable_undue_purchase_vat": 1,
+				"custom_undue_sales_value_added_tax_account": "Undue Output VAT - DM",
+				"custom_undue_purchase_value_added_tax_account": "Undue Input VAT - DM",
+				"custom_undue_sales_value_added_tax_templates": [{"tax_template": undue_sales_template.name}],
+				"custom_undue_purchase_value_added_tax_templates": [
+					{"tax_template": undue_purchase_template.name}
+				],
+				"custom_enable_combined_vat_filing": 0,
 				"custom_sales_value_added_tax_account": "Output VAT - DM",
 				"custom_purchase_value_added_tax_account": "Input VAT - DM",
 				"custom_thai_withholding_tax_category": "Juristic Person - Domestic",
@@ -40,3 +56,22 @@ class SetupAccountingDev(SetupAccounting):
 			}
 		)
 		company.save()
+
+	def make_vat_template(self, direction: str, account: str, *, undue: bool = False):
+		return self.insert_record(
+			f"{direction} Taxes and Charges Template",
+			{
+				"title": f"Development {direction} {'Undue ' if undue else ''}VAT 7%",
+				"company": self.company,
+				"taxes": [
+					{
+						"charge_type": "On Net Total",
+						"account_head": account,
+						"description": "VAT 7%",
+						"rate": 7,
+						"add_deduct_tax": "Add",
+						"category": "Total",
+					}
+				],
+			},
+		)
