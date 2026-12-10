@@ -35,4 +35,6 @@ class TestInvoiceDashboard(UnitTestCase):
 				self.assertEqual(data.dynamic_links["voucher_no"], [f"{direction} Invoice", "voucher_type"])
 				# Assert: A dashboard without a Tax section gets one.
 				empty = handler(frappe._dict())
-				self.assertEqual(empty.transactions, [{"label": _("Tax"), "items": [f"{direction} VAT Entry"]}])
+				self.assertEqual(
+					empty.transactions, [{"label": _("Tax"), "items": [f"{direction} VAT Entry"]}]
+				)

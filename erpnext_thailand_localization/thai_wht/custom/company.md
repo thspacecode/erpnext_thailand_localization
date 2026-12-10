@@ -16,7 +16,7 @@
 | custom_sales_withholding_tax_section | Section Break | custom_withholding_tax_tab | 0 |
 | custom_thai_withholding_tax_category | Link | custom_sales_withholding_tax_section | 0 |
 | custom_withholding_tax_settings_section | Section Break | custom_thai_withholding_tax_category | 0 |
-| custom_withholding_tax_tab | Tab Break | dashboard_tab | 0 |
+| custom_withholding_tax_tab | Tab Break | default_scrap_warehouse | 0 |
 
 ## Custom Permissions
 
