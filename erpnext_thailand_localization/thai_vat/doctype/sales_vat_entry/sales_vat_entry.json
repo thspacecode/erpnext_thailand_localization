@@ -8,22 +8,22 @@
  "engine": "InnoDB",
  "field_order": [
   "details_tab",
+  "tax_invoice_section",
+  "tax_invoice_number",
+  "tax_invoice_date",
+  "tax_invoice_column",
+  "report_date",
+  "main_section",
+  "company",
+  "main_column",
+  "company_tax_address",
+  "naming_series",
   "party_section",
   "party",
   "party_name",
   "party_column",
   "tax_id",
   "branch_code",
-  "main_section",
-  "company",
-  "main_column",
-  "company_tax_address",
-  "naming_series",
-  "tax_invoice_section",
-  "tax_invoice_number",
-  "tax_invoice_date",
-  "tax_invoice_column",
-  "report_date",
   "source_section",
   "voucher_type",
   "source_column",
@@ -126,7 +126,6 @@
    "label": "Tax ID"
   },
   {
-   "description": "Branch code as shown on the tax invoice.",
    "fieldname": "branch_code",
    "fieldtype": "Data",
    "label": "Branch Code"
@@ -144,7 +143,6 @@
    "reqd": 1
   },
   {
-   "description": "Sum of VAT detail rows.",
    "fieldname": "tax_base",
    "fieldtype": "Currency",
    "label": "VAT Base",
@@ -152,7 +150,6 @@
    "read_only": 1
   },
   {
-   "description": "Sum of VAT detail rows.",
    "fieldname": "tax_amount",
    "fieldtype": "Currency",
    "in_list_view": 1,
@@ -274,7 +271,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-10 14:59:47.874074",
+ "modified": "2026-12-10 15:14:58.365140",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Sales VAT Entry",
