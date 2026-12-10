@@ -35,4 +35,7 @@ None exported.
 
 ## Property Setters
 
-None exported.
+| Applied On | Field / Row | Property | Type | Value |
+| --- | --- | --- | --- | --- |
+| DocField | custom_combined_vat_filing_address | show_description_on_click | Check | 1 |
+| DocField | custom_enable_combined_vat_filing | show_description_on_click | Check | 1 |
