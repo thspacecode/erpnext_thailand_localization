@@ -1,4 +1,3 @@
-from unittest import TestCase
 from unittest.mock import patch
 
 import frappe
@@ -6,14 +5,11 @@ from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_ent
 
 from erpnext_thailand_localization.doc_events.vat_entry import on_submit
 from erpnext_thailand_localization.tests.factories import SalesInvoiceFactory
+from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 from erpnext_thailand_localization.thai_vat.service.vat_entry import find_entries
 
 
-class TestPaymentEntryVAT(TestCase):
-	def tearDown(self):
-		frappe.db.rollback()
-		frappe.local.request_cache.clear()
-
+class TestPaymentEntryVAT(ERPNextThaiTestSuite):
 	def make_invoice(self):
 		"""Create transaction-scoped undue VAT settings using approved development masters."""
 		# Arrange: Clone the existing tax ledger, not an unrelated Company or party.

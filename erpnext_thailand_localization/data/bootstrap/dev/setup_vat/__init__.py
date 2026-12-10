@@ -107,7 +107,7 @@ class SetupVATDev(SetupVAT):
 				direction=direction,
 				party=party,
 				company_tax_address=address,
-				custom_branch_code="00000",
+				branch_code="00000",
 				tax_invoice_number=journal.name,
 				tax_invoice_date=posting_date,
 				report_date=posting_date,
