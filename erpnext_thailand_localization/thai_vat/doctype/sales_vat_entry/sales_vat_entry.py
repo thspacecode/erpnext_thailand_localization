@@ -148,3 +148,36 @@ class SalesVATEntry(VATEntryController):
 		):
 			make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name)
 			self.ignore_linked_doctypes = ("GL Entry", "Payment Ledger Entry")
+
+	@frappe.whitelist()
+	def get_accounting_ledger_filters(self):
+		"""Open this voucher's GL when present, otherwise open its source ledger."""
+		self.check_permission("read")
+		if self.is_new() or self.docstatus not in (1, 2):
+			frappe.throw(_("Submit the VAT Entry before viewing its accounting ledger."))
+		posting_dates = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": self.doctype, "voucher_no": self.name, "company": self.company},
+			pluck="posting_date",
+		)
+		voucher_no = self.name
+		show_cancelled = self.docstatus == 2
+		if not posting_dates:
+			source = frappe.get_doc(self.voucher_type, self.voucher_no)
+			source.check_permission("read")
+			voucher_no = source.name
+			show_cancelled = source.docstatus == 2
+			posting_dates = frappe.get_all(
+				"GL Entry",
+				filters={"voucher_type": source.doctype, "voucher_no": source.name, "company": self.company},
+				pluck="posting_date",
+			) or [source.posting_date]
+		return {
+			"voucher_no": voucher_no,
+			"company": self.company,
+			"from_date": min(posting_dates),
+			"to_date": max(posting_dates),
+			"categorize_by": "Categorize by Voucher (Consolidated)",
+			"show_cancelled_entries": show_cancelled,
+			"ignore_prepared_report": True,
+		}
