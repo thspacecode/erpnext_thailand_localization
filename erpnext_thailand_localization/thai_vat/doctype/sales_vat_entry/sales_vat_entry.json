@@ -24,7 +24,6 @@
   "tax_invoice_date",
   "tax_invoice_column",
   "report_date",
-  "tax_invoice_attachment",
   "source_section",
   "voucher_type",
   "source_column",
@@ -100,11 +99,6 @@
    "fieldtype": "Date",
    "in_standard_filter": 1,
    "label": "Report Date"
-  },
-  {
-   "fieldname": "tax_invoice_attachment",
-   "fieldtype": "Attach",
-   "label": "Tax Invoice Attachment"
   },
   {
    "fieldname": "party_section",
@@ -280,7 +274,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-10 14:22:52.209541",
+ "modified": "2026-12-10 14:59:47.874074",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Sales VAT Entry",
