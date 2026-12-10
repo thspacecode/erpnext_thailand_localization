@@ -112,6 +112,7 @@ class VATEntryControllerTest:
 				patch.object(type(source), "check_permission"),
 				patch.object(type(gl), "check_permission"),
 				patch("frappe.db.exists", return_value=None),
+				patch("erpnext_thailand_localization.controllers.vat_entry_controller.validate_journal_vat"),
 			):
 				entry.validate_source()
 				source.docstatus = 0

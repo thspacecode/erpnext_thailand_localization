@@ -6,6 +6,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from erpnext_thailand_localization.thai_vat.service.journal_entry import validate_journal_vat
+
 
 class VATEntryController(Document):
 	direction: ClassVar[Literal["sales", "purchase"]]
@@ -20,8 +22,8 @@ class VATEntryController(Document):
 			frappe.throw(_("Auto Generated cannot be changed."))
 		self.validate_generated_details(previous)
 		self.validate_account()
-		self.validate_source()
 		self.validate_amounts()
+		self.validate_source()
 		self.set_party_details()
 		if self.company_tax_address:
 			self.validate_company_details()
@@ -60,6 +62,9 @@ class VATEntryController(Document):
 				filters["name"] = ["!=", self.name or ""]
 			if frappe.db.exists(doctype, filters):
 				frappe.throw(_("An active VAT Entry already exists for this source."))
+
+		if self.voucher_type == "Journal Entry":
+			validate_journal_vat(self, source)
 
 		if self.gl_entry:
 			gl = frappe.get_doc("GL Entry", self.gl_entry)
