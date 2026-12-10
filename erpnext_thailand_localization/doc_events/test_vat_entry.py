@@ -103,11 +103,12 @@ class TestVATSourceEvents(TestCase):
 					build.assert_not_called()
 			create.assert_not_called()
 
-			# Payment dispatch must not consult the invoice-only hook.
+			# Payment dispatch consults only its own opt-out hook.
 			hooks.reset_mock()
+			hooks.return_value = []
 			on_submit(payment)
 			pay.assert_called_once_with(payment)
-			hooks.assert_not_called()
+			hooks.assert_called_once_with("disable_payment_entry_auto_sales_vat_entry")
 
 	def test_on_submit_header_parameters(self):
 		"""Pass document fields once and reject inconsistent payment source headers."""

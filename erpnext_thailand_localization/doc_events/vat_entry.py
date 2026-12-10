@@ -155,6 +155,8 @@ def on_submit(doc, method=None):
 			return
 		rows = invoice_rows(doc)
 	elif doc.doctype == "Payment Entry":
+		if any(frappe.get_hooks("disable_payment_entry_auto_sales_vat_entry")):
+			return
 		rows = payment_rows(doc)
 	else:
 		return
