@@ -73,6 +73,42 @@ class TestVATSourceEvents(TestCase):
 				on_submit(frappe._dict(doctype=doctype, custom_vat_source_details=[{"tax_base": 100}]))
 				create.assert_not_called()
 
+	def test_on_submit_disable_sales_invoice_auto_vat_entry(self):
+		"""Let any installed app stop invoice generation without stopping payment generation."""
+		# Arrange: Isolate source dispatch; row mapping and persistence have separate tests.
+		invoice = SalesInvoiceFactory.build(name="SI-1")
+		payment = frappe._dict(doctype="Payment Entry", name="PAY-1")
+		with (
+			patch("frappe.get_hooks") as hooks,
+			patch(
+				"erpnext_thailand_localization.doc_events.vat_entry.invoice_rows", return_value=[]
+			) as build,
+			patch("erpnext_thailand_localization.doc_events.vat_entry.payment_rows", return_value=[]) as pay,
+			patch("erpnext_thailand_localization.doc_events.vat_entry.create_entries") as create,
+		):
+			# Act and assert: An absent or false hook preserves the normal invoice path.
+			for values in ([], [False], [False, False]):
+				with self.subTest(hooks=values):
+					hooks.return_value = values
+					on_submit(invoice)
+					hooks.assert_called_with("disable_sales_invoice_auto_vat_entry")
+					build.assert_called_once_with(invoice)
+					build.reset_mock()
+
+			# One app's true value must win, even if another app declares false.
+			for values in ([True], [False, True], [True, False]):
+				with self.subTest(hooks=values):
+					hooks.return_value = values
+					on_submit(invoice)
+					build.assert_not_called()
+			create.assert_not_called()
+
+			# Payment dispatch must not consult the invoice-only hook.
+			hooks.reset_mock()
+			on_submit(payment)
+			pay.assert_called_once_with(payment)
+			hooks.assert_not_called()
+
 	def test_on_submit_header_parameters(self):
 		"""Pass document fields once and reject inconsistent payment source headers."""
 		source = SalesInvoiceFactory.build(name="INV-1")

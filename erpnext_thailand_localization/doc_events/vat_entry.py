@@ -151,6 +151,8 @@ def payment_rows(payment):
 def on_submit(doc, method=None):
 	"""Generate sales register drafts from recognized invoice or payment VAT."""
 	if doc.doctype == "Sales Invoice":
+		if any(frappe.get_hooks("disable_sales_invoice_auto_vat_entry")):
+			return
 		rows = invoice_rows(doc)
 	elif doc.doctype == "Payment Entry":
 		rows = payment_rows(doc)
