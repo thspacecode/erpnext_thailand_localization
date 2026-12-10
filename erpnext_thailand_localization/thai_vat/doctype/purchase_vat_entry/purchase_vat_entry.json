@@ -8,45 +8,46 @@
  "engine": "InnoDB",
  "field_order": [
   "details_tab",
-  "party_section",
-  "party",
-  "party_name",
-  "party_column",
-  "tax_id",
-  "branch_code",
-  "main_section",
-  "company",
-  "main_column",
-  "company_tax_address",
-  "naming_series",
+  "source_section",
+  "voucher_type",
+  "source_column",
+  "voucher_no",
   "tax_invoice_section",
   "tax_invoice_number",
   "tax_invoice_date",
   "tax_invoice_column",
   "report_date",
   "tax_invoice_attachment",
-  "source_section",
-  "voucher_type",
-  "source_column",
-  "voucher_no",
-  "gl_entry",
+  "main_section",
+  "company",
+  "main_column",
+  "company_tax_address",
+  "naming_series",
+  "party_section",
+  "party",
+  "party_name",
+  "party_column",
+  "tax_id",
+  "branch_code",
   "vat_details_section",
   "vat_details",
+  "vat_totals_section",
+  "vat_totals_left_column",
+  "vat_totals_column",
+  "tax_base",
+  "tax_amount",
   "amounts_section",
   "account",
   "company_currency",
   "amounts_column",
-  "tax_base",
-  "tax_amount",
+  "undue_vat_account",
+  "conversion_cost_center",
   "more_info_tab",
   "additional_references_section",
   "amended_from",
   "remarks_section",
   "remarks",
-  "connections_tab",
-  "auto_generated",
-  "undue_vat_account",
-  "conversion_cost_center"
+  "auto_generated"
  ],
  "fields": [
   {
@@ -135,7 +136,6 @@
    "label": "Tax ID"
   },
   {
-   "description": "Branch code as shown on the tax invoice.",
    "fieldname": "branch_code",
    "fieldtype": "Data",
    "label": "Branch Code"
@@ -143,7 +143,7 @@
   {
    "fieldname": "amounts_section",
    "fieldtype": "Section Break",
-   "label": "VAT Summary"
+   "label": "Accounts Details"
   },
   {
    "fieldname": "account",
@@ -153,7 +153,6 @@
    "reqd": 1
   },
   {
-   "description": "Sum of VAT detail rows.",
    "fieldname": "tax_base",
    "fieldtype": "Currency",
    "label": "VAT Base",
@@ -161,7 +160,6 @@
    "read_only": 1
   },
   {
-   "description": "Sum of VAT detail rows.",
    "fieldname": "tax_amount",
    "fieldtype": "Currency",
    "in_list_view": 1,
@@ -187,12 +185,6 @@
    "label": "Source Document",
    "options": "voucher_type",
    "reqd": 1
-  },
-  {
-   "fieldname": "gl_entry",
-   "fieldtype": "Link",
-   "label": "GL Entry",
-   "options": "GL Entry"
   },
   {
    "fieldname": "remarks",
@@ -256,12 +248,6 @@
    "label": "Remarks"
   },
   {
-   "fieldname": "connections_tab",
-   "fieldtype": "Tab Break",
-   "label": "Connections",
-   "show_dashboard": 1
-  },
-  {
    "fieldname": "undue_vat_account",
    "fieldtype": "Link",
    "label": "Undue VAT Account",
@@ -278,6 +264,7 @@
   {
    "fieldname": "vat_details_section",
    "fieldtype": "Section Break",
+   "hide_border": 1,
    "label": "VAT Details"
   },
   {
@@ -296,6 +283,18 @@
    "label": "Auto Generated",
    "no_copy": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "vat_totals_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "vat_totals_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vat_totals_left_column",
+   "fieldtype": "Column Break"
   }
  ],
  "grid_page_length": 50,
@@ -303,7 +302,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-07 15:30:41.620601",
+ "modified": "2026-12-10 14:20:34.508822",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Purchase VAT Entry",

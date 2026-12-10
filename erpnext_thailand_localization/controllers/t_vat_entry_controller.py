@@ -93,25 +93,15 @@ class VATEntryControllerTest:
 					entry.validate_account()
 
 		def test_validate_source(self):
-			"""Reject draft sources, company mismatches, and unrelated accounting links."""
+			"""Reject draft sources and company mismatches."""
 			entry = self.make_entry()
 			source = frappe.get_doc(doctype="Journal Entry", company="Example", docstatus=1)
-			gl = frappe.get_doc(
-				doctype="GL Entry",
-				company="Example",
-				account="VAT",
-				voucher_type="Journal Entry",
-				voucher_no="JE-1",
-				is_cancelled=0,
-			)
 			# Arrange: Mock lookups and permission checks, not source validation.
 			with (
-				patch(
-					"frappe.get_doc", side_effect=lambda dt, name, **kw: gl if dt == "GL Entry" else source
-				),
+				patch("frappe.get_doc", return_value=source),
 				patch.object(type(source), "check_permission"),
-				patch.object(type(gl), "check_permission"),
 				patch("frappe.db.exists", return_value=None),
+				patch("erpnext_thailand_localization.controllers.vat_entry_controller.validate_journal_vat"),
 			):
 				entry.validate_source()
 				source.docstatus = 0
@@ -122,11 +112,17 @@ class VATEntryControllerTest:
 				with self.assertRaisesRegex(frappe.ValidationError, "selected Company"):
 					entry.validate_source()
 				source.company = "Example"
-				entry.gl_entry = "GL-1"
-				entry.validate_source()
-				gl.is_cancelled = 1
-				with self.assertRaisesRegex(frappe.ValidationError, "GL Entry must match"):
+
+		def test_validate_source_unsupported(self):
+			"""Reject Expense Claim before reading a source document."""
+			# Arrange: Both concrete VAT types must reject the removed source type.
+			entry = self.make_entry()
+			entry.voucher_type = "Expense Claim"
+			# Act and assert: Source validation must fail without a database lookup.
+			with patch("frappe.get_doc") as get_doc:
+				with self.assertRaisesRegex(frappe.ValidationError, "Unsupported VAT source document type"):
 					entry.validate_source()
+				get_doc.assert_not_called()
 
 		def test_validate_source_duplicate(self):
 			"""Reject another active VAT Entry for the locked source."""

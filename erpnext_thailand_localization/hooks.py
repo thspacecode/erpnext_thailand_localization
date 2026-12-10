@@ -163,6 +163,9 @@ add_to_apps_screen = [
 # Hook on document methods and events
 
 doc_events = {
+	"Journal Entry": {
+		"before_cancel": "erpnext_thailand_localization.thai_vat.service.journal_entry.before_cancel",
+	},
 	"Address": {
 		"before_validate": "erpnext_thailand_localization.doc_events.address.sync_detailed_thai_address",
 		"validate": "erpnext_thailand_localization.thai_wht.address.validate_address",

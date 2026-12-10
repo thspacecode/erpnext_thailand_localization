@@ -4,6 +4,7 @@
 frappe.ui.form.on("Purchase VAT Entry", {
 	setup(frm) {
 		frm.script_manager.make(erpnext_thailand_localization.VATEntryController);
+		frm.cscript.setup();
 	},
 	refresh(frm) {
 		if (frm.is_new() || frm.doc.docstatus === 0) {

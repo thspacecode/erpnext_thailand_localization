@@ -6,6 +6,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from erpnext_thailand_localization.thai_vat.service.journal_entry import validate_journal_vat
+
 
 class VATEntryController(Document):
 	direction: ClassVar[Literal["sales", "purchase"]]
@@ -20,8 +22,8 @@ class VATEntryController(Document):
 			frappe.throw(_("Auto Generated cannot be changed."))
 		self.validate_generated_details(previous)
 		self.validate_account()
-		self.validate_source()
 		self.validate_amounts()
+		self.validate_source()
 		self.set_party_details()
 		if self.company_tax_address:
 			self.validate_company_details()
@@ -43,7 +45,6 @@ class VATEntryController(Document):
 			"Purchase Invoice",
 			"Payment Entry",
 			"Journal Entry",
-			"Expense Claim",
 		):
 			frappe.throw(_("Unsupported VAT source document type."))
 		source = frappe.get_doc(self.voucher_type, self.voucher_no, for_update=True)
@@ -61,19 +62,8 @@ class VATEntryController(Document):
 			if frappe.db.exists(doctype, filters):
 				frappe.throw(_("An active VAT Entry already exists for this source."))
 
-		if self.gl_entry:
-			gl = frappe.get_doc("GL Entry", self.gl_entry)
-			gl.check_permission("read")
-			if (
-				gl.company != self.company
-				or gl.account != self.account
-				or gl.voucher_type != self.voucher_type
-				or gl.voucher_no != self.voucher_no
-				or gl.is_cancelled
-			):
-				frappe.throw(
-					_("GL Entry must match the VAT account and source document and must not be cancelled.")
-				)
+		if self.voucher_type == "Journal Entry":
+			validate_journal_vat(self, source)
 
 	def validate_generated_details(self, previous):
 		if not previous or not previous.auto_generated:

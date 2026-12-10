@@ -44,14 +44,14 @@
   "settlement_column",
   "vat_payable",
   "excess_vat",
-  "more_info_tab",
-  "notes_section",
-  "remarks",
-  "connections_tab",
   "entries_tab",
   "purchase_entries",
   "sales_entries",
-  "amended_from"
+  "amended_from",
+  "more_info_tab",
+  "notes_section",
+  "remarks",
+  "connections_tab"
  ],
  "fields": [
   {
@@ -342,7 +342,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-08 14:31:02.571974",
+ "modified": "2026-12-10 13:34:48.459639",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",

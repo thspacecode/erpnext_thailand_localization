@@ -32,7 +32,6 @@ class PurchaseVATEntry(VATEntryController):
 		company_currency: DF.Link | None
 		company_tax_address: DF.Link | None
 		conversion_cost_center: DF.Link | None
-		gl_entry: DF.Link | None
 		naming_series: DF.Literal["PVAT-.YYYY.-.#####"]
 		party: DF.Link
 		party_name: DF.Data | None
