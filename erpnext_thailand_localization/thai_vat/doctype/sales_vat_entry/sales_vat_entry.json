@@ -241,6 +241,7 @@
   {
    "fieldname": "vat_details_section",
    "fieldtype": "Section Break",
+   "hide_border": 1,
    "label": "VAT Details"
   },
   {
@@ -262,8 +263,7 @@
   },
   {
    "fieldname": "vat_totals_section",
-   "fieldtype": "Section Break",
-   "hide_border": 1
+   "fieldtype": "Section Break"
   },
   {
    "fieldname": "vat_totals_column",
@@ -275,7 +275,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-10 14:16:13.649574",
+ "modified": "2026-12-10 14:18:20.859281",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Sales VAT Entry",
