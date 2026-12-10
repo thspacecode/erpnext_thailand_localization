@@ -112,7 +112,6 @@ class SetupVATDev(SetupVAT):
 				tax_invoice_date=posting_date,
 				report_date=posting_date,
 			)[0]
-			entry.submit()
 			self.record_change("created", entry.doctype, entry.name)
 			entries.append(entry)
 		return entries

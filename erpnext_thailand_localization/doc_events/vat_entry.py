@@ -32,7 +32,11 @@ def source_details(invoice):
 		party=invoice.get("customer"),
 		party_name=invoice.get("customer_name"),
 		tax_id=invoice.get("tax_id"),
-		branch_code=invoice.get("branch_code"),
+		branch_code=(
+			frappe.get_cached_value("Address", invoice.customer_address, "custom_branch_code")
+			if invoice.get("customer_address")
+			else None
+		),
 		company_tax_address=invoice.get("company_address"),
 		tax_invoice_number=invoice.name,
 		tax_invoice_date=invoice.posting_date,
@@ -146,7 +150,7 @@ def payment_rows(payment):
 			field_name="custom_vat_conversions",
 			row_name=conversion.name,
 			rate=rate,
-			company_tax_address=payment.get("company_address"),
+			company_tax_address=payment.get("company_address") or invoice.get("company_address"),
 			party_name=payment.get("party_name") or invoice.get("customer_name"),
 			vat_category="Taxable",
 			tax_base=conversion.tax_base,
@@ -166,7 +170,7 @@ def payment_rows(payment):
 
 
 def on_submit(doc, method=None):
-	"""Generate register drafts from recognized invoice or payment VAT."""
+	"""Generate submitted register entries from recognized invoice or payment VAT."""
 	if doc.doctype == "Sales Invoice":
 		if any(frappe.get_hooks("disable_sales_invoice_auto_vat_entry")):
 			return

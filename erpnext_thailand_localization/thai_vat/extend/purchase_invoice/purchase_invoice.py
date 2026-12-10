@@ -117,6 +117,4 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 		)
 		if not entries:
 			frappe.throw(_("No purchase undue VAT amount is available to convert."))
-		for entry in entries:
-			entry.submit()
 		return [entry.name for entry in entries]
