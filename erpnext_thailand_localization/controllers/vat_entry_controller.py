@@ -45,7 +45,6 @@ class VATEntryController(Document):
 			"Purchase Invoice",
 			"Payment Entry",
 			"Journal Entry",
-			"Expense Claim",
 		):
 			frappe.throw(_("Unsupported VAT source document type."))
 		source = frappe.get_doc(self.voucher_type, self.voucher_no, for_update=True)

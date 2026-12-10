@@ -113,6 +113,17 @@ class VATEntryControllerTest:
 					entry.validate_source()
 				source.company = "Example"
 
+		def test_validate_source_unsupported(self):
+			"""Reject Expense Claim before reading a source document."""
+			# Arrange: Both concrete VAT types must reject the removed source type.
+			entry = self.make_entry()
+			entry.voucher_type = "Expense Claim"
+			# Act and assert: Source validation must fail without a database lookup.
+			with patch("frappe.get_doc") as get_doc:
+				with self.assertRaisesRegex(frappe.ValidationError, "Unsupported VAT source document type"):
+					entry.validate_source()
+				get_doc.assert_not_called()
+
 		def test_validate_source_duplicate(self):
 			"""Reject another active VAT Entry for the locked source."""
 			entry = self.make_entry()

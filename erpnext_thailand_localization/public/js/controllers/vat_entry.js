@@ -3,6 +3,12 @@ frappe.provide("erpnext_thailand_localization");
 erpnext_thailand_localization.VATEntryController = class VATEntryController extends (
 	frappe.ui.form.Controller
 ) {
+	setup() {
+		this.frm.set_query("voucher_type", () => ({
+			filters: { name: "Journal Entry" },
+		}));
+	}
+
 	vat_details() {
 		this.update_totals();
 	}
