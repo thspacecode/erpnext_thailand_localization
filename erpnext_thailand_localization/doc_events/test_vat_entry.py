@@ -3,11 +3,66 @@ from unittest.mock import patch
 
 import frappe
 
-from erpnext_thailand_localization.doc_events.vat_entry import on_submit, payment_rows
+from erpnext_thailand_localization.doc_events.vat_entry import invoice_rows, on_submit, payment_rows
 from erpnext_thailand_localization.tests.factories import SalesInvoiceFactory
 
 
 class TestVATSourceEvents(TestCase):
+	def test_invoice_rows(self):
+		"""Require a listed template and preserve the invoice's recognized VAT amounts."""
+		# Arrange: Mock Company settings only; use the real row mapping and submit handler.
+		company = frappe._dict(
+			custom_sales_vat_templates=[frappe._dict(tax_template="Sales VAT 7%")],
+			custom_sales_value_added_tax_account="Sales VAT",
+		)
+		invoice = SalesInvoiceFactory.build(
+			name="SI-1",
+			company="Company",
+			customer="Customer",
+			posting_date="2026-12-01",
+			items=[dict(name="item-1", item_tax_template=None)],
+			taxes_and_charges="Sales VAT 7%",
+			taxes=[frappe._dict(name="tax-1", account_head="Sales VAT")],
+			item_wise_tax_details=[
+				frappe._dict(tax_row="tax-1", item_row="item-1", rate=7, taxable_amount=100, amount=7)
+			],
+		)
+		with (
+			patch("frappe.get_cached_doc", return_value=company),
+			patch("erpnext_thailand_localization.doc_events.vat_entry.create_entries") as create,
+		):
+			# Act and assert: A listed template creates one register payload without posting GL.
+			rows = invoice_rows(invoice)
+			self.assertEqual(len(rows), 1)
+			self.assertEqual((rows[0]["tax_base"], rows[0]["tax_amount"], rows[0]["rate"]), (100, 7, 7))
+			on_submit(invoice)
+			create.assert_called_once()
+			self.assertEqual(create.call_args.args[:2], ("Sales Invoice", "SI-1"))
+			self.assertEqual(create.call_args.args[2][0]["tax_amount"], 7)
+			create.reset_mock()
+
+			# A matching account alone must not qualify unlisted, absent, or undue templates.
+			for template in ("Other VAT", None, "Undue VAT"):
+				with self.subTest(template=template):
+					invoice.taxes_and_charges = template
+					self.assertEqual(invoice_rows(invoice), [])
+					on_submit(invoice)
+					create.assert_not_called()
+
+			# Empty Company configuration must not enable automatic creation.
+			invoice.taxes_and_charges = "Sales VAT 7%"
+			company.custom_sales_vat_templates = []
+			self.assertEqual(invoice_rows(invoice), [])
+			on_submit(invoice)
+			create.assert_not_called()
+
+			# A listed template still needs the configured recognized VAT account.
+			company.custom_sales_vat_templates = [frappe._dict(tax_template="Sales VAT 7%")]
+			invoice.taxes[0].account_head = "Undue Sales VAT"
+			self.assertEqual(invoice_rows(invoice), [])
+			on_submit(invoice)
+			create.assert_not_called()
+
 	def test_on_submit(self):
 		"""Ignore sources that must not generate VAT entries on submission."""
 		for doctype in ("Journal Entry", "Expense Claim", "Purchase Invoice"):
@@ -17,6 +72,43 @@ class TestVATSourceEvents(TestCase):
 			):
 				on_submit(frappe._dict(doctype=doctype, custom_vat_source_details=[{"tax_base": 100}]))
 				create.assert_not_called()
+
+	def test_on_submit_disable_sales_invoice_auto_vat_entry(self):
+		"""Let any installed app stop invoice generation without stopping payment generation."""
+		# Arrange: Isolate source dispatch; row mapping and persistence have separate tests.
+		invoice = SalesInvoiceFactory.build(name="SI-1")
+		payment = frappe._dict(doctype="Payment Entry", name="PAY-1")
+		with (
+			patch("frappe.get_hooks") as hooks,
+			patch(
+				"erpnext_thailand_localization.doc_events.vat_entry.invoice_rows", return_value=[]
+			) as build,
+			patch("erpnext_thailand_localization.doc_events.vat_entry.payment_rows", return_value=[]) as pay,
+			patch("erpnext_thailand_localization.doc_events.vat_entry.create_entries") as create,
+		):
+			# Act and assert: An absent or false hook preserves the normal invoice path.
+			for values in ([], [False], [False, False]):
+				with self.subTest(hooks=values):
+					hooks.return_value = values
+					on_submit(invoice)
+					hooks.assert_called_with("disable_sales_invoice_auto_vat_entry")
+					build.assert_called_once_with(invoice)
+					build.reset_mock()
+
+			# One app's true value must win, even if another app declares false.
+			for values in ([True], [False, True], [True, False]):
+				with self.subTest(hooks=values):
+					hooks.return_value = values
+					on_submit(invoice)
+					build.assert_not_called()
+			create.assert_not_called()
+
+			# Payment dispatch consults only its own opt-out hook.
+			hooks.reset_mock()
+			hooks.return_value = []
+			on_submit(payment)
+			pay.assert_called_once_with(payment)
+			hooks.assert_called_once_with("disable_payment_entry_auto_sales_vat_entry")
 
 	def test_on_submit_header_parameters(self):
 		"""Pass document fields once and reject inconsistent payment source headers."""

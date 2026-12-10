@@ -165,6 +165,7 @@ doc_events = {
 		"validate": "erpnext_thailand_localization.thai_wht.address.validate_address",
 	},
 	"Sales Invoice": {
+		"validate": "erpnext_thailand_localization.doc_events.invoice.validate_undue_vat_items",
 		"on_submit": "erpnext_thailand_localization.doc_events.vat_entry.on_submit",
 		"before_cancel": "erpnext_thailand_localization.doc_events.vat_entry.before_cancel",
 	},
@@ -278,5 +279,12 @@ jinja = {
 	"methods": [
 		"erpnext_thailand_localization.templates.print_formats.pp30.pp30_address",
 		"erpnext_thailand_localization.templates.print_formats.withholding_tax_certificate.purchase_withholding_certificate",
+	],
+}
+
+
+extend_doctype_class = {
+	"Payment Entry": [
+		"erpnext_thailand_localization.thai_vat.extend.payment_entry.payment_entry.PaymentEntryVATMixin",
 	],
 }

@@ -25,10 +25,14 @@ def source_details(invoice):
 
 
 def invoice_rows(invoice):
-	"""Use the recognized VAT account and actual item tax amounts, not a fixed rate."""
+	"""Create rows only for configured sales VAT templates, using actual item tax amounts."""
 	if invoice.doctype != "Sales Invoice":
 		return []
-	account = frappe.get_cached_value("Company", invoice.company, "custom_sales_value_added_tax_account")
+	company = frappe.get_cached_doc("Company", invoice.company)
+	templates = {row.tax_template for row in company.get("custom_sales_vat_templates") or []}
+	if not invoice.get("taxes_and_charges") or invoice.taxes_and_charges not in templates:
+		return []
+	account = company.get("custom_sales_value_added_tax_account")
 	taxes = [row for row in invoice.taxes if row.account_head == account]
 	if not taxes:
 		return []
@@ -147,8 +151,12 @@ def payment_rows(payment):
 def on_submit(doc, method=None):
 	"""Generate sales register drafts from recognized invoice or payment VAT."""
 	if doc.doctype == "Sales Invoice":
+		if any(frappe.get_hooks("disable_sales_invoice_auto_vat_entry")):
+			return
 		rows = invoice_rows(doc)
 	elif doc.doctype == "Payment Entry":
+		if any(frappe.get_hooks("disable_payment_entry_auto_sales_vat_entry")):
+			return
 		rows = payment_rows(doc)
 	else:
 		return
