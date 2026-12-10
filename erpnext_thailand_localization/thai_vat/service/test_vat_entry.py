@@ -68,7 +68,7 @@ class TestVATEntryService(TestCase):
 			docstatus=1,
 			items=[{"name": name, "item_code": "WAREHOUSE-RENT"} for name in ("a", "b", "c", "d")],
 		)
-		reviewed = SalesVATEntryFactory.build(name="VAT-1", tax_invoice_number="CHECKED")
+		reviewed = SalesVATEntryFactory.build(name="VAT-1", docstatus=1, tax_invoice_number="CHECKED")
 		with (
 			patch("frappe.get_cached_doc", return_value=frappe._dict(default_currency="THB")),
 			patch("frappe.db.get_value", return_value="VAT-1"),
@@ -91,6 +91,29 @@ class TestVATEntryService(TestCase):
 			check_permission.assert_called_once_with("read")
 			new_doc.assert_not_called()
 			self.assertEqual(reviewed.tax_invoice_number, "CHECKED")
+
+	def test_create_entries_existing_draft(self):
+		"""Submit an existing generated draft on retry without overwriting its details."""
+		source = SalesInvoiceFactory.build(name="INV-1", docstatus=1, items=[dict(name="a")])
+		entry = SalesVATEntryFactory.build(name="VAT-1", tax_invoice_number="CHECKED")
+		with (
+			patch("frappe.get_cached_doc", return_value=frappe._dict(default_currency="THB")),
+			patch("frappe.db.get_value", return_value=entry.name),
+			patch("frappe.get_doc", side_effect=[source, entry]),
+			patch.object(source, "check_permission"),
+			patch.object(entry, "submit") as submit,
+			patch("frappe.new_doc") as new_doc,
+		):
+			# Act and assert: Reuse the draft and let normal submission validate it.
+			self.assertEqual(
+				create_entries(
+					source.doctype, source.name, [self.row()], direction="Sales", party=source.customer
+				),
+				[entry],
+			)
+			submit.assert_called_once()
+			new_doc.assert_not_called()
+			self.assertEqual(entry.tax_invoice_number, "CHECKED")
 
 	def test_create_entries_unsubmitted_source(self):
 		"""Check the freshly loaded source status before creating any VAT entry."""
@@ -128,6 +151,7 @@ class TestVATEntryService(TestCase):
 			patch.object(source, "check_permission"),
 			patch("frappe.new_doc", return_value=entry),
 			patch.object(entry, "insert") as insert,
+			patch.object(entry, "submit") as submit,
 		):
 			self.assertEqual(
 				create_entries(
@@ -141,6 +165,7 @@ class TestVATEntryService(TestCase):
 				[entry],
 			)
 			insert.assert_called_once()
+			submit.assert_called_once()
 			self.assertEqual(len(entry.vat_details), 3)
 			self.assertEqual(entry.vat_details[0].tax_base, 200)
 			self.assertEqual(entry.vat_details[0].tax_amount, 14)
@@ -164,6 +189,7 @@ class TestVATEntryService(TestCase):
 			patch.object(source, "check_permission"),
 			patch("frappe.new_doc", return_value=entry),
 			patch.object(entry, "insert"),
+			patch.object(entry, "submit") as submit,
 		):
 			self.assertEqual(
 				create_entries(
@@ -176,6 +202,7 @@ class TestVATEntryService(TestCase):
 				),
 				[entry],
 			)
+			submit.assert_called_once()
 			self.assertEqual(entry.amended_from, "OLD")
 			self.assertEqual(
 				lookup.call_args_list[0].args[1],

@@ -15,6 +15,7 @@ export_python_type_annotations = True
 
 # Include js in doctype views
 doctype_js = {
+	"Purchase Invoice": "public/js/purchase_invoice.js",
 	"Company": "public/js/company.js",
 	"Address": "public/js/address.js",
 	"Journal Entry": "public/js/journal_entry.js",
@@ -29,6 +30,8 @@ override_whitelisted_methods = {
 	"erpnext.accounts.doctype.payment_entry.payment_entry.get_payment_entry": "erpnext_thailand_localization.thai_wht.override_whitelist_method.get_payment_entry.get_payment_entry"
 }
 override_doctype_dashboards = {
+	"Sales Invoice": "erpnext_thailand_localization.thai_vat.invoice_dashboard.get_sales_dashboard_data",
+	"Purchase Invoice": "erpnext_thailand_localization.thai_vat.invoice_dashboard.get_purchase_dashboard_data",
 	"Payment Entry": "erpnext_thailand_localization.thai_wht.payment_entry_dashboard.get_dashboard_data",
 }
 
@@ -170,6 +173,7 @@ doc_events = {
 		"before_cancel": "erpnext_thailand_localization.doc_events.vat_entry.before_cancel",
 	},
 	"Purchase Invoice": {
+		"on_submit": "erpnext_thailand_localization.doc_events.vat_entry.on_submit",
 		"before_cancel": "erpnext_thailand_localization.doc_events.vat_entry.before_cancel",
 	},
 	"Payment Entry": {
@@ -284,7 +288,14 @@ jinja = {
 
 
 extend_doctype_class = {
+	"Purchase Invoice": [
+		"erpnext_thailand_localization.thai_vat.extend.purchase_invoice.purchase_invoice.PurchaseInvoiceVATMixin",
+	],
 	"Payment Entry": [
 		"erpnext_thailand_localization.thai_vat.extend.payment_entry.payment_entry.PaymentEntryVATMixin",
 	],
 }
+
+# Any installed app can opt out. These controls do not affect cancellation.
+disable_purchase_invoice_auto_vat_entry = False
+disable_purchase_undue_vat = False

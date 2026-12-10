@@ -5,6 +5,7 @@ import frappe
 
 from erpnext_thailand_localization.doc_events.vat_entry import invoice_rows, on_submit, payment_rows
 from erpnext_thailand_localization.tests.factories import SalesInvoiceFactory
+from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 
 
 class TestVATSourceEvents(TestCase):
@@ -65,7 +66,7 @@ class TestVATSourceEvents(TestCase):
 
 	def test_on_submit(self):
 		"""Ignore sources that must not generate VAT entries on submission."""
-		for doctype in ("Journal Entry", "Expense Claim", "Purchase Invoice"):
+		for doctype in ("Journal Entry", "Expense Claim"):
 			with (
 				self.subTest(doctype=doctype),
 				patch("erpnext_thailand_localization.doc_events.vat_entry.create_entries") as create,
@@ -201,3 +202,102 @@ class TestVATSourceEvents(TestCase):
 			conversion.account = "Sales VAT"
 			conversion.reference_doctype = "Purchase Invoice"
 			self.assertEqual(payment_rows(payment), [])
+
+
+class TestPurchaseVATSourceEvents(TestCase):
+	def test_invoice_rows(self):
+		"""Require a listed purchase template and keep recognized item amounts."""
+		from erpnext_thailand_localization.tests.factories import PurchaseInvoiceFactory
+
+		# Arrange: Mock only Company settings and persistence, not row mapping.
+		invoice = PurchaseInvoiceFactory.build(
+			name="PI-1",
+			taxes_and_charges="Purchase VAT",
+			taxes=[dict(name="tax-1", account_head="VAT")],
+			items=[dict(name="item-1")],
+			item_wise_tax_details=[
+				dict(tax_row="tax-1", item_row="item-1", rate=7, taxable_amount=100, amount=7)
+			],
+		)
+		company = frappe._dict(
+			custom_purchase_vat_templates=[frappe._dict(tax_template="Purchase VAT")],
+			custom_purchase_value_added_tax_account="VAT",
+		)
+		with (
+			patch("frappe.get_cached_doc", return_value=company),
+			patch("frappe.get_hooks", return_value=[]),
+			patch("erpnext_thailand_localization.doc_events.vat_entry.create_entries") as create,
+		):
+			# Act and assert: Recognized VAT creates a draft payload with supplier details.
+			on_submit(invoice)
+			create.assert_called_once()
+			self.assertEqual(create.call_args.kwargs["direction"], "Purchase")
+			self.assertEqual(create.call_args.kwargs["tax_invoice_number"], invoice.bill_no)
+			self.assertEqual(create.call_args.args[2][0]["tax_amount"], 7)
+			create.reset_mock()
+			for template in (None, "Other", "Undue VAT"):
+				with self.subTest(template=template):
+					invoice.taxes_and_charges = template
+					on_submit(invoice)
+					create.assert_not_called()
+
+	def test_on_submit(self):
+		"""Let any true app hook stop automatic purchase register generation."""
+		invoice = frappe._dict(doctype="Purchase Invoice")
+		with (
+			patch("frappe.get_hooks") as hooks,
+			patch("erpnext_thailand_localization.doc_events.vat_entry.invoice_rows", return_value=[]) as rows,
+		):
+			# Act and assert: False values preserve dispatch; any true value stops it.
+			for values in ([], [False], [False, False]):
+				hooks.return_value = values
+				on_submit(invoice)
+				rows.assert_called_once_with(invoice)
+				hooks.assert_called_with("disable_purchase_invoice_auto_vat_entry")
+				rows.reset_mock()
+			for values in ([True], [False, True], [True, False]):
+				hooks.return_value = values
+				on_submit(invoice)
+				rows.assert_not_called()
+
+
+class TestAutomaticVATSubmission(ERPNextThaiTestSuite):
+	def test_on_submit(self):
+		"""Submit generated sales and purchase registers in the source transaction."""
+		from erpnext_thailand_localization.tests.factories import PurchaseInvoiceFactory
+		from erpnext_thailand_localization.thai_vat.service.vat_entry import find_entries
+
+		for direction, factory, address in (
+			("Sales", SalesInvoiceFactory, "Vance Refrigeration-Billing"),
+			("Purchase", PurchaseInvoiceFactory, "Hammermill Paper Company-Billing"),
+		):
+			with self.subTest(direction=direction):
+				# Arrange: Use approved masters with complete statutory invoice details.
+				frappe.db.set_value("Address", address, "custom_branch_code", "00000")
+				frappe.clear_document_cache("Address", address)
+				template = frappe.get_doc(f"{direction} Taxes and Charges Template", "Thai VAT Regular - DM")
+				invoice = factory.build(
+					taxes_and_charges=template.name,
+					taxes=[row.as_dict() for row in template.taxes],
+				)
+				if direction == "Sales":
+					invoice.company_address = "Dunder Mifflin-Billing"
+					invoice.customer_address = address
+				else:
+					invoice.supplier = "Hammermill Paper Company"
+					invoice.billing_address = "Dunder Mifflin-Billing"
+					invoice.supplier_address = address
+				invoice.insert()
+				# Act: Source submission must submit the generated register too.
+				invoice.submit()
+				entries = find_entries(invoice)
+				self.assertEqual(len(entries), 1)
+				self.assertEqual(entries[0].docstatus, 1)
+				self.assertEqual(entries[0].tax_amount, 840 if direction == "Sales" else 350)
+				# Assert: Retrying does not duplicate or resubmit the register.
+				on_submit(invoice)
+				self.assertEqual([row.name for row in find_entries(invoice)], [entries[0].name])
+				invoice.cancel()
+				self.assertEqual(frappe.db.get_value(entries[0].doctype, entries[0].name, "docstatus"), 2)
+				frappe.db.rollback()
+				frappe.local.request_cache.clear()

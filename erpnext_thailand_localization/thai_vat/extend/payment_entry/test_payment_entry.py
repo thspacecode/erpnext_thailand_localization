@@ -1,4 +1,3 @@
-from unittest import TestCase
 from unittest.mock import patch
 
 import frappe
@@ -6,14 +5,11 @@ from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_ent
 
 from erpnext_thailand_localization.doc_events.vat_entry import on_submit
 from erpnext_thailand_localization.tests.factories import SalesInvoiceFactory
+from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 from erpnext_thailand_localization.thai_vat.service.vat_entry import find_entries
 
 
-class TestPaymentEntryVAT(TestCase):
-	def tearDown(self):
-		frappe.db.rollback()
-		frappe.local.request_cache.clear()
-
+class TestPaymentEntryVAT(ERPNextThaiTestSuite):
 	def make_invoice(self):
 		"""Create transaction-scoped undue VAT settings using approved development masters."""
 		# Arrange: Clone the existing tax ledger, not an unrelated Company or party.
@@ -32,7 +28,11 @@ class TestPaymentEntryVAT(TestCase):
 		company.set("custom_undue_sales_value_added_tax_templates", [dict(tax_template=template.name)])
 		company.save()
 		frappe.db.set_value("Item", "WAREHOUSE-RENT", "custom_allow_undue_sales_value_added_tax", "Allow")
+		frappe.db.set_value("Address", "Vance Refrigeration-Billing", "custom_branch_code", "00000")
+		frappe.clear_document_cache("Address", "Vance Refrigeration-Billing")
 		return SalesInvoiceFactory.create(
+			company_address="Dunder Mifflin-Billing",
+			customer_address="Vance Refrigeration-Billing",
 			taxes_and_charges=template.name,
 			taxes=[dict(charge_type="On Net Total", account_head=account.name, description="VAT", rate=7)],
 			items=[dict(item_code="WAREHOUSE-RENT", qty=1, rate=100)],
@@ -49,7 +49,7 @@ class TestPaymentEntryVAT(TestCase):
 		return payment
 
 	def test_prepare_vat_conversion(self):
-		"""Post partial and final conversions once, generate drafts, and cancel safely."""
+		"""Post partial and final conversions once, submit entries, and cancel safely."""
 		invoice = self.make_invoice()
 		self.assertEqual(find_entries(invoice), [])
 
@@ -59,7 +59,7 @@ class TestPaymentEntryVAT(TestCase):
 		payment.submit()
 		self.assertEqual(sum(row.credit for row in payment.custom_vat_conversions), 3.5)
 		entry = find_entries(payment)[0]
-		self.assertEqual((entry.docstatus, entry.tax_base, entry.tax_amount), (0, 50, 3.5))
+		self.assertEqual((entry.docstatus, entry.tax_base, entry.tax_amount), (1, 50, 3.5))
 		self.assertEqual(entry.tax_invoice_number, payment.name)
 		gl = frappe.get_all(
 			"GL Entry",

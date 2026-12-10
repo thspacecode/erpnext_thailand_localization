@@ -107,12 +107,11 @@ class SetupVATDev(SetupVAT):
 				direction=direction,
 				party=party,
 				company_tax_address=address,
-				custom_branch_code="00000",
+				branch_code="00000",
 				tax_invoice_number=journal.name,
 				tax_invoice_date=posting_date,
 				report_date=posting_date,
 			)[0]
-			entry.submit()
 			self.record_change("created", entry.doctype, entry.name)
 			entries.append(entry)
 		return entries

@@ -1,4 +1,4 @@
-"""Create reviewed-later register entries from explicit recognized THB amounts."""
+"""Create and submit register entries from explicit recognized THB amounts."""
 
 from __future__ import annotations
 
@@ -124,7 +124,10 @@ def create_entries(
 	filters = {"voucher_type": source.doctype, "voucher_no": source.name}
 	existing = frappe.db.get_value(doctype, {**filters, "docstatus": ["!=", 2]}, "name")
 	if existing:
-		return [cast("VATEntry", frappe.get_doc(doctype, existing))]
+		entry = cast("VATEntry", frappe.get_doc(doctype, existing))
+		if entry.docstatus == 0:
+			entry.submit()
+		return [entry]
 	amended_from = frappe.db.get_value(
 		doctype, {**filters, "docstatus": 2}, "name", order_by="creation desc, name desc"
 	)
@@ -160,6 +163,7 @@ def create_entries(
 			),
 		)
 	entry.insert()
+	entry.submit()
 	return [entry]
 
 

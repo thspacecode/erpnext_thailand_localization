@@ -11,12 +11,32 @@ from erpnext_thailand_localization.thai_vat.service.vat_entry import (
 
 
 def source_details(invoice):
+	if invoice.doctype == "Purchase Invoice":
+		return dict(
+			direction="Purchase",
+			party=invoice.supplier,
+			party_name=invoice.get("supplier_name"),
+			tax_id=invoice.get("tax_id"),
+			branch_code=(
+				frappe.get_cached_value("Address", invoice.supplier_address, "custom_branch_code")
+				if invoice.get("supplier_address")
+				else None
+			),
+			company_tax_address=invoice.get("billing_address"),
+			tax_invoice_number=invoice.get("bill_no"),
+			tax_invoice_date=invoice.get("bill_date"),
+			report_date=invoice.get("custom_vat_posting_date") or invoice.posting_date,
+		)
 	return dict(
 		direction="Sales",
 		party=invoice.get("customer"),
 		party_name=invoice.get("customer_name"),
 		tax_id=invoice.get("tax_id"),
-		branch_code=invoice.get("branch_code"),
+		branch_code=(
+			frappe.get_cached_value("Address", invoice.customer_address, "custom_branch_code")
+			if invoice.get("customer_address")
+			else None
+		),
 		company_tax_address=invoice.get("company_address"),
 		tax_invoice_number=invoice.name,
 		tax_invoice_date=invoice.posting_date,
@@ -26,13 +46,14 @@ def source_details(invoice):
 
 def invoice_rows(invoice):
 	"""Create rows only for configured sales VAT templates, using actual item tax amounts."""
-	if invoice.doctype != "Sales Invoice":
+	if invoice.doctype not in ("Sales Invoice", "Purchase Invoice"):
 		return []
 	company = frappe.get_cached_doc("Company", invoice.company)
-	templates = {row.tax_template for row in company.get("custom_sales_vat_templates") or []}
+	direction = "sales" if invoice.doctype == "Sales Invoice" else "purchase"
+	templates = {row.tax_template for row in company.get(f"custom_{direction}_vat_templates") or []}
 	if not invoice.get("taxes_and_charges") or invoice.taxes_and_charges not in templates:
 		return []
-	account = company.get("custom_sales_value_added_tax_account")
+	account = company.get(f"custom_{direction}_value_added_tax_account")
 	taxes = [row for row in invoice.taxes if row.account_head == account]
 	if not taxes:
 		return []
@@ -129,7 +150,7 @@ def payment_rows(payment):
 			field_name="custom_vat_conversions",
 			row_name=conversion.name,
 			rate=rate,
-			company_tax_address=payment.get("company_address"),
+			company_tax_address=payment.get("company_address") or invoice.get("company_address"),
 			party_name=payment.get("party_name") or invoice.get("customer_name"),
 			vat_category="Taxable",
 			tax_base=conversion.tax_base,
@@ -149,9 +170,13 @@ def payment_rows(payment):
 
 
 def on_submit(doc, method=None):
-	"""Generate sales register drafts from recognized invoice or payment VAT."""
+	"""Generate submitted register entries from recognized invoice or payment VAT."""
 	if doc.doctype == "Sales Invoice":
 		if any(frappe.get_hooks("disable_sales_invoice_auto_vat_entry")):
+			return
+		rows = invoice_rows(doc)
+	elif doc.doctype == "Purchase Invoice":
+		if any(frappe.get_hooks("disable_purchase_invoice_auto_vat_entry")):
 			return
 		rows = invoice_rows(doc)
 	elif doc.doctype == "Payment Entry":
