@@ -30,18 +30,19 @@
   "branch_code",
   "vat_details_section",
   "vat_details",
+  "vat_totals_section",
+  "vat_totals_column",
+  "tax_base",
+  "tax_amount",
   "amounts_section",
   "account",
   "company_currency",
   "amounts_column",
-  "tax_base",
-  "tax_amount",
   "more_info_tab",
   "additional_references_section",
   "amended_from",
   "remarks_section",
   "remarks",
-  "connections_tab",
   "auto_generated"
  ],
  "fields": [
@@ -133,7 +134,7 @@
   {
    "fieldname": "amounts_section",
    "fieldtype": "Section Break",
-   "label": "VAT Summary"
+   "label": "Accounts Details"
   },
   {
    "fieldname": "account",
@@ -238,12 +239,6 @@
    "label": "Remarks"
   },
   {
-   "fieldname": "connections_tab",
-   "fieldtype": "Tab Break",
-   "label": "Connections",
-   "show_dashboard": 1
-  },
-  {
    "fieldname": "vat_details_section",
    "fieldtype": "Section Break",
    "label": "VAT Details"
@@ -264,6 +259,15 @@
    "label": "Auto Generated",
    "no_copy": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "vat_totals_section",
+   "fieldtype": "Section Break",
+   "hide_border": 1
+  },
+  {
+   "fieldname": "vat_totals_column",
+   "fieldtype": "Column Break"
   }
  ],
  "grid_page_length": 50,
@@ -271,7 +275,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-10 13:48:35.068183",
+ "modified": "2026-12-10 14:16:13.649574",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Sales VAT Entry",
