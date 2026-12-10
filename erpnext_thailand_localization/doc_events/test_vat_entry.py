@@ -3,11 +3,66 @@ from unittest.mock import patch
 
 import frappe
 
-from erpnext_thailand_localization.doc_events.vat_entry import on_submit, payment_rows
+from erpnext_thailand_localization.doc_events.vat_entry import invoice_rows, on_submit, payment_rows
 from erpnext_thailand_localization.tests.factories import SalesInvoiceFactory
 
 
 class TestVATSourceEvents(TestCase):
+	def test_invoice_rows(self):
+		"""Require a listed template and preserve the invoice's recognized VAT amounts."""
+		# Arrange: Mock Company settings only; use the real row mapping and submit handler.
+		company = frappe._dict(
+			custom_sales_vat_templates=[frappe._dict(tax_template="Sales VAT 7%")],
+			custom_sales_value_added_tax_account="Sales VAT",
+		)
+		invoice = SalesInvoiceFactory.build(
+			name="SI-1",
+			company="Company",
+			customer="Customer",
+			posting_date="2026-12-01",
+			items=[dict(name="item-1", item_tax_template=None)],
+			taxes_and_charges="Sales VAT 7%",
+			taxes=[frappe._dict(name="tax-1", account_head="Sales VAT")],
+			item_wise_tax_details=[
+				frappe._dict(tax_row="tax-1", item_row="item-1", rate=7, taxable_amount=100, amount=7)
+			],
+		)
+		with (
+			patch("frappe.get_cached_doc", return_value=company),
+			patch("erpnext_thailand_localization.doc_events.vat_entry.create_entries") as create,
+		):
+			# Act and assert: A listed template creates one register payload without posting GL.
+			rows = invoice_rows(invoice)
+			self.assertEqual(len(rows), 1)
+			self.assertEqual((rows[0]["tax_base"], rows[0]["tax_amount"], rows[0]["rate"]), (100, 7, 7))
+			on_submit(invoice)
+			create.assert_called_once()
+			self.assertEqual(create.call_args.args[:2], ("Sales Invoice", "SI-1"))
+			self.assertEqual(create.call_args.args[2][0]["tax_amount"], 7)
+			create.reset_mock()
+
+			# A matching account alone must not qualify unlisted, absent, or undue templates.
+			for template in ("Other VAT", None, "Undue VAT"):
+				with self.subTest(template=template):
+					invoice.taxes_and_charges = template
+					self.assertEqual(invoice_rows(invoice), [])
+					on_submit(invoice)
+					create.assert_not_called()
+
+			# Empty Company configuration must not enable automatic creation.
+			invoice.taxes_and_charges = "Sales VAT 7%"
+			company.custom_sales_vat_templates = []
+			self.assertEqual(invoice_rows(invoice), [])
+			on_submit(invoice)
+			create.assert_not_called()
+
+			# A listed template still needs the configured recognized VAT account.
+			company.custom_sales_vat_templates = [frappe._dict(tax_template="Sales VAT 7%")]
+			invoice.taxes[0].account_head = "Undue Sales VAT"
+			self.assertEqual(invoice_rows(invoice), [])
+			on_submit(invoice)
+			create.assert_not_called()
+
 	def test_on_submit(self):
 		"""Ignore sources that must not generate VAT entries on submission."""
 		for doctype in ("Journal Entry", "Expense Claim", "Purchase Invoice"):
