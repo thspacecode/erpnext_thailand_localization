@@ -31,6 +31,7 @@
   "vat_details_section",
   "vat_details",
   "vat_totals_section",
+  "vat_totals_left_column",
   "vat_totals_column",
   "tax_base",
   "tax_amount",
@@ -268,6 +269,10 @@
   {
    "fieldname": "vat_totals_column",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vat_totals_left_column",
+   "fieldtype": "Column Break"
   }
  ],
  "grid_page_length": 50,
@@ -275,7 +280,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-10 14:18:20.859281",
+ "modified": "2026-12-10 14:20:34.181624",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Sales VAT Entry",
