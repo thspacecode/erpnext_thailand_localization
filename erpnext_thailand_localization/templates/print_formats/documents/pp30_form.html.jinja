@@ -1,0 +1,111 @@
+{% set address = pp30_address(doc) %}
+{% macro text(x, y, width, value, size=10) -%}
+{% set value = value or '' %}
+<text x="{{ x }}" y="{{ y }}" font-size="{{ [size, width / ([value | string | length, 1] | max) / 0.6] | min }}">{{ value | e }}</text>
+{%- endmacro %}
+{% macro digits(value, centers, y) -%}
+{% for digit in value | string %}
+{% if loop.index0 < centers | length %}<text x="{{ centers[loop.index0] }}" y="{{ y }}" text-anchor="middle">{{ digit | e }}</text>{% endif %}
+{% endfor %}
+{%- endmacro %}
+{% macro check(x, y) -%}
+<path d="M {{ x + 1 }} {{ y + 4 }} l 1.8 2 l 3.7 -4.5" fill="none" stroke="black" stroke-width="1.2"/>
+{%- endmacro %}
+<style>
+@font-face {
+    font-family: 'PP30 Sarabun';
+    src: url('/assets/erpnext_thailand_localization/fonts/Sarabun-Regular.ttf') format('truetype');
+}
+@page { size: A4 portrait; margin: 0; }
+html, body { height: auto !important; }
+body:has(.pp30-form) { padding: 0 !important; }
+.print-format {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 0 !important;
+    margin: 0 auto;
+    box-shadow: none;
+}
+.pp30-form {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+    background: white;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+.pp30-form > img, .pp30-form > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+}
+.pp30-form > svg { font-family: 'PP30 Sarabun', sans-serif; font-size: 10px; }
+@media print {
+    html, body, .print-format-gutter { margin: 0 !important; padding: 0 !important; }
+}
+</style>
+<div class="pp30-form">
+<img src="/assets/erpnext_thailand_localization/print_formats/pp30.svg?v=4" alt="แบบแสดงรายการภาษีมูลค่าเพิ่ม ภ.พ.30">
+<svg viewBox="0 0 595.276 841.89" xmlns="http://www.w3.org/2000/svg" aria-label="PP30 Filing values">
+{{ digits(doc.tax_id or '', [157.3, 175.5, 187.5, 199.5, 211.5, 229.4, 241.4, 253.4, 265.4, 277.4, 295.4, 307.4, 325.4], 95) }}
+{{ digits((doc.branch_no or '0').zfill(5), [276.2, 288.2, 300.2, 312.2, 324.2], 113) }}
+{{ text(97, 134, 232, doc.taxpayer_name) }}
+{{ text(113, 167, 216, doc.taxpayer_name) }}
+{{ text(76, 182, 132, address.building) }}
+{{ text(248, 182, 40, address.room_number) }}
+{{ text(310, 182, 21, address.floor) }}
+{{ text(51, 198.5, 85, address.village) }}
+{{ text(159, 198.5, 35, address.house_number) }}
+{{ text(216, 198.5, 13, address.moo_number) }}
+{{ text(271, 198.5, 60, (address.alley or '') ~ (' แยก' ~ address.yaek if address.yaek else '')) }}
+{{ text(43, 215, 133, address.road) }}
+{{ text(222, 215, 109, address.subdistrict) }}
+{{ text(65, 231.5, 123, address.district) }}
+{{ text(217, 231.5, 114, address.province) }}
+<g data-address="postal_code">{{ digits(address.postal_code, [82.887, 95.125, 107.364, 119.602, 131.841], 249) }}</g>
+{{ text(551, 174, 24, doc.tax_year, 9) }}
+{% set month = doc.tax_month | int %}
+{% if 1 <= month <= 12 %}
+{{ check([339.44, 399.89, 458, 514.69][(month - 1) // 3], 177.88 + ((month - 1) % 3) * 12) }}
+{% endif %}
+{# PP30 Filing records one establishment. Do not assume combined filing approval. #}
+{{ check(340.64, 87.22) }}
+{% if doc.branch_no | int == 0 %}
+{{ check(365.44, 100.8) }}
+{% else %}
+{{ check(452.46, 100.8) }}
+{{ digits((doc.branch_no or '').zfill(5), [514.6, 525.6, 536.7, 547.8, 558.8], 107) }}
+{% endif %}
+{% if (doc.vat_payable or 0) | float > 0 %}
+<g data-check="vat_payable">{{ check(51.91, 511.98) }}</g>
+{% elif (doc.excess_vat or 0) | float > 0 %}
+<g data-check="excess_vat">{{ check(51.685, 529.05) }}</g>
+{% endif %}
+{# Filing type, timeliness, refund choice, signatures and penalties are not recorded. #}
+{% set amounts = [
+    ('sales_amount', 322, 418, 435),
+    ('zero_rated_sales', 341, 418, 435),
+    ('exempt_sales', 360, 418, 435),
+    ('taxable_sales', 379, 418, 435),
+    ('output_vat', 398, 535, 552),
+    ('purchase_amount', 419, 418, 435),
+    ('input_vat', 443, 535, 552),
+    ('vat_payable_before_credit', 462, 535, 552),
+    ('excess_vat_before_credit', 481, 535, 552),
+    ('carried_forward_credit', 500, 535, 552),
+    ('vat_payable', 518, 418, 435),
+    ('excess_vat', 538, 418, 435)
+] %}
+{% for field, y, baht_x, satang_x in amounts %}
+{% set parts = ('%.2f' | format(doc.get(field) or 0)).split('.') %}
+<g data-field="{{ field }}" font-size="9" text-anchor="end">
+<text x="{{ baht_x }}" y="{{ y }}">{{ '{:,}'.format(parts[0] | int) }}</text>
+<text x="{{ satang_x }}" y="{{ y }}">{{ parts[1] }}</text>
+</g>
+{% endfor %}
+</svg>
+</div>

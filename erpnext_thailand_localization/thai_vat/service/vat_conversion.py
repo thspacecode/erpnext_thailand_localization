@@ -17,8 +17,8 @@ def get_undue_vat_conversion_entry(
 	validate_undue_vat_items(invoice)
 	direction = "sales" if invoice.doctype == "Sales Invoice" else "purchase"
 	company = frappe.get_cached_doc("Company", invoice.company)
-	undue_account = company.get(f"undue_{direction}_value_added_tax_account")
-	vat_account = company.get(f"{direction}_value_added_tax_account")
+	undue_account = company.get(f"custom_undue_{direction}_value_added_tax_account")
+	vat_account = company.get(f"custom_{direction}_value_added_tax_account")
 	if not undue_account or not vat_account:
 		frappe.throw(_("Set both undue VAT and VAT accounts in Company {0}.").format(invoice.company))
 	if undue_account == vat_account:

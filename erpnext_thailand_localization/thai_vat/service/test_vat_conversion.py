@@ -50,10 +50,10 @@ class TestVatConversion(TestCase):
 				)
 				company = frappe._dict(
 					default_currency="THB",
-					undue_sales_value_added_tax_account="Undue",
-					sales_value_added_tax_account="VAT",
-					undue_purchase_value_added_tax_account="Undue",
-					purchase_value_added_tax_account="VAT",
+					custom_undue_sales_value_added_tax_account="Undue",
+					custom_sales_value_added_tax_account="VAT",
+					custom_undue_purchase_value_added_tax_account="Undue",
+					custom_purchase_value_added_tax_account="VAT",
 				)
 				account = frappe._dict(company="Example", is_group=0, disabled=0, account_currency="THB")
 				with (
@@ -109,10 +109,13 @@ class TestVatConversion(TestCase):
 				get_undue_vat_conversion_entry(invoice, conversion_ratio=1.1)
 			with self.assertRaisesRegex(frappe.ValidationError, "Set both undue VAT and VAT accounts"):
 				get_undue_vat_conversion_entry(invoice)
-			company.update(undue_sales_value_added_tax_account="Undue", sales_value_added_tax_account="Undue")
+			company.update(
+				custom_undue_sales_value_added_tax_account="Undue",
+				custom_sales_value_added_tax_account="Undue",
+			)
 			with self.assertRaisesRegex(frappe.ValidationError, "accounts must be different"):
 				get_undue_vat_conversion_entry(invoice)
-			company.sales_value_added_tax_account = "VAT"
+			company.custom_sales_value_added_tax_account = "VAT"
 			with self.assertRaisesRegex(frappe.ValidationError, "no non-zero undue VAT"):
 				get_undue_vat_conversion_entry(invoice)
 			account.account_currency = "USD"

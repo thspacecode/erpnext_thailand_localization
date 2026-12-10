@@ -1,7 +1,7 @@
 // Copyright (c) 2026, SpaceCode Co., Ltd. and contributors
 // For license information, please see license.txt
 
-/* global erpnext, erpnext_thailand_localization */
+/* global erpnext */
 
 frappe.provide("erpnext_thailand_localization.thai_wht");
 

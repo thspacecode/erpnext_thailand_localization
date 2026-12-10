@@ -17,9 +17,9 @@ def add_pnd_filing_to_journal_entry(
 	target_doc: "str | JournalEntry | None" = None,
 ) -> "JournalEntry":
 	if filing_doctype == "PND3 Filing":
-		account_field = "purchase_withholding_tax_pnd3_account"
+		account_field = "custom_purchase_withholding_tax_pnd3_account"
 	elif filing_doctype == "PND53 Filing":
-		account_field = "purchase_withholding_tax_pnd53_account"
+		account_field = "custom_purchase_withholding_tax_pnd53_account"
 	else:
 		frappe.throw(_("Unsupported PND filing type."))
 

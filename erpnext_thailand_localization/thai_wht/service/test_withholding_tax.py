@@ -305,7 +305,7 @@ class TestWithholdingTax(ERPNextThaiTestSuite):
 					items=[{"item_code": "WAREHOUSE-RENT", "qty": 1, "rate": 12000}],
 					submit=True,
 				),
-				"enable_sales_withholding_tax",
+				"custom_enable_sales_withholding_tax",
 			),
 			(
 				PurchaseOrderFactory.create(
@@ -313,7 +313,7 @@ class TestWithholdingTax(ERPNextThaiTestSuite):
 					items=[{"item_code": "LEGAL-CONSULTING-SERVICE", "qty": 1, "rate": 5000}],
 					submit=True,
 				),
-				"enable_purchase_withholding_tax",
+				"custom_enable_purchase_withholding_tax",
 			),
 		):
 			with self.subTest(f"does not apply disabled withholding tax to {order.doctype}"):
@@ -350,7 +350,7 @@ class TestWithholdingTax(ERPNextThaiTestSuite):
 
 	def test_requires_withholding_tax_account(self) -> None:
 		company = "Dunder Mifflin"
-		frappe.db.set_value("Company", company, "sales_withholding_tax_account", None)
+		frappe.db.set_value("Company", company, "custom_sales_withholding_tax_account", None)
 		frappe.clear_document_cache("Company", company)
 		invoice = self.make_reference_document(
 			"Sales Invoice",

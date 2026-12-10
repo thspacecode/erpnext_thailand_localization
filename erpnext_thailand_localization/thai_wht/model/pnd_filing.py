@@ -84,7 +84,7 @@ class PNDFiling(Document):
 
 		self.validate_linked_address("Company", self.company, self.company_address)
 		address = frappe.get_cached_doc("Address", self.company_address)
-		self.company_branch_code = normalize_branch_code(address.get("branch_code"))
+		self.company_branch_code = normalize_branch_code(address.get("custom_branch_code"))
 		self.company_address_line1 = address.address_line1
 		self.company_address_line2 = address.address_line2
 		self.company_subdistrict = address.city
@@ -124,7 +124,7 @@ class PNDFiling(Document):
 				self.validate_linked_address("Supplier", source.supplier, source.supplier_address)
 				address = frappe.get_cached_doc("Address", source.supplier_address)
 				item.recipient_branch_code = normalize_branch_code(
-					item.recipient_branch_code or address.get("branch_code")
+					item.recipient_branch_code or address.get("custom_branch_code")
 				)
 				item.address_line1 = address.address_line1
 				item.address_line2 = address.address_line2
@@ -215,13 +215,16 @@ class PNDFiling(Document):
 			frappe.throw(_("The same Withholding Tax Entry Item cannot be included more than once."))
 
 		for item in self.items:
-			for item_doctype in ("Thai PND 3 Filing Item", "Thai PND 53 Filing Item"):
+			for item_doctype, parent_doctype in (
+				("Thai PND 3 Filing Item", "PND3 Filing"),
+				("Thai PND 53 Filing Item", "PND53 Filing"),
+			):
 				duplicate = frappe.db.get_value(
 					item_doctype,
 					{
 						"withholding_tax_entry_item": item.withholding_tax_entry_item,
 						"parent": ["!=", self.name],
-						"parenttype": item_doctype.removesuffix(" Item"),
+						"parenttype": parent_doctype,
 						"docstatus": 1,
 					},
 					"parent",

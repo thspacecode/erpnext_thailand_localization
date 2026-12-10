@@ -1,0 +1,21 @@
+{
+ "action": "Go to Page",
+ "action_label": "Review setup",
+ "creation": "2026-12-04 13:35:24.130812",
+ "description": "On applicable Items or Item Groups, set:\n\n- Thai Withholding Tax Income Type\n- Default Thai Withholding Tax Rate\n\nSet Thai Withholding Tax Rate By Category where rates differ by party category.",
+ "docstatus": 0,
+ "doctype": "Onboarding Step",
+ "idx": 0,
+ "is_complete": 0,
+ "is_single": 0,
+ "is_skipped": 0,
+ "modified": "2026-12-04 15:08:40.113394",
+ "modified_by": "Administrator",
+ "name": "Thai Setup Item WHT Rules",
+ "owner": "Administrator",
+ "path": "List/Item Group",
+ "show_form_tour": 0,
+ "show_full_form": 0,
+ "title": "Set withholding tax rules on Items or Item Groups",
+ "validate_action": 0
+}

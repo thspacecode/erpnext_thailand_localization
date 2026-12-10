@@ -7,19 +7,16 @@ from typing import Any
 import frappe
 from frappe import _
 
-from erpnext_thailand_localization.thai_wht.model.withholding_tax_entry import (
-	WithholdingTaxEntry,
+from erpnext_thailand_localization.controllers.wht_entry_controller import (
+	WHTEntryController,
 )
 from erpnext_thailand_localization.thai_wht.service.payment_entry import (
 	make_withholding_tax_entry,
 )
 
 
-class SalesWHTEntry(WithholdingTaxEntry):
-	party_type = "Customer"
-	party_field = "customer"
-	address_field = "customer_address"
-	payment_type = "Receive"
+class SalesWHTEntry(WHTEntryController):
+	direction = "sales"
 
 	def validate(self) -> None:
 		if self.certificate_number:

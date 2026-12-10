@@ -1,0 +1,35 @@
+name: Customization Markdown
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]
+    paths:
+      - 'erpnext_thailand_localization/**/custom/*.json'
+      - 'erpnext_thailand_localization/**/custom/*.md'
+      - '.github/scripts/customization-docs/*'
+      - '.github/workflows/customization-docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  markdown:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.draft == false &&
+      !contains(github.event.pull_request.labels.*.name, 'skip-ci'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Test renderer
+        run: python -m unittest discover -s .github/scripts/customization-docs -p 'test_customization_markdown.py'
+      - name: Check generated Markdown
+        run: python .github/scripts/customization-docs/customization_markdown.py --check

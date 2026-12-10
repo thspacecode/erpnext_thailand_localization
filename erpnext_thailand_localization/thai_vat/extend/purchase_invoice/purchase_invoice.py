@@ -1,0 +1,120 @@
+from datetime import date
+
+import frappe
+from frappe import _
+from frappe.utils import getdate
+
+from erpnext_thailand_localization.mixins.document_mixin import DocumentMixin
+from erpnext_thailand_localization.thai_vat.service.purchase_vat import get_purchase_vat_rows
+from erpnext_thailand_localization.thai_vat.service.vat_entry import create_entries
+
+
+class PurchaseInvoiceVATMixin(DocumentMixin):
+	def onload(self):
+		super().onload()
+		self.set_vat_flags()
+
+	def set_vat_flags(self):
+		"""Set tax invoice action and field-lock flags for submitted invoices."""
+		if self.docstatus == 1:
+			account = frappe.get_cached_value(
+				"Company", self.company, "custom_undue_purchase_value_added_tax_account"
+			)
+			has_purchase_vat_entry = bool(
+				frappe.db.exists(
+					"Purchase VAT Entry",
+					{"voucher_type": self.doctype, "voucher_no": self.name, "docstatus": ["!=", 2]},
+				)
+			)
+			self.set_onload("has_purchase_vat_entry", has_purchase_vat_entry)
+			self.set_onload(
+				"can_create_tax_invoice",
+				bool(account and any(row.account_head == account for row in self.taxes))
+				and not any(frappe.get_hooks("disable_purchase_undue_vat"))
+				and not has_purchase_vat_entry,
+			)
+
+	def before_update_after_submit(self):
+		super().before_update_after_submit()
+		previous = self.get_doc_before_save()
+		if (
+			previous
+			and any(
+				self.get(field) != previous.get(field)
+				for field in ("bill_no", "bill_date", "custom_vat_posting_date")
+			)
+			and frappe.db.exists(
+				"Purchase VAT Entry",
+				{"voucher_type": self.doctype, "voucher_no": self.name, "docstatus": ["!=", 2]},
+			)
+		):
+			frappe.throw(_("Cancel and amend the Purchase Invoice to change recognized tax invoice details."))
+
+	@frappe.whitelist()
+	def create_purchase_vat_entry(
+		self, tax_invoice_number: str, tax_invoice_date: str | date, tax_posting_date: str | date
+	):
+		"""Recognize undue purchase VAT only through the explicit tax invoice action."""
+		if any(frappe.get_hooks("disable_purchase_undue_vat")):
+			frappe.throw(_("Purchase undue VAT is disabled."))
+		self.check_permission("write")
+		# Reload under the source lock to serialize requests and reject stale form data.
+		invoice = frappe.get_doc(self.doctype, self.name, for_update=True)
+		invoice.check_permission("write")
+		if invoice.docstatus != 1:
+			frappe.throw(_("Tax Invoice requires a submitted Purchase Invoice."))
+		if frappe.db.exists(
+			"Purchase VAT Entry",
+			{"voucher_type": invoice.doctype, "voucher_no": invoice.name, "docstatus": ["!=", 2]},
+		):
+			frappe.throw(_("A Purchase VAT Entry already exists for this invoice."))
+		if not tax_invoice_number or not tax_invoice_date or not tax_posting_date:
+			frappe.throw(_("Tax Invoice No, Tax Invoice Date and Tax Posting Date are required."))
+		if (invoice.bill_no and invoice.bill_no != tax_invoice_number) or (
+			invoice.bill_date and getdate(invoice.bill_date) != getdate(tax_invoice_date)
+		):
+			frappe.throw(_("Tax invoice details must match the supplier invoice number and date."))
+		company = frappe.get_cached_doc("Company", invoice.company)
+		account = company.get("custom_undue_purchase_value_added_tax_account")
+		taxes = [row for row in invoice.taxes if account and row.account_head == account]
+		if not taxes:
+			frappe.throw(_("Tax Invoice requires purchase undue VAT on the invoice."))
+		invoice.bill_no = invoice.bill_no or tax_invoice_number
+		invoice.bill_date = invoice.bill_date or tax_invoice_date
+		invoice.custom_vat_posting_date = tax_posting_date
+		invoice.save()
+		rows = get_purchase_vat_rows(
+			invoice,
+			taxes,
+			tax_invoice_number=invoice.bill_no,
+			tax_invoice_date=invoice.bill_date,
+			report_date=invoice.get("custom_vat_posting_date") or invoice.bill_date,
+		)
+		branch_code = None
+		if invoice.get("supplier_address"):
+			branch_code = frappe.get_cached_value("Address", invoice.supplier_address, "custom_branch_code")
+		entries = create_entries(
+			invoice.doctype,
+			invoice.name,
+			[
+				{
+					key: row[key]
+					for key in ("field_name", "row_name", "vat_category", "rate", "tax_base", "tax_amount")
+				}
+				for row in rows
+			],
+			direction="Purchase",
+			party=invoice.supplier,
+			party_name=invoice.get("supplier_name"),
+			tax_id=invoice.get("tax_id"),
+			branch_code=branch_code,
+			company_tax_address=invoice.get("billing_address"),
+			tax_invoice_number=invoice.bill_no,
+			tax_invoice_date=invoice.bill_date,
+			report_date=invoice.custom_vat_posting_date,
+			undue_vat_account=account,
+			conversion_cost_center=taxes[0].get("cost_center") or invoice.get("cost_center"),
+		)
+		if not entries:
+			frappe.throw(_("No purchase undue VAT amount is available to convert."))
+		return [entry.name for entry in entries]

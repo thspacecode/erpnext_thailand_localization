@@ -29,6 +29,9 @@ class PP30Filing(Document):
 		branch_no: DF.Data
 		branches: DF.Table[PP30Branch]
 		carried_forward_credit: DF.Currency
+		combined_approval_date: DF.Date | None
+		combined_approval_reference: DF.Data | None
+		combined_filing: DF.Check
 		company: DF.Link
 		company_address_display: DF.SmallText | None
 		company_tax_address: DF.Link
@@ -59,8 +62,49 @@ class PP30Filing(Document):
 		if self.use_branch_totals:
 			frappe.throw(_("Select VAT Entries instead of manual branch totals."))
 		self.set_company_details()
+		self.validate_establishments()
 		self.validate_taxpayer()
 		self.calculate_from_entries()
+
+	def validate_establishments(self):
+		"""Validate selected establishments and the Company's recorded combined-filing approval."""
+		if not self.get("combined_filing"):
+			return [self.company_tax_address]
+		company = frappe.get_doc("Company", self.company)
+		company.check_permission("read")
+		if not (
+			company.get("custom_enable_combined_vat_filing")
+			and company.get("custom_combined_vat_approval_reference")
+			and company.get("custom_combined_vat_approval_date")
+		):
+			frappe.throw(_("Record combined VAT filing approval on Company before using combined filing."))
+		if self.company_tax_address != company.get("custom_combined_vat_filing_address"):
+			frappe.throw(_("Company Tax Address must match the approved combined filing establishment."))
+		if frappe.utils.getdate(company.custom_combined_vat_approval_date) > self.get_period()[1]:
+			frappe.throw(_("Combined VAT approval date must not be after the reporting period."))
+		addresses = [row.company_tax_address for row in self.branches]
+		if len(addresses) < 2 or self.company_tax_address not in addresses:
+			frappe.throw(_("Select at least two establishments, including the filing establishment."))
+		if not all(addresses) or len(set(addresses)) != len(addresses):
+			frappe.throw(_("Select each establishment only once."))
+		codes = set()
+		for name in addresses:
+			address = frappe.get_doc("Address", name)
+			address.check_permission("read")
+			if address.disabled or not any(
+				row.link_doctype == "Company" and row.link_name == self.company for row in address.links
+			):
+				frappe.throw(
+					_("Each establishment must be an enabled Address linked to the selected Company.")
+				)
+			self.validate_branch_number(address.get("custom_branch_code"))
+			code = int(address.custom_branch_code)
+			if code in codes:
+				frappe.throw(_("Branch Number must not repeat."))
+			codes.add(code)
+		self.combined_approval_reference = company.custom_combined_vat_approval_reference
+		self.combined_approval_date = company.custom_combined_vat_approval_date
+		return addresses
 
 	def validate_taxpayer(self):
 		if (
@@ -87,28 +131,6 @@ class PP30Filing(Document):
 			"purchase_amount",
 			"input_vat",
 		)
-		if self.use_branch_totals:
-			if not self.branches:
-				frappe.throw(_("Add at least one branch when using branch totals."))
-			seen = set()
-			for row in self.branches:
-				self.validate_branch_number(row.branch_no)
-				branch = int(row.branch_no)
-				if branch in seen:
-					frappe.throw(_("Branch Number must not repeat."))
-				seen.add(branch)
-				if not row.address_number:
-					frappe.throw(_("Address Number is required for each branch."))
-				if (
-					not row.postal_code
-					or not row.postal_code.isascii()
-					or not row.postal_code.isdigit()
-					or len(row.postal_code) != 5
-				):
-					frappe.throw(_("Postal Code must contain exactly 5 digits."))
-				self.calculate_taxable_sales(row, fields)
-			for field in fields:
-				self.set(field, sum(self.money(row.get(field)) for row in self.branches))
 		self.calculate_taxable_sales(self, fields)
 		credit = self.money(self.carried_forward_credit)
 		self.carried_forward_credit = credit
@@ -158,6 +180,7 @@ class PP30Filing(Document):
 		if not self.company or not self.company_tax_address:
 			frappe.throw(_("Select Company and Company Tax Address first."))
 		self.set_company_details()
+		establishments = self.validate_establishments()
 		for table, doctype in (
 			("purchase_entries", "Purchase VAT Entry"),
 			("sales_entries", "Sales VAT Entry"),
@@ -167,7 +190,7 @@ class PP30Filing(Document):
 				doctype,
 				filters={
 					"company": self.company,
-					"company_tax_address": self.company_tax_address,
+					"company_tax_address": ["in", establishments],
 					"report_date": ["between", [start, end]],
 					"docstatus": 1,
 				},
@@ -202,6 +225,8 @@ class PP30Filing(Document):
 		from frappe.utils import getdate
 
 		start, end = self.get_period()
+		establishments = self.validate_establishments()
+		branch_amounts = {name: frappe._dict() for name in establishments}
 		for field in (
 			"sales_amount",
 			"zero_rated_sales",
@@ -224,7 +249,7 @@ class PP30Filing(Document):
 				entry.check_permission("read")
 				if entry.docstatus != 1:
 					frappe.throw(_("Only submitted VAT Entries can be selected."))
-				if entry.company != self.company or entry.company_tax_address != self.company_tax_address:
+				if entry.company != self.company or entry.company_tax_address not in establishments:
 					frappe.throw(_("VAT Entry must match the PP30 Company and establishment."))
 				if not start <= getdate(entry.report_date) <= end:
 					frappe.throw(_("VAT Entry must belong to the PP30 reporting period."))
@@ -233,19 +258,108 @@ class PP30Filing(Document):
 					frappe.throw(_("VAT Entry must use THB."))
 				if self.get_other_return(doctype, entry.name):
 					frappe.throw(_("VAT Entry is already used by another submitted PP30."))
-				base, tax = self.signed_money(entry.tax_base), self.signed_money(entry.tax_amount)
-				if doctype == "Purchase VAT Entry":
-					self.purchase_amount += base
-					self.input_vat += tax
-				else:
-					self.sales_amount += base
-					self.output_vat += tax
-					if entry.vat_category == "Zero Rated":
-						self.zero_rated_sales += base
-					elif entry.vat_category == "Exempt":
-						self.exempt_sales += base
+				target = branch_amounts[entry.company_tax_address]
+				for detail in entry.vat_details:
+					base, tax = self.signed_money(detail.tax_base), self.signed_money(detail.tax_amount)
+					if doctype == "Purchase VAT Entry":
+						target.purchase_amount = (target.get("purchase_amount") or Decimal("0.00")) + base
+						target.input_vat = (target.get("input_vat") or Decimal("0.00")) + tax
+					else:
+						target.sales_amount = (target.get("sales_amount") or Decimal("0.00")) + base
+						target.output_vat = (target.get("output_vat") or Decimal("0.00")) + tax
+						if detail.vat_category == "Zero Rated":
+							target.zero_rated_sales = (
+								target.get("zero_rated_sales") or Decimal("0.00")
+							) + base
+						elif detail.vat_category == "Exempt":
+							target.exempt_sales = (target.get("exempt_sales") or Decimal("0.00")) + base
+		for amounts in branch_amounts.values():
+			for field, value in amounts.items():
+				self.set(field, self.get(field) + value)
 		self.use_branch_totals = 0
 		self.calculate_amounts()
+		self.set_branch_totals(branch_amounts)
+
+	def set_branch_totals(self, branch_amounts=None):
+		"""Build establishment rows from validated VAT Entry totals."""
+		branch_amounts = branch_amounts or {
+			self.company_tax_address: {
+				field: self.get(field)
+				for field in (
+					"sales_amount",
+					"zero_rated_sales",
+					"exempt_sales",
+					"taxable_sales",
+					"output_vat",
+					"purchase_amount",
+					"input_vat",
+				)
+			}
+		}
+		rows = [self.get_branch_values(name, amounts) for name, amounts in branch_amounts.items()]
+		self.set("branches", rows)
+
+	def get_branch_values(self, address_name, amounts):
+		"""Capture establishment details alongside its entry-derived totals."""
+		import json
+
+		address = frappe.get_doc("Address", address_name)
+		address.check_permission("read")
+		previous = self.get_doc_before_save()
+		preserve = self.docstatus == 1 and (not previous or previous.docstatus == 1)
+		saved = next((row for row in self.branches if row.company_tax_address == address_name), None)
+		snapshot = saved.address_snapshot if preserve and saved else None
+		detailed_name = (
+			saved.detailed_thai_address if preserve and saved else address.get("custom_detailed_thai_address")
+		)
+		if not preserve and detailed_name:
+			detailed = frappe.get_doc("Detailed Thai Address", detailed_name)
+			detailed.check_permission("read")
+			snapshot = json.dumps(
+				{
+					field: detailed.get(field)
+					for field in (
+						"building",
+						"room_number",
+						"floor",
+						"village",
+						"house_number",
+						"moo_number",
+						"alley",
+						"yaek",
+						"road",
+						"subdistrict",
+						"district",
+						"province",
+						"postal_code",
+					)
+				},
+				ensure_ascii=False,
+			)
+		values = {
+			"company_tax_address": address_name,
+			"branch_no": saved.branch_no
+			if preserve and saved
+			else (self.branch_no if address_name == self.company_tax_address else address.custom_branch_code),
+			"detailed_thai_address": detailed_name,
+			"address_snapshot": snapshot,
+			"address_number": saved.address_number
+			if preserve and saved
+			else (json.loads(snapshot).get("house_number") if snapshot else ""),
+			"postal_code": saved.postal_code if preserve and saved else address.pincode,
+		}
+		for field in (
+			"sales_amount",
+			"zero_rated_sales",
+			"exempt_sales",
+			"taxable_sales",
+			"output_vat",
+			"purchase_amount",
+			"input_vat",
+		):
+			values[field] = amounts.get(field) or Decimal("0.00")
+		values["taxable_sales"] = values["sales_amount"] - values["zero_rated_sales"] - values["exempt_sales"]
+		return values
 
 	def signed_money(self, value):
 		try:
@@ -255,18 +369,6 @@ class PP30Filing(Document):
 			return amount.quantize(Decimal("0.01"))
 		except (InvalidOperation, ValueError):
 			frappe.throw(_("VAT amounts must be finite numbers."))
-
-	def get_report_entries(self, table):
-		if table not in ("purchase_entries", "sales_entries"):
-			frappe.throw(_("Invalid VAT entry table."))
-		self.check_permission("read")
-		doctype = "Purchase VAT Entry" if table == "purchase_entries" else "Sales VAT Entry"
-		entries = []
-		for row in self.get(table) or []:
-			entry = frappe.get_doc(doctype, row.vat_entry)
-			entry.check_permission("read")
-			entries.append(entry)
-		return sorted(entries, key=lambda e: (str(e.tax_invoice_date), e.tax_invoice_number, e.name))
 
 	def set_company_details(self):
 		previous = self.get_doc_before_save()
@@ -280,9 +382,9 @@ class PP30Filing(Document):
 		address.check_permission("read")
 		if not any(row.link_doctype == "Company" and row.link_name == self.company for row in address.links):
 			frappe.throw(_("Company Tax Address must belong to the selected Company."))
-		if not address.get("branch_code"):
+		if not address.get("custom_branch_code"):
 			frappe.throw(_("Company Tax Address must have a Branch Code."))
-		self.branch_no = address.branch_code
+		self.branch_no = address.custom_branch_code
 		self.taxpayer_name = company.company_name
 		self.tax_id = company.tax_id
 		self.company_address_display = ", ".join(
