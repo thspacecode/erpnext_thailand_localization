@@ -6,4 +6,6 @@ Purchase Withholding Tax PND 3 Payable - DM,Purchase Withholding Tax PND 3 Payab
 Purchase Withholding Tax PND 53 Payable - DM,Purchase Withholding Tax PND 53 Payable,Dunder Mifflin,Thai Withholding Tax Payable - DM,0,Tax
 Input VAT - DM,Input VAT,Dunder Mifflin,{{ asset_root }},0,Tax
 Output VAT - DM,Output VAT,Dunder Mifflin,{{ liability_root }},0,Tax
+Undue Input VAT - DM,Undue Input VAT,Dunder Mifflin,{{ asset_root }},0,Tax
+Undue Output VAT - DM,Undue Output VAT,Dunder Mifflin,{{ liability_root }},0,Tax
 Development Bank - DM,Development Bank,Dunder Mifflin,{{ asset_root }},0,Bank
