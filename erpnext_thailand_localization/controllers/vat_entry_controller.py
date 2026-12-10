@@ -66,20 +66,6 @@ class VATEntryController(Document):
 		if self.voucher_type == "Journal Entry":
 			validate_journal_vat(self, source)
 
-		if self.gl_entry:
-			gl = frappe.get_doc("GL Entry", self.gl_entry)
-			gl.check_permission("read")
-			if (
-				gl.company != self.company
-				or gl.account != self.account
-				or gl.voucher_type != self.voucher_type
-				or gl.voucher_no != self.voucher_no
-				or gl.is_cancelled
-			):
-				frappe.throw(
-					_("GL Entry must match the VAT account and source document and must not be cancelled.")
-				)
-
 	def validate_generated_details(self, previous):
 		if not previous or not previous.auto_generated:
 			return

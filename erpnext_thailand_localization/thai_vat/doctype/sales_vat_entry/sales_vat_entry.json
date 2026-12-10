@@ -29,7 +29,6 @@
   "voucher_type",
   "source_column",
   "voucher_no",
-  "gl_entry",
   "vat_details_section",
   "vat_details",
   "amounts_section",
@@ -187,12 +186,6 @@
    "reqd": 1
   },
   {
-   "fieldname": "gl_entry",
-   "fieldtype": "Link",
-   "label": "GL Entry",
-   "options": "GL Entry"
-  },
-  {
    "fieldname": "remarks",
    "fieldtype": "Small Text",
    "label": "Remarks"
@@ -287,7 +280,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-07 15:30:41.314900",
+ "modified": "2026-12-10 14:22:52.209541",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Sales VAT Entry",

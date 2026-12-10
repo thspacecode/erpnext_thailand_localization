@@ -93,24 +93,13 @@ class VATEntryControllerTest:
 					entry.validate_account()
 
 		def test_validate_source(self):
-			"""Reject draft sources, company mismatches, and unrelated accounting links."""
+			"""Reject draft sources and company mismatches."""
 			entry = self.make_entry()
 			source = frappe.get_doc(doctype="Journal Entry", company="Example", docstatus=1)
-			gl = frappe.get_doc(
-				doctype="GL Entry",
-				company="Example",
-				account="VAT",
-				voucher_type="Journal Entry",
-				voucher_no="JE-1",
-				is_cancelled=0,
-			)
 			# Arrange: Mock lookups and permission checks, not source validation.
 			with (
-				patch(
-					"frappe.get_doc", side_effect=lambda dt, name, **kw: gl if dt == "GL Entry" else source
-				),
+				patch("frappe.get_doc", return_value=source),
 				patch.object(type(source), "check_permission"),
-				patch.object(type(gl), "check_permission"),
 				patch("frappe.db.exists", return_value=None),
 				patch("erpnext_thailand_localization.controllers.vat_entry_controller.validate_journal_vat"),
 			):
@@ -123,11 +112,6 @@ class VATEntryControllerTest:
 				with self.assertRaisesRegex(frappe.ValidationError, "selected Company"):
 					entry.validate_source()
 				source.company = "Example"
-				entry.gl_entry = "GL-1"
-				entry.validate_source()
-				gl.is_cancelled = 1
-				with self.assertRaisesRegex(frappe.ValidationError, "GL Entry must match"):
-					entry.validate_source()
 
 		def test_validate_source_duplicate(self):
 			"""Reject another active VAT Entry for the locked source."""

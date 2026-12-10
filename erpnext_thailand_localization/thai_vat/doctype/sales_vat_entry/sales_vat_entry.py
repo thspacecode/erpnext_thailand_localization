@@ -24,7 +24,6 @@ class SalesVATEntry(VATEntryController):
 		company: DF.Link
 		company_currency: DF.Link | None
 		company_tax_address: DF.Link | None
-		gl_entry: DF.Link | None
 		naming_series: DF.Literal["SVAT-.YYYY.-.#####"]
 		party: DF.Link
 		party_name: DF.Data | None
