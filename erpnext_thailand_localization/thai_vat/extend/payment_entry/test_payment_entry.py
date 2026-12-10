@@ -63,11 +63,22 @@ class TestPaymentEntryVAT(ERPNextThaiTestSuite):
 		self.assertEqual(entry.tax_invoice_number, payment.name)
 		gl = frappe.get_all(
 			"GL Entry",
-			filters=dict(voucher_type="Payment Entry", voucher_no=payment.name, is_cancelled=0),
+			filters=dict(voucher_type="Sales VAT Entry", voucher_no=entry.name, is_cancelled=0),
 			fields=["account", "debit", "credit"],
 		)
 		self.assertEqual(sum(row.credit for row in gl if row.account == "Output VAT - DM"), 3.5)
 		self.assertEqual(sum(row.debit for row in gl if row.account == invoice.taxes[0].account_head), 3.5)
+		self.assertFalse(
+			frappe.db.exists(
+				"GL Entry",
+				dict(
+					voucher_type="Payment Entry",
+					voucher_no=payment.name,
+					account="Output VAT - DM",
+					is_cancelled=0,
+				),
+			)
+		)
 		on_submit(payment)
 		self.assertEqual(len(find_entries(payment)), 1)
 
@@ -80,6 +91,16 @@ class TestPaymentEntryVAT(ERPNextThaiTestSuite):
 		self.assertEqual(find_entries(final), [])
 		payment.cancel()
 		self.assertEqual(find_entries(payment), [])
+		self.assertFalse(
+			frappe.db.exists(
+				"GL Entry",
+				dict(
+					voucher_type="Sales VAT Entry",
+					voucher_no=entry.name,
+					is_cancelled=0,
+				),
+			)
+		)
 
 	def test_validate_tax_invoice(self):
 		"""Reject non-undue invoices and unsupported reference types before posting."""
@@ -121,7 +142,7 @@ class TestPaymentEntryVAT(ERPNextThaiTestSuite):
 			new_invoice.insert()
 
 	def test_on_submit_disabled(self):
-		"""Disable register creation without disabling VAT conversion GL posting."""
+		"""Disable automatic register creation and its conversion GL posting."""
 		invoice = self.make_invoice()
 		payment = self.make_payment(invoice, 107)
 		payment.insert()
@@ -138,3 +159,158 @@ class TestPaymentEntryVAT(ERPNextThaiTestSuite):
 			payment.submit()
 		self.assertEqual(find_entries(payment), [])
 		self.assertEqual(sum(row.credit for row in payment.custom_vat_conversions), 7)
+		self.assertFalse(
+			frappe.db.exists(
+				"GL Entry",
+				dict(
+					voucher_type="Payment Entry",
+					voucher_no=payment.name,
+					account="Output VAT - DM",
+					is_cancelled=0,
+				),
+			)
+		)
+
+	def test_sales_vat_conversion_cancel(self):
+		"""Reverse only the VAT voucher while leaving the customer payment submitted."""
+		# Arrange: Recognize 7 VAT through an automatically submitted Sales VAT Entry.
+		invoice = self.make_invoice()
+		payment = self.make_payment(invoice, 107)
+		payment.insert()
+		payment.submit()
+		entry = find_entries(payment)[0]
+		# Act and assert: Cancellation reverses conversion, not the cash receipt.
+		entry.cancel()
+		payment.reload()
+		self.assertEqual(payment.docstatus, 1)
+		self.assertFalse(
+			frappe.db.exists(
+				"GL Entry",
+				dict(
+					voucher_type=entry.doctype,
+					voucher_no=entry.name,
+					is_cancelled=0,
+				),
+			)
+		)
+		# Recreate the register without duplicating the cancelled conversion.
+		on_submit(payment)
+		replacement = find_entries(payment)[0]
+		self.assertNotEqual(replacement.name, entry.name)
+		self.assertEqual(replacement.tax_amount, 7)
+		self.assertTrue(
+			frappe.db.exists(
+				"GL Entry",
+				dict(
+					voucher_type=replacement.doctype,
+					voucher_no=replacement.name,
+					is_cancelled=0,
+				),
+			)
+		)
+
+	def test_sales_vat_conversion_legacy(self):
+		"""Do not post or reverse payment-owned legacy VAT when replacing its register."""
+		invoice = self.make_invoice()
+		payment = self.make_payment(invoice, 107)
+		payment.insert()
+		payment.submit()
+		entry = find_entries(payment)[0]
+		# Arrange: Simulate historical GL ownership. This does not exercise the old posting code.
+		for name in frappe.get_all(
+			"GL Entry",
+			filters=dict(
+				voucher_type=entry.doctype,
+				voucher_no=entry.name,
+			),
+			pluck="name",
+		):
+			frappe.db.set_value("GL Entry", name, dict(voucher_type="Payment Entry", voucher_no=payment.name))
+		entry.cancel()
+		on_submit(payment)
+		replacement = find_entries(payment)[0]
+		# Act and assert: The new register must not duplicate the already recognized VAT.
+		self.assertFalse(
+			frappe.db.exists(
+				"GL Entry",
+				dict(
+					voucher_type=replacement.doctype,
+					voucher_no=replacement.name,
+				),
+			)
+		)
+		self.assertTrue(
+			frappe.db.exists(
+				"GL Entry",
+				dict(
+					voucher_type="Payment Entry",
+					voucher_no=payment.name,
+					account="Output VAT - DM",
+					is_cancelled=0,
+				),
+			)
+		)
+
+	def test_validate_sales_vat_conversion(self):
+		"""Reject a manually rebuilt register with altered payment allocation details."""
+		invoice = self.make_invoice()
+		payment = self.make_payment(invoice, 107)
+		payment.insert()
+		payment.submit()
+		entry = find_entries(payment)[0]
+		entry.tax_amount = 8
+		with self.assertRaisesRegex(frappe.ValidationError, "must match the payment VAT allocation"):
+			entry.validate_conversion()
+		entry.tax_amount = 7
+		entry.auto_generated = 0
+		with self.assertRaisesRegex(frappe.ValidationError, "requires a generated customer"):
+			entry.validate_conversion()
+
+	def test_sales_vat_conversion_cost_centers(self):
+		"""Preserve separate cost-center allocations when the VAT voucher posts GL."""
+		invoice = self.make_invoice()
+		payment = self.make_payment(invoice, 107)
+		payment.insert()
+		# Arrange: Split the calculated snapshot. The mock changes allocation only;
+		# submission, VAT creation, validation, and GL posting remain real.
+		prepare = payment.prepare_vat_conversion
+		other = frappe.copy_doc(frappe.get_doc("Cost Center", "Main - DM"))
+		other.cost_center_name = "VAT Conversion Test"
+		other.insert()
+
+		def prepare_split():
+			"""Allocate half of each account to a second cost center."""
+			prepare()
+			for row in list(payment.custom_vat_conversions):
+				row.debit /= 2
+				row.credit /= 2
+				row.tax_base /= 2
+				values = {
+					key: row.get(key)
+					for key in (
+						"reference_doctype",
+						"reference_name",
+						"account",
+						"debit",
+						"credit",
+						"tax_base",
+						"tax_rate",
+					)
+				}
+				payment.append("custom_vat_conversions", {**values, "cost_center": other.name})
+
+		with patch.object(payment, "prepare_vat_conversion", side_effect=prepare_split):
+			payment.submit()
+		entry = find_entries(payment)[0]
+		gl = frappe.get_all(
+			"GL Entry",
+			filters=dict(
+				voucher_type=entry.doctype,
+				voucher_no=entry.name,
+				account="Output VAT - DM",
+				is_cancelled=0,
+			),
+			fields=["cost_center", "credit"],
+		)
+		self.assertEqual({row.cost_center for row in gl}, {"Main - DM", other.name})
+		self.assertEqual(sum(row.credit for row in gl), 7)

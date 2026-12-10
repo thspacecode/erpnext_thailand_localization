@@ -146,31 +146,6 @@ class PaymentEntryVATMixin(DocumentMixin):
 			frappe.throw(_("Tax invoice payments require one source VAT rate."))
 		return rates.pop()
 
-	def build_gl_map(self):
-		"""Extend PaymentEntry.build_gl_map with the saved VAT conversion rows."""
-		gl_entries = super().build_gl_map()
-		for row in self.get("custom_vat_conversions") or []:
-			if not row.debit and not row.credit:
-				continue
-			gl_entries.append(
-				self.get_gl_dict(
-					dict(
-						account=row.account,
-						account_currency=self.company_currency,
-						debit=row.debit,
-						credit=row.credit,
-						debit_in_account_currency=row.debit,
-						credit_in_account_currency=row.credit,
-						debit_in_transaction_currency=row.debit / self.transaction_exchange_rate,
-						credit_in_transaction_currency=row.credit / self.transaction_exchange_rate,
-						cost_center=row.cost_center,
-						against=row.reference_name,
-					),
-					item=row,
-				)
-			)
-		return gl_entries
-
 
 def validate_tax_invoice_reference(payment, invoice):
 	"""Require a submitted eligible undue sales invoice for a checked payment."""
