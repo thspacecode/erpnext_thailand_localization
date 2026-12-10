@@ -107,7 +107,7 @@ class TestVATReport(TestCase):
 		address = frappe._dict(
 			name="Report Branch",
 			address_title="Branch",
-			branch_code="00001",
+			custom_branch_code="00001",
 			links=[frappe._dict(link_doctype="Company", link_name=self.filters.company)],
 			check_permission=lambda *args: None,
 		)
@@ -180,7 +180,7 @@ class TestVATReport(TestCase):
 		address = frappe._dict(
 			name="Report Branch",
 			address_title="Branch",
-			branch_code="00001",
+			custom_branch_code="00001",
 			links=[frappe._dict(link_doctype="Company", link_name=self.filters.company)],
 			check_permission=lambda *args: None,
 		)

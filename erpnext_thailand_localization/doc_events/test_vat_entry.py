@@ -55,8 +55,7 @@ class TestVATSourceEvents(TestCase):
 	def test_payment_rows(self):
 		"""Use persisted sales conversion shares and reject unrelated conversions."""
 		company = frappe._dict(
-			default_undue_sales_value_added_tax_template="Undue VAT",
-			custom_undue_sales_value_added_tax_templates=[],
+			custom_undue_sales_value_added_tax_templates=[frappe._dict(tax_template="Undue VAT")],
 		)
 		invoice = frappe._dict(
 			doctype="Sales Invoice",

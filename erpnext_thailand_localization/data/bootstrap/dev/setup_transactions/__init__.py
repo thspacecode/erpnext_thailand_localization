@@ -62,7 +62,7 @@ class SetupTransactionsDev(SetupTransactions):
 	def make_company_address(self) -> str:
 		address: "Address" = CompanyAddressFactory.create(
 			address_title=self.company,
-			branch_code="00000",
+			custom_branch_code="00000",
 		)
 		self.record_change("created", address.doctype, address.name)
 		return address.name

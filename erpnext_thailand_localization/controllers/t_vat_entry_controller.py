@@ -70,7 +70,7 @@ class VATEntryControllerTest:
 			"""Require the configured active Company-currency ledger account."""
 			entry = self.make_entry()
 			company = frappe._dict(
-				default_currency="THB", **{f"{entry.direction}_value_added_tax_account": "VAT"}
+				default_currency="THB", **{f"custom_{entry.direction}_value_added_tax_account": "VAT"}
 			)
 			account = frappe._dict(company="Example", is_group=0, disabled=0, account_currency="THB")
 			# Arrange: Mock master lookup only; run the actual account validation.
@@ -193,7 +193,7 @@ class VATEntryControllerTest:
 			)
 			address = frappe.get_doc(
 				doctype="Address",
-				branch_code="00001",
+				custom_branch_code="00001",
 				address_line1="1 Main Road",
 				city="Bangkok",
 				links=[dict(link_doctype="Company", link_name="Example")],

@@ -46,7 +46,9 @@ class TestPurchaseVATLedger(unittest.TestCase):
 			bill_date="2026-12-01",
 			taxes=[frappe._dict(account_head="Undue VAT")],
 		)
-		company = frappe._dict(default_currency="THB", undue_purchase_value_added_tax_account="Undue VAT")
+		company = frappe._dict(
+			default_currency="THB", custom_undue_purchase_value_added_tax_account="Undue VAT"
+		)
 		account = frappe._dict(company="Company", account_currency="THB", is_group=0, disabled=0)
 		rows = [
 			dict(

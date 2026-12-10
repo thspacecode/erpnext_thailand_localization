@@ -157,7 +157,7 @@ def is_withholding_tax_enabled(
 	company: str,
 	withholding_tax_type: Literal["Sales", "Purchase"],
 ) -> bool:
-	fieldname = f"enable_{frappe.scrub(withholding_tax_type)}_withholding_tax"
+	fieldname = f"custom_enable_{frappe.scrub(withholding_tax_type)}_withholding_tax"
 	return bool(frappe.get_cached_value("Company", company, fieldname))
 
 
@@ -283,7 +283,7 @@ def get_withholding_tax_account(
 	category: str | None,
 ) -> str:
 	if reference_doctype in ("Sales Invoice", "Sales Order"):
-		account_field = "sales_withholding_tax_account"
+		account_field = "custom_sales_withholding_tax_account"
 	else:
 		if not category:
 			frappe.throw(
@@ -308,8 +308,8 @@ def get_withholding_tax_account(
 			)
 
 		account_field = {
-			"PND 3": "purchase_withholding_tax_pnd3_account",
-			"PND 53": "purchase_withholding_tax_pnd53_account",
+			"PND 3": "custom_purchase_withholding_tax_pnd3_account",
+			"PND 53": "custom_purchase_withholding_tax_pnd53_account",
 		}.get(pnd)
 		if not account_field:
 			frappe.throw(

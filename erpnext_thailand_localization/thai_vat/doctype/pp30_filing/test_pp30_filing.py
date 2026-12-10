@@ -236,7 +236,7 @@ class TestPP30Filing(TestCase):
 		addresses = {
 			name: frappe._dict(
 				disabled=0,
-				branch_code=code,
+				custom_branch_code=code,
 				links=[frappe._dict(link_doctype="Company", link_name="Example")],
 				check_permission=Mock(),
 			)
@@ -252,10 +252,10 @@ class TestPP30Filing(TestCase):
 			with self.assertRaisesRegex(frappe.ValidationError, "Record combined VAT filing approval"):
 				doc.validate_establishments()
 			company.custom_enable_combined_vat_filing = 1
-			addresses["Branch"].branch_code = "0"
+			addresses["Branch"].custom_branch_code = "0"
 			with self.assertRaisesRegex(frappe.ValidationError, "Branch Number must not repeat"):
 				doc.validate_establishments()
-			addresses["Branch"].branch_code = "00001"
+			addresses["Branch"].custom_branch_code = "00001"
 			doc.branches[1].company_tax_address = "Office"
 			with self.assertRaisesRegex(frappe.ValidationError, "only once"):
 				doc.validate_establishments()
@@ -308,7 +308,7 @@ class TestPP30Filing(TestCase):
 		)
 		address = frappe.get_doc(
 			doctype="Address",
-			branch_code="00001",
+			custom_branch_code="00001",
 			address_line1="Original Road",
 			links=[dict(link_doctype="Company", link_name="Example")],
 		)

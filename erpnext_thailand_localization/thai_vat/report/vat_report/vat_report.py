@@ -39,7 +39,11 @@ def execute(filters=None):
 		summary.extend(
 			[
 				{"label": _("Establishment"), "value": address.address_title, "datatype": "Data"},
-				{"label": _("Branch Code"), "value": address.get("branch_code") or "", "datatype": "Data"},
+				{
+					"label": _("Branch Code"),
+					"value": address.get("custom_branch_code") or "",
+					"datatype": "Data",
+				},
 			]
 		)
 
