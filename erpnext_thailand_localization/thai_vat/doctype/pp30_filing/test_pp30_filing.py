@@ -168,6 +168,16 @@ class TestPP30Filing(TestCase):
 			self.assertEqual(doc.exempt_sales, Decimal("100.00"))
 			self.assertEqual(doc.input_vat, Decimal("35.00"))
 			self.assertEqual(doc.vat_payable, Decimal("28.00"))
+			# Allocate each purchase separately: only 60% of 35 is claimable.
+			doc.purchase_entries[0].allocation_percentage = 60
+			doc.calculate_from_entries()
+			self.assertEqual(doc.input_vat, Decimal("21.00"))
+			self.assertEqual(doc.purchase_entries[0].non_claimable_vat, Decimal("14.00"))
+			self.assertEqual(doc.vat_payable, Decimal("42.00"))
+			doc.purchase_entries[0].allocation_percentage = 0
+			doc.calculate_from_entries()
+			self.assertEqual(doc.input_vat, 0)
+			self.assertEqual(doc.vat_payable, Decimal("63.00"))
 			self.assertEqual(set_branch_totals.call_args.args[0]["Office"].sales_amount, Decimal("1200.00"))
 			sale.company_tax_address = "Other Office"
 			with self.assertRaisesRegex(frappe.ValidationError, "match the PP30 Company and establishment"):

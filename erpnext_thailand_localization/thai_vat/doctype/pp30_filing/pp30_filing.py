@@ -69,6 +69,17 @@ class PP30Filing(Document):
 		self.validate_taxpayer()
 		self.calculate_from_entries()
 
+	def on_submit(self):
+		from erpnext_thailand_localization.thai_vat.service.pp30_ledger import post_gl_entries
+
+		post_gl_entries(self)
+
+	def on_cancel(self):
+		from erpnext.accounts.general_ledger import make_reverse_gl_entries
+
+		make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name)
+		self.ignore_linked_doctypes = ("GL Entry", "Payment Ledger Entry")
+
 	def validate_filing_type(self):
 		if self.filing_type == "Additional Filing":
 			if not self.additional_filing_number or self.additional_filing_number < 1:
@@ -210,7 +221,13 @@ class PP30Filing(Document):
 			)
 			for entry in entries:
 				if not self.get_other_return(doctype, entry.name):
-					self.append(table, {"vat_entry": entry.name})
+					self.append(
+						table,
+						{
+							"vat_entry": entry.name,
+							**({"allocation_percentage": 100} if table == "purchase_entries" else {}),
+						},
+					)
 		self.calculate_from_entries()
 
 	def get_other_return(self, doctype, name):
@@ -268,12 +285,32 @@ class PP30Filing(Document):
 					frappe.throw(_("VAT Entry must use THB."))
 				if self.get_other_return(doctype, entry.name):
 					frappe.throw(_("VAT Entry is already used by another submitted PP30."))
+				from erpnext_thailand_localization.thai_vat.service.reverse_vat import (
+					amount,
+					get_claimable_vat,
+				)
+
+				ratio = Decimal(1)
+				if doctype == "Purchase VAT Entry":
+					ratio = (
+						amount(100 if row.allocation_percentage is None else row.allocation_percentage) / 100
+					)
+					row.claimable_vat = get_claimable_vat(
+						frappe._dict(
+							tax_amount=sum(amount(detail.tax_amount) for detail in entry.vat_details)
+						),
+						ratio,
+					)
+					row.non_claimable_vat = (
+						sum(amount(detail.tax_amount) for detail in entry.vat_details) - row.claimable_vat
+					)
 				target = branch_amounts[entry.company_tax_address]
+				if doctype == "Purchase VAT Entry":
+					target.input_vat = (target.get("input_vat") or Decimal("0.00")) + row.claimable_vat
 				for detail in entry.vat_details:
 					base, tax = self.signed_money(detail.tax_base), self.signed_money(detail.tax_amount)
 					if doctype == "Purchase VAT Entry":
 						target.purchase_amount = (target.get("purchase_amount") or Decimal("0.00")) + base
-						target.input_vat = (target.get("input_vat") or Decimal("0.00")) + tax
 					else:
 						target.sales_amount = (target.get("sales_amount") or Decimal("0.00")) + base
 						target.output_vat = (target.get("output_vat") or Decimal("0.00")) + tax
