@@ -22,6 +22,8 @@
   "period_section",
   "tax_year",
   "tax_month",
+  "filing_type",
+  "additional_filing_number",
   "period_column",
   "filing_date",
   "reference_no",
@@ -335,6 +337,21 @@
    "fieldtype": "Date",
    "label": "Combined Approval Date",
    "read_only": 1
+  },
+  {
+   "default": "Regular Filing",
+   "fieldname": "filing_type",
+   "fieldtype": "Select",
+   "label": "Filing Type",
+   "options": "Regular Filing\nAdditional Filing",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "additional_filing_number",
+   "fieldtype": "Int",
+   "label": "Additional Filing Number",
+   "mandatory_depends_on": "eval:doc.filing_type == \"Additional Filing\""
   }
  ],
  "grid_page_length": 50,
@@ -342,7 +359,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-10 13:34:48.459639",
+ "modified": "2026-12-14 15:20:37.120901",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",

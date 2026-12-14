@@ -85,7 +85,13 @@ body:has(.pp30-form) { padding: 0 !important; }
 {% elif (doc.excess_vat or 0) | float > 0 %}
 <g data-check="excess_vat">{{ check(51.685, 529.05) }}</g>
 {% endif %}
-{# Filing type, timeliness, refund choice, signatures and penalties are not recorded. #}
+{% if doc.filing_type == 'Regular Filing' %}
+<g data-check="regular_filing">{{ check(339.44, 147.88) }}</g>
+{% elif doc.filing_type == 'Additional Filing' %}
+<g data-check="additional_filing">{{ check(378.63, 147.88) }}</g>
+<g data-filing="additional_filing_number">{{ text(441, 154, 12, doc.additional_filing_number, 9) }}</g>
+{% endif %}
+{# Timeliness, refund choice, signatures and penalties are not recorded. #}
 {% set amounts = [
     ('sales_amount', 322, 418, 435),
     ('zero_rated_sales', 341, 418, 435),

@@ -44,6 +44,25 @@ class TestPP30Print(unittest.TestCase):
 			template.read_text(), {"doc": frappe._dict(values), "pp30_address": lambda doc: address}
 		)
 
+	def test_render_filing_type(self):
+		"""Mark only the selected filing type and show the additional sequence."""
+		# Arrange and act: Render both filing types from their saved values.
+		regular = BeautifulSoup(
+			self.render_form(filing_type="Regular Filing", additional_filing_number=2), "html.parser"
+		)
+		additional = BeautifulSoup(
+			self.render_form(filing_type="Additional Filing", additional_filing_number=2), "html.parser"
+		)
+		# Assert: Use the official boxes and print the sequence only for additional filings.
+		self.assertIn("M 340.44 151.88", str(regular.select_one('[data-check="regular_filing"]')))
+		self.assertIsNone(regular.select_one('[data-check="additional_filing"]'))
+		self.assertIsNone(regular.select_one('[data-filing="additional_filing_number"]'))
+		self.assertIn("M 379.63 151.88", str(additional.select_one('[data-check="additional_filing"]')))
+		self.assertIsNone(additional.select_one('[data-check="regular_filing"]'))
+		number = additional.select_one('[data-filing="additional_filing_number"] text')
+		self.assertEqual(number.get_text(), "2")
+		self.assertEqual((number["x"], number["y"]), ("441", "154"))
+
 	def test_render_amounts(self):
 		"""Place saved totals in rows 1-12 without calculating unrecorded penalties."""
 		# Arrange and act: Render stored totals, including a nonzero satang value.
