@@ -34,8 +34,6 @@
   "get_sales_vat_entry",
   "sales_entries",
   "sales_summary_section",
-  "sales_summary_left_column",
-  "amounts_column",
   "sales_amount",
   "zero_rated_sales",
   "exempt_sales",
@@ -46,8 +44,6 @@
   "get_purchase_vat_entry",
   "purchase_entries",
   "purchase_summary_section",
-  "purchase_summary_left_column",
-  "purchase_summary_column",
   "purchase_amount",
   "input_vat",
   "settlement_section",
@@ -207,10 +203,6 @@
    "label": "4. Taxable Sales",
    "precision": "2",
    "read_only": 1
-  },
-  {
-   "fieldname": "amounts_column",
-   "fieldtype": "Column Break"
   },
   {
    "fieldname": "output_vat",
@@ -391,10 +383,6 @@
    "label": "Sales VAT Summary"
   },
   {
-   "fieldname": "sales_summary_left_column",
-   "fieldtype": "Column Break"
-  },
-  {
    "fieldname": "purchase_entries_section",
    "fieldtype": "Section Break",
    "label": "Purchase VAT Entry"
@@ -403,14 +391,6 @@
    "fieldname": "purchase_summary_section",
    "fieldtype": "Section Break",
    "label": "Purchase VAT Summary"
-  },
-  {
-   "fieldname": "purchase_summary_left_column",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "purchase_summary_column",
-   "fieldtype": "Column Break"
   },
   {
    "collapsible": 1,
@@ -424,7 +404,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 21:19:07.314873",
+ "modified": "2026-12-14 21:25:12.327857",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
