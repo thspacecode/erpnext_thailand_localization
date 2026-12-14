@@ -21,9 +21,15 @@ class TestPurchaseInvoiceVATMixin(TestCase):
 	def test_set_vat_flags(self):
 		"""Hide the undue action without unlocking existing recognized tax details."""
 		# Arrange: Mock persisted Company/account and register lookups only.
-		invoice = PurchaseInvoiceFactory.build(docstatus=1, taxes=[dict(account_head="Undue VAT")])
+		invoice = PurchaseInvoiceFactory.build(
+			docstatus=1, taxes_and_charges="Undue VAT", taxes=[dict(account_head="Undue VAT")]
+		)
+		company = frappe._dict(
+			custom_undue_purchase_value_added_tax_account="Undue VAT",
+			custom_undue_purchase_value_added_tax_templates=[frappe._dict(tax_template="Undue VAT")],
+		)
 		with (
-			patch("frappe.get_cached_value", return_value="Undue VAT"),
+			patch("frappe.get_cached_doc", return_value=company),
 			patch("frappe.db.exists", return_value=False),
 			patch("frappe.get_hooks") as hooks,
 		):
@@ -34,8 +40,20 @@ class TestPurchaseInvoiceVATMixin(TestCase):
 					invoice.set_vat_flags()
 					self.assertEqual(invoice.get_onload("can_create_tax_invoice"), not any(values))
 					self.assertFalse(invoice.get_onload("has_purchase_vat_entry"))
+			# An undue account alone cannot enable unlisted or absent templates.
+			hooks.return_value = []
+			for template in ("Other", None):
+				with self.subTest(template=template):
+					invoice.taxes_and_charges = template
+					invoice.set_vat_flags()
+					self.assertFalse(invoice.get_onload("can_create_tax_invoice"))
+			invoice.taxes_and_charges = "Undue VAT"
+			company.custom_undue_purchase_value_added_tax_templates = []
+			invoice.set_vat_flags()
+			self.assertFalse(invoice.get_onload("can_create_tax_invoice"))
+
 		with (
-			patch("frappe.get_cached_value", return_value="Undue VAT"),
+			patch("frappe.get_cached_doc", return_value=company),
 			patch("frappe.db.exists", return_value=True),
 			patch("frappe.get_hooks", return_value=[True]),
 		):
@@ -145,3 +163,23 @@ class TestPurchaseInvoiceVATLifecycle(ERPNextThaiTestSuite):
 		with self.assertRaisesRegex(frappe.ValidationError, "must match the supplier invoice"):
 			invoice.create_purchase_vat_entry("DIFFERENT-BILL", invoice.bill_date, invoice.posting_date)
 		self.assertFalse(frappe.db.get_value("Purchase Invoice", invoice.name, "custom_purchase_vat_entry"))
+
+	def test_create_purchase_vat_entry_requires_listed_template(self):
+		"""Reject direct conversion calls for an unlisted template even with the undue account."""
+		# Arrange: Start with a submitted invoice that has real undue VAT tax rows.
+		invoice = self.make_invoice("Thai Undue VAT - DM")
+		invoice.insert()
+		invoice.submit()
+		# Act and assert: Removing membership blocks both the button and the server action.
+		company = frappe.get_cached_doc("Company", invoice.company).as_dict()
+		company.custom_undue_purchase_value_added_tax_templates = []
+		with patch("frappe.get_cached_doc", return_value=company):
+			invoice.set_vat_flags()
+			self.assertFalse(invoice.get_onload("can_create_tax_invoice"))
+			with self.assertRaisesRegex(
+				frappe.ValidationError, "Select a configured Undue Purchase VAT template"
+			):
+				invoice.create_purchase_vat_entry(invoice.bill_no, invoice.bill_date, invoice.posting_date)
+		invoice.reload()
+		self.assertFalse(invoice.custom_purchase_vat_entry)
+		self.assertFalse(invoice.custom_vat_posting_date)

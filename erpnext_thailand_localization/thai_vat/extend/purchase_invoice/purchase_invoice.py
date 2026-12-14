@@ -34,9 +34,12 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 	def set_vat_flags(self):
 		"""Set tax invoice action and field-lock flags for submitted invoices."""
 		if self.docstatus == 1:
-			account = frappe.get_cached_value(
-				"Company", self.company, "custom_undue_purchase_value_added_tax_account"
-			)
+			company = frappe.get_cached_doc("Company", self.company)
+			account = company.get("custom_undue_purchase_value_added_tax_account")
+			templates = {
+				row.tax_template
+				for row in company.get("custom_undue_purchase_value_added_tax_templates") or []
+			}
 			has_purchase_vat_entry = bool(
 				frappe.db.exists(
 					"Purchase VAT Entry",
@@ -46,7 +49,8 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 			self.set_onload("has_purchase_vat_entry", has_purchase_vat_entry)
 			self.set_onload(
 				"can_create_tax_invoice",
-				bool(account and any(row.account_head == account for row in self.taxes))
+				self.taxes_and_charges in templates
+				and bool(account and any(row.account_head == account for row in self.taxes))
 				and not any(frappe.get_hooks("disable_purchase_undue_vat"))
 				and not has_purchase_vat_entry,
 			)
@@ -92,6 +96,11 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 		):
 			frappe.throw(_("Tax invoice details must match the supplier invoice number and date."))
 		company = frappe.get_cached_doc("Company", invoice.company)
+		templates = {
+			row.tax_template for row in company.get("custom_undue_purchase_value_added_tax_templates") or []
+		}
+		if invoice.taxes_and_charges not in templates:
+			frappe.throw(_("Select a configured Undue Purchase VAT template to create a Purchase VAT Entry."))
 		account = company.get("custom_undue_purchase_value_added_tax_account")
 		taxes = [row for row in invoice.taxes if account and row.account_head == account]
 		if not taxes:
