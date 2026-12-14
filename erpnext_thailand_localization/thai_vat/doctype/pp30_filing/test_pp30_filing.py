@@ -192,8 +192,8 @@ class TestPP30Filing(TestCase):
 				doc.calculate_from_entries()
 			sale.docstatus = 1
 			sale.report_date = "2026-02-01"
-			with self.assertRaisesRegex(frappe.ValidationError, "reporting period"):
-				doc.calculate_from_entries()
+			# Explicit selection can include entries outside the filing month.
+			doc.calculate_from_entries()
 			sale.report_date = "2026-01-15"
 			doc.append("sales_entries", dict(vat_entry="S1"))
 			with self.assertRaisesRegex(frappe.ValidationError, "only once"):

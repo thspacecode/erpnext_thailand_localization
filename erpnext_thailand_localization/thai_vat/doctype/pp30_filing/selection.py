@@ -1,6 +1,6 @@
 import frappe
 from frappe import _
-from frappe.utils import add_months, get_first_day, get_last_day, getdate, nowdate
+from frappe.utils import add_months, getdate, nowdate
 
 
 @frappe.whitelist()
@@ -49,7 +49,7 @@ def get_entries(
 	filters: dict | str,
 	as_dict: bool = False,
 ) -> list:
-	"""List readable, unfiled entries within fixed Company and reporting-period limits."""
+	"""List readable, unfiled entries within Company and user-selected invoice-date limits."""
 	if doctype not in ("Purchase VAT Entry", "Sales VAT Entry"):
 		frappe.throw(_("Select Purchase or Sales VAT Entries."))
 	frappe.has_permission("PP30 Filing", "create", throw=True)
@@ -62,29 +62,14 @@ def get_entries(
 		row.link_doctype == "Company" and row.link_name == company.name for row in address.links
 	):
 		frappe.throw(_("Company Tax Address must belong to the selected Company."))
-	period = getdate(filters.period_start)
 	conditions = {
 		"company": company.name,
 		"company_tax_address": address.name,
 		"docstatus": 1,
-		("tax_invoice_date" if doctype == "Purchase VAT Entry" else "report_date"): [
-			"between",
-			[get_first_day(period), get_last_day(period)],
-		],
 		"name": ["like", f"%{txt}%"],
 	}
 	if filters.get("invoice_range"):
-		conditions["tax_invoice_date"] = (
-			[
-				"between",
-				[
-					max(getdate(filters.invoice_range[0]), get_first_day(period)),
-					min(getdate(filters.invoice_range[1]), get_last_day(period)),
-				],
-			]
-			if doctype == "Purchase VAT Entry"
-			else ["between", filters.invoice_range]
-		)
+		conditions["tax_invoice_date"] = ["between", filters.invoice_range]
 	if filters.get("party"):
 		conditions["party"] = filters.party
 	entry = frappe.qb.DocType(doctype)

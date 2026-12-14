@@ -18,14 +18,16 @@ def execute(filters=None):
 	conditions = {
 		"company": filters.company,
 		"docstatus": 1,
-		("tax_invoice_date" if filters.vat_type == "Purchase" else "report_date"): [
-			"between",
-			[filters.from_date, filters.to_date],
-		],
 	}
 	if filing:
 		table = "purchase_entries" if filters.vat_type == "Purchase" else "sales_entries"
 		conditions["name"] = ["in", [row.vat_entry for row in filing.get(table) or []]]
+
+	else:
+		conditions["tax_invoice_date" if filters.vat_type == "Purchase" else "report_date"] = [
+			"between",
+			[filters.from_date, filters.to_date],
+		]
 
 	summary = [
 		{"label": _("Company"), "value": company.company_name, "datatype": "Data"},

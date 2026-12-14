@@ -137,3 +137,16 @@ class TestPP30SelectionQuery(TestCase):
 		frappe.db.set_value("PP30 Filing", prefix, "docstatus", 2)
 		rows = selection.get_entries("Purchase VAT Entry", prefix, "name", 0, 20, filters, True)
 		self.assertEqual({row.name for row in rows}, {f"{prefix}-available", f"{prefix}-filed"})
+
+		# Widening the dialog range includes December despite a November filing period.
+		filters["invoice_range"] = ["2026-10-01", "2026-12-31"]
+		rows = selection.get_entries("Purchase VAT Entry", prefix, "name", 0, 20, filters, True)
+		self.assertEqual(
+			{row.name for row in rows},
+			{
+				f"{prefix}-available",
+				f"{prefix}-filed",
+				f"{prefix}-other-period",
+				f"{prefix}-other-invoice-date",
+			},
+		)

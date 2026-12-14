@@ -223,7 +223,7 @@ class PP30Filing(Document):
 		self.check_permission("write")
 		if self.docstatus != 0:
 			frappe.throw(_("VAT entries can only be loaded into a draft PP30."))
-		start, end = self.get_period()
+		self.get_period()
 		if not self.company or not self.company_tax_address:
 			frappe.throw(_("Select Company and Company Tax Address first."))
 		self.set_company_details()
@@ -238,10 +238,6 @@ class PP30Filing(Document):
 				filters={
 					"company": self.company,
 					"company_tax_address": ["in", establishments],
-					("tax_invoice_date" if doctype == "Purchase VAT Entry" else "report_date"): [
-						"between",
-						[start, end],
-					],
 					"docstatus": 1,
 				},
 				fields=["name"],
@@ -278,9 +274,7 @@ class PP30Filing(Document):
 		return matches[0][0] if matches else None
 
 	def calculate_from_entries(self):
-		from frappe.utils import getdate
-
-		start, end = self.get_period()
+		self.get_period()
 		establishments = self.validate_establishments()
 		branch_amounts = {name: frappe._dict() for name in establishments}
 		for field in (
@@ -307,9 +301,6 @@ class PP30Filing(Document):
 					frappe.throw(_("Only submitted VAT Entries can be selected."))
 				if entry.company != self.company or entry.company_tax_address not in establishments:
 					frappe.throw(_("VAT Entry must match the PP30 Company and establishment."))
-				period_date = entry.tax_invoice_date if doctype == "Purchase VAT Entry" else entry.report_date
-				if not start <= getdate(period_date) <= end:
-					frappe.throw(_("VAT Entry must belong to the PP30 reporting period."))
 				entry.validate_report_details()
 				if entry.company_currency != "THB":
 					frappe.throw(_("VAT Entry must use THB."))
