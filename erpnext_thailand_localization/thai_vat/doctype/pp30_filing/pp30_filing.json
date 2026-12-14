@@ -13,30 +13,41 @@
   "taxpayer_name",
   "tax_id",
   "taxpayer_column",
-  "branch_no",
   "company_tax_address",
+  "company_address_display",
+  "branch_no",
+  "combined_filing_section",
   "combined_filing",
   "combined_approval_reference",
   "combined_approval_date",
-  "company_address_display",
   "period_section",
   "tax_year",
-  "tax_month",
   "filing_type",
-  "additional_filing_number",
   "period_column",
-  "filing_date",
-  "reference_no",
-  "amounts_tab",
-  "amounts_section",
+  "tax_month",
+  "additional_filing_number",
+  "branches_section",
   "use_branch_totals",
   "branches",
+  "amounts_tab",
+  "amounts_section",
+  "get_sales_vat_entry",
+  "sales_entries",
+  "sales_summary_section",
+  "sales_summary_left_column",
+  "amounts_column",
   "sales_amount",
   "zero_rated_sales",
   "exempt_sales",
   "taxable_sales",
-  "amounts_column",
   "output_vat",
+  "entries_tab",
+  "purchase_entries_section",
+  "get_purchase_vat_entry",
+  "purchase_entries",
+  "purchase_summary_section",
+  "purchase_summary_left_column",
+  "purchase_summary_column",
   "purchase_amount",
   "input_vat",
   "settlement_section",
@@ -46,15 +57,13 @@
   "settlement_column",
   "vat_payable",
   "excess_vat",
-  "entries_tab",
-  "get_purchase_vat_entry",
-  "purchase_entries",
-  "get_sales_vat_entry",
-  "sales_entries",
-  "amended_from",
   "more_info_tab",
   "notes_section",
   "remarks",
+  "others_section",
+  "filing_date",
+  "reference_no",
+  "amended_from",
   "connections_tab"
  ],
  "fields": [
@@ -79,7 +88,7 @@
   {
    "fieldname": "taxpayer_name",
    "fieldtype": "Data",
-   "label": "Taxpayer Name",
+   "label": "Name",
    "read_only": 1,
    "reqd": 1
   },
@@ -107,7 +116,7 @@
   {
    "fieldname": "company_tax_address",
    "fieldtype": "Link",
-   "label": "Company Tax Address",
+   "label": "Company Address",
    "options": "Address",
    "reqd": 1
   },
@@ -149,13 +158,12 @@
   {
    "fieldname": "amounts_tab",
    "fieldtype": "Tab Break",
-   "label": "VAT Amounts"
+   "label": "Sales VAT"
   },
   {
-   "description": "Normal filings from submitted VAT Entries. Amounts are in THB. Additional filings and electronic submission are not supported.",
    "fieldname": "amounts_section",
    "fieldtype": "Section Break",
-   "label": "Normal Filing Amounts"
+   "label": "Sales VAT Entry"
   },
   {
    "default": "0",
@@ -227,8 +235,8 @@
   },
   {
    "fieldname": "settlement_section",
-   "fieldtype": "Section Break",
-   "label": "VAT Settlement (THB)"
+   "fieldtype": "Tab Break",
+   "label": "VAT Summary"
   },
   {
    "fieldname": "vat_payable_before_credit",
@@ -252,19 +260,19 @@
   },
   {
    "fieldname": "settlement_column",
-   "fieldtype": "Column Break"
+   "fieldtype": "Section Break"
   },
   {
    "fieldname": "vat_payable",
    "fieldtype": "Currency",
-   "label": "VAT Payable After Credit",
+   "label": "11. VAT Payable After Credit",
    "precision": "2",
    "read_only": 1
   },
   {
    "fieldname": "excess_vat",
    "fieldtype": "Currency",
-   "label": "Excess VAT After Credit",
+   "label": "12. Excess VAT After Credit",
    "precision": "2",
    "read_only": 1
   },
@@ -293,18 +301,18 @@
   {
    "fieldname": "entries_tab",
    "fieldtype": "Tab Break",
-   "label": "VAT Entries"
+   "label": "Purchase VAT"
   },
   {
    "fieldname": "purchase_entries",
    "fieldtype": "Table",
-   "label": "Purchase VAT Entries",
+   "label": "Purchase VAT Entry",
    "options": "PP30 Purchase Entry"
   },
   {
    "fieldname": "sales_entries",
    "fieldtype": "Table",
-   "label": "Sales VAT Entries",
+   "label": "Sales VAT Entry",
    "options": "PP30 Sales Entry"
   },
   {
@@ -318,7 +326,7 @@
   {
    "fieldname": "company_address_display",
    "fieldtype": "Small Text",
-   "label": "Company Address",
+   "label": "Address",
    "read_only": 1
   },
   {
@@ -367,6 +375,48 @@
    "fieldname": "get_sales_vat_entry",
    "fieldtype": "Button",
    "label": "Get Sales VAT Entry"
+  },
+  {
+   "fieldname": "combined_filing_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "branches_section",
+   "fieldtype": "Section Break",
+   "label": "Branches"
+  },
+  {
+   "fieldname": "sales_summary_section",
+   "fieldtype": "Section Break",
+   "label": "Sales VAT Summary"
+  },
+  {
+   "fieldname": "sales_summary_left_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "purchase_entries_section",
+   "fieldtype": "Section Break",
+   "label": "Purchase VAT Entry"
+  },
+  {
+   "fieldname": "purchase_summary_section",
+   "fieldtype": "Section Break",
+   "label": "Purchase VAT Summary"
+  },
+  {
+   "fieldname": "purchase_summary_left_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "purchase_summary_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "others_section",
+   "fieldtype": "Section Break",
+   "label": "Others"
   }
  ],
  "grid_page_length": 50,
@@ -374,7 +424,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 19:44:51.459820",
+ "modified": "2026-12-14 21:19:07.314873",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
