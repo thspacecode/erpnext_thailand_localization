@@ -27,7 +27,9 @@
 | custom_undue_sales_value_added_tax_templates | Table | custom_undue_sales_value_added_tax_account | 0 |
 | custom_undue_value_added_tax_column | Column Break | custom_undue_sales_value_added_tax_templates | 0 |
 | custom_undue_value_added_tax_section | Section Break | custom_purchase_withholding_tax_pnd53_account | 0 |
-| custom_vat_settings_section | Section Break | custom_enable_vat | 0 |
+| custom_vat_credit_carried_forward_account | Link | custom_vat_payable_account | 0 |
+| custom_vat_payable_account | Link | custom_enable_vat | 0 |
+| custom_vat_settings_section | Section Break | custom_vat_credit_carried_forward_account | 0 |
 
 ## Custom Permissions
 
