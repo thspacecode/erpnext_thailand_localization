@@ -10,10 +10,17 @@ from erpnext_thailand_localization.erpnext_thailand_localization.dashboard_chart
 
 
 class TestCurrentYearVAT(TestCase):
+	def setUp(self):
+		"""Load timezone settings before mocking permission-filtered chart reads."""
+		from frappe.utils import nowdate
+
+		nowdate()
+
 	def test_get(self):
 		"""Combine daily totals into twelve months without sharing results between users."""
 		with (
 			patch.object(current_year_vat, "nowdate", return_value="2026-06-15"),
+			patch.object(current_year_vat, "_", side_effect=lambda value: value),
 			patch.object(frappe, "has_permission") as permission,
 			patch.object(
 				frappe,

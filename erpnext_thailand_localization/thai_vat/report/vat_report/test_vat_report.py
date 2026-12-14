@@ -24,8 +24,8 @@ class TestVATReport(TestCase):
 			name=name,
 			company=self.filters.company,
 			docstatus=1,
-			report_date="2026-01-15",
-			tax_invoice_date="2025-12-31",
+			posting_date="2026-02-15",
+			tax_invoice_date="2026-01-15",
 			tax_invoice_number=name,
 			party_name="Supplier Snapshot",
 			tax_id="1234567890123",
@@ -59,15 +59,15 @@ class TestVATReport(TestCase):
 			validate_filters(self.filters)
 
 	def test_execute(self):
-		"""Select submitted snapshots by report date, preserve credits and separate directions."""
-		# Arrange: Report date, not invoice date, controls the period.
+		"""Select submitted snapshots by tax invoice date, preserve credits and separate directions."""
+		# Arrange: Tax invoice date, not posting date, controls the purchase period.
 		self.make_entry("VAT-REPORT-TEST-A")
 		self.make_entry("VAT-REPORT-TEST-B", tax_base=-20, tax_amount=-1.4, branch_code="00001")
 		self.make_entry("VAT-REPORT-TEST-DRAFT", docstatus=0)
 		self.make_entry("VAT-REPORT-TEST-CANCELLED", docstatus=2)
-		self.make_entry("VAT-REPORT-TEST-OUTSIDE", report_date="2026-02-01")
+		self.make_entry("VAT-REPORT-TEST-OUTSIDE", tax_invoice_date="2026-02-01")
 		self.make_entry("VAT-REPORT-TEST-OTHER", company="Other Company")
-		self.make_entry("VAT-REPORT-TEST-SALES", doctype="Sales VAT Entry")
+		self.make_entry("VAT-REPORT-TEST-SALES", doctype="Sales VAT Entry", report_date="2026-01-15")
 		# Mock only Company lookup; execute the real permission-aware database query.
 		company = frappe._dict(
 			name=self.filters.company,

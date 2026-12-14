@@ -86,7 +86,7 @@ def make_vat_entry(source_name: str, target_doc: str | Document | None = None):
 		{
 			"Journal Entry": {
 				"doctype": f"{direction.title()} VAT Entry",
-				"field_map": {"posting_date": "report_date"},
+				"field_map": {"posting_date": "posting_date" if direction == "purchase" else "report_date"},
 				"field_no_map": ["naming_series", "amended_from", "remarks"],
 			}
 		},

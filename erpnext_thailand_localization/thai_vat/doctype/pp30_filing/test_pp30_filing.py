@@ -144,6 +144,7 @@ class TestPP30Filing(TestCase):
 				tax_invoice_date="2026-01-15",
 				tax_id="0105557654321",
 				branch_code="00000",
+				posting_date="2026-01-15",
 				report_date="2026-01-15",
 				vat_details=[dict(vat_category="Taxable", tax_rate=7, **kwargs)],
 			)
@@ -220,6 +221,7 @@ class TestPP30Filing(TestCase):
 				company="Example",
 				company_tax_address=address,
 				company_currency="THB",
+				posting_date="2026-01-15",
 				report_date="2026-01-15",
 				vat_details=[dict(tax_base=base, tax_amount=tax, vat_category="Taxable")],
 			)

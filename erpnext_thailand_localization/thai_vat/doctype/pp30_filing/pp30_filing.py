@@ -193,6 +193,32 @@ class PP30Filing(Document):
 			frappe.throw(_("Select a valid tax year and month."))
 
 	@frappe.whitelist()
+	def add_vat_entries(self, direction: str, entries: list[str] | str):
+		"""Append selected regular-filing entries and recalculate both tables."""
+		self.check_permission("write")
+		if self.docstatus != 0 or self.filing_type != "Regular Filing":
+			frappe.throw(_("Select entries only for a draft Regular Filing."))
+		if direction not in ("purchase", "sales"):
+			frappe.throw(_("Select Purchase or Sales VAT Entries."))
+		entries = frappe.parse_json(entries)
+		if not isinstance(entries, list) or not all(isinstance(name, str) for name in entries):
+			frappe.throw(_("Select a list of VAT Entries."))
+		self.set_company_details()
+		table = f"{direction}_entries"
+		selected = {row.vat_entry for row in self.get(table)}
+		for name in entries:
+			if name not in selected:
+				self.append(
+					table,
+					{
+						"vat_entry": name,
+						**({"allocation_percentage": 100} if direction == "purchase" else {}),
+					},
+				)
+				selected.add(name)
+		self.calculate_from_entries()
+
+	@frappe.whitelist()
 	def get_vat_entries(self):
 		self.check_permission("write")
 		if self.docstatus != 0:
@@ -212,7 +238,10 @@ class PP30Filing(Document):
 				filters={
 					"company": self.company,
 					"company_tax_address": ["in", establishments],
-					"report_date": ["between", [start, end]],
+					("tax_invoice_date" if doctype == "Purchase VAT Entry" else "report_date"): [
+						"between",
+						[start, end],
+					],
 					"docstatus": 1,
 				},
 				fields=["name"],
@@ -278,7 +307,8 @@ class PP30Filing(Document):
 					frappe.throw(_("Only submitted VAT Entries can be selected."))
 				if entry.company != self.company or entry.company_tax_address not in establishments:
 					frappe.throw(_("VAT Entry must match the PP30 Company and establishment."))
-				if not start <= getdate(entry.report_date) <= end:
+				period_date = entry.tax_invoice_date if doctype == "Purchase VAT Entry" else entry.report_date
+				if not start <= getdate(period_date) <= end:
 					frappe.throw(_("VAT Entry must belong to the PP30 reporting period."))
 				entry.validate_report_details()
 				if entry.company_currency != "THB":

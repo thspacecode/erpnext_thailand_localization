@@ -1,8 +1,59 @@
 // Copyright (c) 2026, SpaceCode Co., Ltd. and contributors
 // For license information, please see license.txt
 
+const pp30_selection = "erpnext_thailand_localization.thai_vat.doctype.pp30_filing.selection";
+
 frappe.ui.form.on("PP30 Filing", {
+	async onload(frm) {
+		if (!frm.is_new()) return;
+		const { message } = await frappe.call({
+			method: `${pp30_selection}.get_defaults`,
+			args: { company: frm.doc.company },
+		});
+		const values = Object.fromEntries(
+			Object.entries(message).filter(([field]) => !frm.doc[field])
+		);
+		if (values.company_tax_address) values.branch_no = message.branch_no || "";
+		await frm.set_value(values);
+	},
+	async company(frm) {
+		if (frm.doc.docstatus !== 0 || !frm.doc.company) return;
+		const company = frm.doc.company;
+		const { message } = await frappe.call({
+			method: `${pp30_selection}.get_defaults`,
+			args: { company },
+		});
+		if (frm.doc.company !== company) return;
+		await frm.set_value({
+			taxpayer_name: message.taxpayer_name,
+			tax_id: message.tax_id,
+			company_tax_address: message.company_tax_address || "",
+			branch_no: message.branch_no || "",
+		});
+	},
+	async company_tax_address(frm) {
+		if (frm.doc.docstatus !== 0) return;
+		const address = frm.doc.company_tax_address;
+		if (!address) {
+			await frm.set_value("branch_no", "");
+			return;
+		}
+		const { message } = await frappe.db.get_value("Address", address, "custom_branch_code");
+		if (frm.doc.company_tax_address === address) {
+			await frm.set_value("branch_no", message.custom_branch_code || "");
+		}
+	},
+	get_purchase_vat_entry(frm) {
+		return select_vat_entries(frm, "purchase");
+	},
+	get_sales_vat_entry(frm) {
+		return select_vat_entries(frm, "sales");
+	},
 	setup(frm) {
+		frm.set_query("company_tax_address", () => ({
+			query: "frappe.contacts.doctype.address.address.address_query",
+			filters: { link_doctype: "Company", link_name: frm.doc.company, disabled: 0 },
+		}));
 		frm.set_query("company_tax_address", "branches", () => ({
 			query: "frappe.contacts.doctype.address.address.address_query",
 			filters: { link_doctype: "Company", link_name: frm.doc.company, disabled: 0 },
@@ -37,7 +88,10 @@ frappe.ui.form.on("PP30 Filing", {
 				);
 			}
 		}
-		if (frm.doc.docstatus === 0) {
+		if (
+			frm.doc.docstatus === 0 &&
+			(frm.doc.filing_type !== "Regular Filing" || frm.doc.combined_filing)
+		) {
 			frm.add_custom_button(__("Get VAT Entries"), () => {
 				frappe.confirm(__("Replace the current VAT entry selection?"), () => {
 					frm.call("get_vat_entries").then(() => frm.refresh_fields());
@@ -90,4 +144,64 @@ async function update_purchase_allocation(frm, cdt, cdn, changed_field) {
 	} finally {
 		delete frm.purchase_allocation_updates[cdn];
 	}
+}
+
+async function select_vat_entries(frm, direction) {
+	if (frm.doc.docstatus !== 0 || frm.doc.filing_type !== "Regular Filing") return;
+	if (
+		!frm.doc.company ||
+		!frm.doc.company_tax_address ||
+		!frm.doc.tax_year ||
+		!frm.doc.tax_month
+	) {
+		frappe.msgprint(__("Select Company, Company Tax Address and filing period first."));
+		return;
+	}
+	const doctype = direction === "purchase" ? "Purchase VAT Entry" : "Sales VAT Entry";
+	await frappe.model.with_doctype(doctype);
+	const previous = frappe.datetime.add_months(frappe.datetime.get_today(), -1);
+	const context = {
+		company: frm.doc.company,
+		company_tax_address: frm.doc.company_tax_address,
+		period_start: `${frm.doc.tax_year - 543}-${frm.doc.tax_month}-01`,
+	};
+	const selector = new frappe.ui.form.MultiSelectDialog({
+		doctype,
+		target: frm,
+		size: "extra-large",
+		primary_action_label: __("Get Entries"),
+		columns: ["name", "tax_invoice_date", "party", "tax_base", "tax_amount"],
+		setters: [
+			{
+				fieldname: "invoice_range",
+				fieldtype: "DateRange",
+				label: __("Tax Invoice Date"),
+				default: [
+					moment(previous).startOf("month").format("YYYY-MM-DD"),
+					moment(previous).endOf("month").format("YYYY-MM-DD"),
+				],
+			},
+			{
+				fieldname: "party",
+				fieldtype: "Link",
+				label: direction === "purchase" ? __("Supplier") : __("Customer"),
+				options: direction === "purchase" ? "Supplier" : "Customer",
+			},
+		],
+		get_query: () => ({ query: `${pp30_selection}.get_entries`, filters: context }),
+		async action(entries) {
+			if (!entries.length) return;
+			if (
+				frm.doc.company !== context.company ||
+				frm.doc.company_tax_address !== context.company_tax_address ||
+				`${frm.doc.tax_year - 543}-${frm.doc.tax_month}-01` !== context.period_start
+			) {
+				frappe.throw(__("Filing details changed. Open the selector again."));
+			}
+			await frm.call("add_vat_entries", { direction, entries });
+			frm.dirty();
+			frm.refresh_fields();
+			selector.dialog.hide();
+		},
+	});
 }

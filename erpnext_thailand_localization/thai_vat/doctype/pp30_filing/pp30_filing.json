@@ -47,7 +47,9 @@
   "vat_payable",
   "excess_vat",
   "entries_tab",
+  "get_purchase_vat_entry",
   "purchase_entries",
+  "get_sales_vat_entry",
   "sales_entries",
   "amended_from",
   "more_info_tab",
@@ -134,6 +136,7 @@
    "fieldtype": "Column Break"
   },
   {
+   "default": "Today",
    "fieldname": "filing_date",
    "fieldtype": "Date",
    "label": "Filing Date"
@@ -352,6 +355,18 @@
    "fieldtype": "Int",
    "label": "Additional Filing Number",
    "mandatory_depends_on": "eval:doc.filing_type == \"Additional Filing\""
+  },
+  {
+   "depends_on": "eval:doc.docstatus == 0 && doc.filing_type == \"Regular Filing\"",
+   "fieldname": "get_purchase_vat_entry",
+   "fieldtype": "Button",
+   "label": "Get Purchase VAT Entry"
+  },
+  {
+   "depends_on": "eval:doc.docstatus == 0 && doc.filing_type == \"Regular Filing\"",
+   "fieldname": "get_sales_vat_entry",
+   "fieldtype": "Button",
+   "label": "Get Sales VAT Entry"
   }
  ],
  "grid_page_length": 50,
@@ -359,7 +374,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 15:20:37.120901",
+ "modified": "2026-12-14 19:44:51.459820",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",

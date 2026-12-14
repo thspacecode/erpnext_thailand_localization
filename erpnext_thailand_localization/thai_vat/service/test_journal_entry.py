@@ -78,7 +78,7 @@ class TestJournalVAT(ERPNextThaiTestSuite):
 		self.assertEqual(entry.account, gl.account)
 		self.assertEqual(entry.voucher_type, "Journal Entry")
 		self.assertEqual(entry.voucher_no, source.name)
-		self.assertEqual(getdate(entry.report_date), getdate(source.posting_date))
+		self.assertEqual(getdate(entry.posting_date), getdate(source.posting_date))
 		self.assertFalse(entry.auto_generated)
 		self.assertFalse(entry.party)
 		self.assertFalse(entry.vat_details)

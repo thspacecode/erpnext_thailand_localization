@@ -62,7 +62,7 @@ class TestPurchaseInvoiceVATMixin(TestCase):
 			self.assertFalse(invoice.get_onload("can_create_tax_invoice"))
 
 	def test_validate_vat_invoice_details(self):
-		"""Require all three bill fields for normal VAT, but not undue or unrelated templates."""
+		"""Require supplier bill fields for normal VAT, but not undue or unrelated templates."""
 		# Arrange: Mock only Company configuration; exercise the real custom validation.
 		invoice = PurchaseInvoiceFactory.build(
 			taxes_and_charges="Regular VAT", custom_vat_posting_date="2026-12-01"
@@ -71,7 +71,7 @@ class TestPurchaseInvoiceVATMixin(TestCase):
 		with patch("frappe.get_cached_doc", return_value=company):
 			# Act and assert: A complete invoice passes; each missing bill field blocks submission.
 			invoice.validate_vat_invoice_details()
-			for field in ("bill_no", "bill_date", "custom_vat_posting_date"):
+			for field in ("bill_no", "bill_date"):
 				with self.subTest(field=field):
 					previous = invoice.get(field)
 					invoice.set(field, None)
@@ -111,14 +111,15 @@ class TestPurchaseInvoiceVATLifecycle(ERPNextThaiTestSuite):
 			invoice.submit()
 		invoice.reload()
 		invoice.bill_no = "NORMAL-VAT-UX"
-		invoice.bill_date = invoice.custom_vat_posting_date = invoice.posting_date
+		invoice.bill_date = invoice.posting_date
+		invoice.custom_vat_posting_date = None
 		invoice.save()
 		# Act: Submission automatically submits the VAT register in the same transaction.
 		invoice.submit()
 		invoice.reload()
 		entry = frappe.get_doc("Purchase VAT Entry", invoice.custom_purchase_vat_entry)
 		self.assertEqual(entry.docstatus, 1)
-		self.assertEqual(entry.report_date, invoice.custom_vat_posting_date)
+		self.assertEqual(entry.posting_date, invoice.posting_date)
 		# Assert: Cancelling the register clears both the link and all supplier bill details.
 		entry.cancel()
 		invoice.reload()
@@ -183,3 +184,33 @@ class TestPurchaseInvoiceVATLifecycle(ERPNextThaiTestSuite):
 		invoice.reload()
 		self.assertFalse(invoice.custom_purchase_vat_entry)
 		self.assertFalse(invoice.custom_vat_posting_date)
+
+	def test_undue_conversion_posting_date(self):
+		"""Post conversion after the invoice date without moving the original ledger."""
+		from frappe.utils import add_days, getdate
+
+		# Arrange: Submit an undue invoice without its supplier tax invoice details.
+		invoice = self.make_invoice("Thai Undue VAT - DM")
+		invoice.bill_no = invoice.bill_date = None
+		invoice.insert()
+		invoice.submit()
+		later = add_days(invoice.posting_date, 5)
+		# Act: Recognize VAT five days later through the real conversion service.
+		names = invoice.create_purchase_vat_entry("LATER-VAT", invoice.posting_date, later)
+		entry = frappe.get_doc("Purchase VAT Entry", names[0])
+		self.assertEqual(getdate(entry.posting_date), getdate(later))
+		# Assert: Conversion GL uses the selected date; invoice GL stays on its date.
+		conversion_dates = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Purchase VAT Entry", "voucher_no": entry.name, "is_cancelled": 0},
+			pluck="posting_date",
+		)
+		self.assertTrue(conversion_dates)
+		self.assertEqual(set(conversion_dates), {getdate(later)})
+		invoice_dates = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Purchase Invoice", "voucher_no": invoice.name, "is_cancelled": 0},
+			pluck="posting_date",
+		)
+		self.assertTrue(invoice_dates)
+		self.assertEqual(set(invoice_dates), {getdate(invoice.posting_date)})

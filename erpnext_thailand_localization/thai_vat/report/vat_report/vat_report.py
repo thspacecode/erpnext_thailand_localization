@@ -18,7 +18,10 @@ def execute(filters=None):
 	conditions = {
 		"company": filters.company,
 		"docstatus": 1,
-		"report_date": ["between", [filters.from_date, filters.to_date]],
+		("tax_invoice_date" if filters.vat_type == "Purchase" else "report_date"): [
+			"between",
+			[filters.from_date, filters.to_date],
+		],
 	}
 	if filing:
 		table = "purchase_entries" if filters.vat_type == "Purchase" else "sales_entries"
@@ -59,7 +62,7 @@ def execute(filters=None):
 			"tax_base",
 			"tax_amount",
 			"company_currency",
-			"report_date",
+			"posting_date" if filters.vat_type == "Purchase" else "report_date",
 			"company_tax_address",
 			"voucher_type",
 			"voucher_no",
@@ -198,7 +201,12 @@ def get_columns(vat_type):
 			"options": "company_currency",
 			"width": 140,
 		},
-		{"fieldname": "report_date", "label": _("Report Date"), "fieldtype": "Date", "width": 120},
+		{
+			"fieldname": "posting_date" if vat_type == "Purchase" else "report_date",
+			"label": _("Posting Date") if vat_type == "Purchase" else _("Report Date"),
+			"fieldtype": "Date",
+			"width": 120,
+		},
 		{
 			"fieldname": "company_tax_address",
 			"label": _("Company Tax Address"),
