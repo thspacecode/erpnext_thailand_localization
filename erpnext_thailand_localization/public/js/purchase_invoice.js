@@ -10,12 +10,16 @@ frappe.ui.form.on("Purchase Invoice", {
 				{
 					fieldname: "tax_invoice_number",
 					label: __("Tax Invoice No"),
+					default: frm.doc.bill_no,
+					read_only: Boolean(frm.doc.bill_no),
 					fieldtype: "Data",
 					reqd: 1,
 				},
 				{
 					fieldname: "tax_invoice_date",
 					label: __("Tax Invoice Date"),
+					default: frm.doc.bill_date,
+					read_only: Boolean(frm.doc.bill_date),
 					fieldtype: "Date",
 					reqd: 1,
 					onchange() {
@@ -25,6 +29,7 @@ frappe.ui.form.on("Purchase Invoice", {
 				{
 					fieldname: "tax_posting_date",
 					label: __("Tax Posting Date"),
+					default: frm.doc.custom_vat_posting_date || frm.doc.bill_date,
 					fieldtype: "Date",
 					reqd: 1,
 				},
@@ -54,13 +59,8 @@ frappe.ui.form.on("Purchase Invoice", {
 		dialog.show();
 	},
 	refresh(frm) {
-		frm.set_df_property("custom_vat_posting_date", "read_only", true);
-		for (const fieldname of ["bill_no", "bill_date"]) {
-			frm.set_df_property(
-				fieldname,
-				"read_only",
-				Boolean(frm.doc.__onload?.has_purchase_vat_entry)
-			);
+		for (const fieldname of ["bill_no", "bill_date", "custom_vat_posting_date"]) {
+			frm.set_df_property(fieldname, "read_only", frm.doc.docstatus !== 0);
 		}
 		if (
 			frm.doc.docstatus === 1 &&

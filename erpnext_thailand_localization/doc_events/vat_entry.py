@@ -207,7 +207,9 @@ def on_submit(doc, method=None):
 			}
 			for row in rows
 		]
-		create_entries(doc.doctype, doc.name, details, **header)
+		entries = create_entries(doc.doctype, doc.name, details, **header)
+		if doc.doctype == "Purchase Invoice" and entries:
+			doc.custom_purchase_vat_entry = entries[0].name
 
 
 def before_cancel(doc, method=None):
@@ -221,8 +223,8 @@ def before_cancel(doc, method=None):
 
 
 def clear_purchase_invoice_tax_details(doc, method=None):
-	"""Clear all supplier tax details after cancelling the last active undue VAT entry."""
-	if not doc.undue_vat_account or doc.voucher_type != "Purchase Invoice":
+	"""Clear the source link and bill details after cancelling its last active VAT entry."""
+	if doc.voucher_type != "Purchase Invoice":
 		return
 	invoice = frappe.get_doc("Purchase Invoice", doc.voucher_no, for_update=True)
 	if frappe.db.exists(
@@ -234,6 +236,20 @@ def clear_purchase_invoice_tax_details(doc, method=None):
 	frappe.db.set_value(
 		"Purchase Invoice",
 		invoice.name,
-		{"bill_no": "", "bill_date": None, "custom_vat_posting_date": None},
+		{
+			"bill_no": "",
+			"bill_date": None,
+			"custom_vat_posting_date": None,
+			"custom_purchase_vat_entry": None,
+		},
 	)
 	frappe.clear_document_cache("Purchase Invoice", invoice.name)
+
+
+def link_purchase_vat_entry(doc, method=None):
+	"""Link a submitted purchase register to its source Purchase Invoice."""
+	if doc.voucher_type == "Purchase Invoice":
+		frappe.db.set_value(
+			"Purchase Invoice", doc.voucher_no, "custom_purchase_vat_entry", doc.name, update_modified=False
+		)
+		frappe.clear_document_cache("Purchase Invoice", doc.voucher_no)

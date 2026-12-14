@@ -14,6 +14,23 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 		super().onload()
 		self.set_vat_flags()
 
+	def before_submit(self):
+		super().before_submit()
+		self.validate_vat_invoice_details()
+
+	def validate_vat_invoice_details(self):
+		"""Require supplier tax details only when submitting a normal VAT template."""
+		company = frappe.get_cached_doc("Company", self.company)
+		templates = {row.tax_template for row in company.get("custom_purchase_vat_templates") or []}
+		if self.taxes_and_charges in templates and not all(
+			self.get(field) for field in ("bill_no", "bill_date", "custom_vat_posting_date")
+		):
+			frappe.throw(
+				_(
+					"Supplier Invoice No, Supplier Invoice Date and Tax Posting Date are required before submission."
+				)
+			)
+
 	def set_vat_flags(self):
 		"""Set tax invoice action and field-lock flags for submitted invoices."""
 		if self.docstatus == 1:

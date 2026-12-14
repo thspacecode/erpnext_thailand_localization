@@ -184,6 +184,7 @@ doc_events = {
 		"before_cancel": "erpnext_thailand_localization.doc_events.vat_entry.before_cancel",
 	},
 	"Purchase VAT Entry": {
+		"on_submit": "erpnext_thailand_localization.doc_events.vat_entry.link_purchase_vat_entry",
 		"on_cancel": "erpnext_thailand_localization.doc_events.vat_entry.clear_purchase_invoice_tax_details",
 	},
 }
