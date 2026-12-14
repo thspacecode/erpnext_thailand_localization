@@ -284,6 +284,7 @@ class TestAutomaticVATSubmission(ERPNextThaiTestSuite):
 					invoice.company_address = "Dunder Mifflin-Billing"
 					invoice.customer_address = address
 				else:
+					invoice.custom_vat_posting_date = invoice.posting_date
 					invoice.supplier = "Hammermill Paper Company"
 					invoice.billing_address = "Dunder Mifflin-Billing"
 					invoice.supplier_address = address
