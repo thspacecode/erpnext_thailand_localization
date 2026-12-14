@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useCall } from "frappe-ui";
+import { List, ListCell, ListHeader, ListHeaderCell, ListRow } from "frappe-ui/list";
 import { useHost } from "@framework/ui/island";
 
 const props = defineProps({
@@ -75,33 +76,38 @@ function open_filing(event, name) {
 			{{ __("Could not load linked filings. Reopen the Filing tab to try again.") }}
 		</p>
 		<p v-else-if="!rows.length" class="text-ink-gray-6">{{ __("No linked PP30 filings.") }}</p>
-		<table v-else class="w-full border-collapse text-left" :aria-label="__('PP30 Filings')">
-			<thead>
-				<tr class="bg-surface-gray-2">
-					<th
-						v-for="label in [__('PP30 Link'), __('Month'), __('Year')]"
-						:key="label"
-						scope="col"
-						class="border border-outline-gray-2 px-3 py-2 font-medium"
-					>
-						{{ label }}
-					</th>
-				</tr>
-			</thead>
-			<tbody>
-				<tr v-for="row in rows" :key="row.name">
-					<td class="border border-outline-gray-2 px-3 py-2">
+		<div v-else class="overflow-x-auto">
+			<List
+				:columns="['minmax(12rem, 1fr)', '6rem', '6rem']"
+				:row-height="40"
+				:aria-label="__('PP30 Filings')"
+			>
+				<ListHeader>
+					<ListHeaderCell>{{ __("PP30 Link") }}</ListHeaderCell>
+					<ListHeaderCell>{{ __("Month") }}</ListHeaderCell>
+					<ListHeaderCell>{{ __("Year") }}</ListHeaderCell>
+				</ListHeader>
+				<ListRow v-for="row in rows" :key="row.name">
+					<ListCell>
 						<a
 							:href="`/app/pp30-filing/${encodeURIComponent(row.name)}`"
-							class="underline hover:text-ink-gray-6"
+							class="truncate text-base text-ink-gray-8 hover:underline focus-visible:underline"
 							@click="open_filing($event, row.name)"
 							>{{ row.name }}</a
 						>
-					</td>
-					<td class="border border-outline-gray-2 px-3 py-2">{{ row.tax_month }}</td>
-					<td class="border border-outline-gray-2 px-3 py-2">{{ row.tax_year }}</td>
-				</tr>
-			</tbody>
-		</table>
+					</ListCell>
+					<ListCell
+						><span class="text-base tabular-nums text-ink-gray-7">{{
+							row.tax_month
+						}}</span></ListCell
+					>
+					<ListCell
+						><span class="text-base tabular-nums text-ink-gray-7">{{
+							row.tax_year
+						}}</span></ListCell
+					>
+				</ListRow>
+			</List>
+		</div>
 	</div>
 </template>
