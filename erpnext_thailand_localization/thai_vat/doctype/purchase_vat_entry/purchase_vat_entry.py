@@ -35,8 +35,8 @@ class PurchaseVATEntry(VATEntryController):
 		naming_series: DF.Literal["PVAT-.YYYY.-.#####"]
 		party: DF.Link
 		party_name: DF.Data | None
+		posting_date: DF.Date
 		remarks: DF.SmallText | None
-		report_date: DF.Date | None
 		tax_amount: DF.Currency
 		tax_base: DF.Currency
 		tax_id: DF.Data | None
@@ -53,7 +53,29 @@ class PurchaseVATEntry(VATEntryController):
 
 	def validate(self):
 		super().validate()
+		self.validate_posting_date()
 		self.validate_conversion()
+
+	def validate_posting_date(self):
+		"""Keep VAT accounting dates valid and tied to their posting source."""
+		if (
+			self.posting_date
+			and self.tax_invoice_date
+			and getdate(self.posting_date) < getdate(self.tax_invoice_date)
+		):
+			frappe.throw(_("Posting Date must be on or after Tax Invoice Date."))
+		previous = self.get_doc_before_save()
+		if (
+			previous
+			and (previous.docstatus == 1 or previous.auto_generated)
+			and getdate(self.posting_date) != getdate(previous.posting_date)
+		):
+			frappe.throw(_("Cancel and amend the Purchase VAT Entry to change Posting Date."))
+		if self.voucher_type == "Purchase Invoice":
+			invoice = frappe.get_doc("Purchase Invoice", self.voucher_no)
+			expected = invoice.custom_vat_posting_date if self.undue_vat_account else invoice.posting_date
+			if self.posting_date and expected and getdate(self.posting_date) != getdate(expected):
+				frappe.throw(_("Posting Date must match the source VAT accounting date."))
 
 	def validate_conversion(self):
 		"""Tie conversion amounts and accounts to the submitted source tax rows."""
@@ -110,7 +132,7 @@ class PurchaseVATEntry(VATEntryController):
 			taxes,
 			tax_invoice_number=self.tax_invoice_number,
 			tax_invoice_date=self.tax_invoice_date,
-			report_date=self.report_date,
+			posting_date=self.posting_date,
 		)
 		expected = sorted(
 			(row.vat_category, flt(row.get("rate")), flt(row.tax_base, 2), flt(row.tax_amount, 2))
@@ -134,7 +156,7 @@ class PurchaseVATEntry(VATEntryController):
 			entries.append(
 				frappe._dict(
 					company=self.company,
-					posting_date=self.report_date,
+					posting_date=self.posting_date,
 					voucher_type=self.doctype,
 					voucher_no=self.name,
 					account=account,

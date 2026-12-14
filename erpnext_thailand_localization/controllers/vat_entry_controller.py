@@ -131,9 +131,14 @@ class VATEntryController(Document):
 			frappe.throw(_("Company Tax Address must belong to the selected Company."))
 
 	def validate_report_details(self):
-		for field in ("tax_invoice_number", "tax_invoice_date", "report_date"):
+		date_field = "posting_date" if self.direction == "purchase" else "report_date"
+		for field in ("tax_invoice_number", "tax_invoice_date", date_field):
 			if not self.get(field):
-				frappe.throw(_("Tax invoice number, date and report date are required before submission."))
+				frappe.throw(
+					_(
+						"Tax invoice number, tax invoice date and accounting/reporting date are required before submission."
+					)
+				)
 		if (
 			not self.tax_id
 			or not self.tax_id.isascii()

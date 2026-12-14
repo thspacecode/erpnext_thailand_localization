@@ -25,7 +25,7 @@ def source_details(invoice):
 			company_tax_address=invoice.get("billing_address"),
 			tax_invoice_number=invoice.get("bill_no"),
 			tax_invoice_date=invoice.get("bill_date"),
-			report_date=invoice.get("custom_vat_posting_date") or invoice.posting_date,
+			posting_date=invoice.posting_date,
 		)
 	return dict(
 		direction="Sales",
@@ -195,7 +195,7 @@ def on_submit(doc, method=None):
 			"company_tax_address",
 			"tax_invoice_number",
 			"tax_invoice_date",
-			"report_date",
+			"posting_date" if doc.doctype == "Purchase Invoice" else "report_date",
 		)
 		header = {field: rows[0].get(field) for field in header_fields}
 		if any(row.get(field) != header[field] for row in rows for field in header_fields):

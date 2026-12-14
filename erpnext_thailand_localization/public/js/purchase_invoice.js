@@ -22,14 +22,11 @@ frappe.ui.form.on("Purchase Invoice", {
 					read_only: Boolean(frm.doc.bill_date),
 					fieldtype: "Date",
 					reqd: 1,
-					onchange() {
-						dialog.set_value("tax_posting_date", dialog.get_value("tax_invoice_date"));
-					},
 				},
 				{
 					fieldname: "tax_posting_date",
-					label: __("Tax Posting Date"),
-					default: frm.doc.custom_vat_posting_date || frm.doc.bill_date,
+					label: __("Posting Date"),
+					default: frappe.datetime.get_today(),
 					fieldtype: "Date",
 					reqd: 1,
 				},

@@ -36,7 +36,7 @@ class TestPurchaseVatConversion(TestCase):
 					[tax],
 					tax_invoice_number="TAX-1",
 					tax_invoice_date="2026-01-01",
-					report_date="2026-01-01",
+					posting_date="2026-01-01",
 				)
 				self.assertEqual(rows[0]["tax_base"], expected_base)
 				self.assertEqual(rows[0]["tax_amount"], after)

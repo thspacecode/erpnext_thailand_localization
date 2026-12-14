@@ -23,13 +23,9 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 		company = frappe.get_cached_doc("Company", self.company)
 		templates = {row.tax_template for row in company.get("custom_purchase_vat_templates") or []}
 		if self.taxes_and_charges in templates and not all(
-			self.get(field) for field in ("bill_no", "bill_date", "custom_vat_posting_date")
+			self.get(field) for field in ("bill_no", "bill_date")
 		):
-			frappe.throw(
-				_(
-					"Supplier Invoice No, Supplier Invoice Date and Tax Posting Date are required before submission."
-				)
-			)
+			frappe.throw(_("Supplier Invoice No and Supplier Invoice Date are required before submission."))
 
 	def set_vat_flags(self):
 		"""Set tax invoice action and field-lock flags for submitted invoices."""
@@ -105,6 +101,8 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 		taxes = [row for row in invoice.taxes if account and row.account_head == account]
 		if not taxes:
 			frappe.throw(_("Tax Invoice requires purchase undue VAT on the invoice."))
+		if getdate(tax_posting_date) < getdate(tax_invoice_date):
+			frappe.throw(_("Posting Date must be on or after Tax Invoice Date."))
 		invoice.bill_no = invoice.bill_no or tax_invoice_number
 		invoice.bill_date = invoice.bill_date or tax_invoice_date
 		invoice.custom_vat_posting_date = tax_posting_date
@@ -114,7 +112,7 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 			taxes,
 			tax_invoice_number=invoice.bill_no,
 			tax_invoice_date=invoice.bill_date,
-			report_date=invoice.get("custom_vat_posting_date") or invoice.bill_date,
+			posting_date=invoice.get("custom_vat_posting_date") or invoice.bill_date,
 		)
 		branch_code = None
 		if invoice.get("supplier_address"):
@@ -137,7 +135,7 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 			company_tax_address=invoice.get("billing_address"),
 			tax_invoice_number=invoice.bill_no,
 			tax_invoice_date=invoice.bill_date,
-			report_date=invoice.custom_vat_posting_date,
+			posting_date=invoice.custom_vat_posting_date,
 			undue_vat_account=account,
 			conversion_cost_center=taxes[0].get("cost_center") or invoice.get("cost_center"),
 		)

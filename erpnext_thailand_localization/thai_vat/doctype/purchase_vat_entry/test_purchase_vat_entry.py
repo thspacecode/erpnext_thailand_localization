@@ -75,3 +75,42 @@ class TestPurchaseVATLedger(unittest.TestCase):
 			entry.vat_details[0].tax_amount = 8
 			with self.assertRaisesRegex(frappe.ValidationError, "match the source invoice tax amounts"):
 				entry.validate_conversion()
+
+
+class TestPurchaseVATPostingDate(unittest.TestCase):
+	def test_validate_posting_date(self):
+		"""Allow later VAT posting but reject dates before the supplier tax invoice."""
+		# Arrange: A journal-backed entry has an independent accounting date.
+		entry = frappe.get_doc(
+			doctype="Purchase VAT Entry",
+			voucher_type="Journal Entry",
+			tax_invoice_date="2026-10-31",
+			posting_date="2026-11-05",
+		)
+		# Act and assert: Later and same-day accounting are valid.
+		entry.validate_posting_date()
+		entry.posting_date = "2026-10-31"
+		entry.validate_posting_date()
+		entry.posting_date = "2026-10-30"
+		with self.assertRaisesRegex(frappe.ValidationError, "on or after Tax Invoice Date"):
+			entry.validate_posting_date()
+
+	def test_source_posting_date(self):
+		"""Regular VAT follows invoice posting; undue VAT follows its conversion date."""
+		# Arrange: Invoice accounting and undue conversion occur in different months.
+		entry = frappe.get_doc(
+			doctype="Purchase VAT Entry",
+			voucher_type="Purchase Invoice",
+			voucher_no="PI",
+			tax_invoice_date="2026-10-31",
+			posting_date="2026-10-31",
+		)
+		invoice = frappe._dict(posting_date="2026-10-31", custom_vat_posting_date="2026-11-05")
+		with patch("frappe.get_doc", return_value=invoice):
+			# Act and assert: Ordinary VAT cannot choose another ledger date.
+			entry.validate_posting_date()
+			entry.posting_date = "2026-11-05"
+			with self.assertRaisesRegex(frappe.ValidationError, "source VAT accounting date"):
+				entry.validate_posting_date()
+			entry.undue_vat_account = "Undue VAT"
+			entry.validate_posting_date()

@@ -164,7 +164,11 @@ class VATEntryControllerTest:
 					party_name="Invoice Name",
 					tax_invoice_number="TAX-1",
 					tax_invoice_date="2026-11-01",
-					report_date="2026-11-01",
+					**(
+						{"posting_date": "2026-11-01"}
+						if self.entry_doctype == "Purchase VAT Entry"
+						else {"report_date": "2026-11-01"}
+					),
 					tax_id="0105551234567",
 					branch_code="00000",
 					vat_category="Taxable",

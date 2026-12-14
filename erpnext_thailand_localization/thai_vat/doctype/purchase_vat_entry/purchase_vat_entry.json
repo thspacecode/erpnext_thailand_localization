@@ -16,7 +16,7 @@
   "tax_invoice_number",
   "tax_invoice_date",
   "tax_invoice_column",
-  "report_date",
+  "posting_date",
   "tax_invoice_attachment",
   "main_section",
   "company",
@@ -100,12 +100,6 @@
    "fieldtype": "Date",
    "in_list_view": 1,
    "label": "Tax Invoice Date"
-  },
-  {
-   "fieldname": "report_date",
-   "fieldtype": "Date",
-   "in_standard_filter": 1,
-   "label": "Report Date"
   },
   {
    "fieldname": "tax_invoice_attachment",
@@ -308,6 +302,15 @@
    "fieldtype": "Vue Component",
    "label": "PP30 Filings",
    "options": "erpnext_thailand_localization.vat_filings"
+  },
+  {
+   "default": "Today",
+   "description": "VAT accounting date. Must be on or after Tax Invoice Date.",
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "in_standard_filter": 1,
+   "label": "Posting Date",
+   "reqd": 1
   }
  ],
  "grid_page_length": 50,
@@ -315,7 +318,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 14:14:06.059112",
+ "modified": "2026-12-14 20:28:55.846265",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Purchase VAT Entry",

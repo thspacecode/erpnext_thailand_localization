@@ -97,6 +97,7 @@ def create_entries(
 	tax_invoice_number: str | None = None,
 	tax_invoice_date: str | date | None = None,
 	report_date: str | date | None = None,
+	posting_date: str | date | None = None,
 	undue_vat_account: str | None = None,
 	conversion_cost_center: str | None = None,
 ) -> list[VATEntry]:
@@ -144,7 +145,7 @@ def create_entries(
 			company_tax_address=company_tax_address,
 			tax_invoice_number=tax_invoice_number,
 			tax_invoice_date=tax_invoice_date,
-			report_date=report_date,
+			**({"posting_date": posting_date} if direction == "Purchase" else {"report_date": report_date}),
 			undue_vat_account=undue_vat_account,
 			conversion_cost_center=conversion_cost_center,
 			voucher_type=source.doctype,

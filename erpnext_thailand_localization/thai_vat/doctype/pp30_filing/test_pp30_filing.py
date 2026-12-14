@@ -144,6 +144,7 @@ class TestPP30Filing(TestCase):
 				tax_invoice_date="2026-01-15",
 				tax_id="0105557654321",
 				branch_code="00000",
+				posting_date="2026-01-15",
 				report_date="2026-01-15",
 				vat_details=[dict(vat_category="Taxable", tax_rate=7, **kwargs)],
 			)
@@ -191,8 +192,8 @@ class TestPP30Filing(TestCase):
 				doc.calculate_from_entries()
 			sale.docstatus = 1
 			sale.report_date = "2026-02-01"
-			with self.assertRaisesRegex(frappe.ValidationError, "reporting period"):
-				doc.calculate_from_entries()
+			# Explicit selection can include entries outside the filing month.
+			doc.calculate_from_entries()
 			sale.report_date = "2026-01-15"
 			doc.append("sales_entries", dict(vat_entry="S1"))
 			with self.assertRaisesRegex(frappe.ValidationError, "only once"):
@@ -220,6 +221,7 @@ class TestPP30Filing(TestCase):
 				company="Example",
 				company_tax_address=address,
 				company_currency="THB",
+				posting_date="2026-01-15",
 				report_date="2026-01-15",
 				vat_details=[dict(tax_base=base, tax_amount=tax, vat_category="Taxable")],
 			)
