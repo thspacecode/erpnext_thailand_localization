@@ -42,6 +42,8 @@
   "amounts_column",
   "undue_vat_account",
   "conversion_cost_center",
+  "filing_tab",
+  "filings",
   "more_info_tab",
   "additional_references_section",
   "amended_from",
@@ -295,6 +297,17 @@
   {
    "fieldname": "vat_totals_left_column",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "filing_tab",
+   "fieldtype": "Tab Break",
+   "label": "Filing"
+  },
+  {
+   "fieldname": "filings",
+   "fieldtype": "Vue Component",
+   "label": "PP30 Filings",
+   "options": "erpnext_thailand_localization.vat_filings"
   }
  ],
  "grid_page_length": 50,
@@ -302,7 +315,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-10 14:20:34.508822",
+ "modified": "2026-12-14 14:14:06.059112",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Purchase VAT Entry",
