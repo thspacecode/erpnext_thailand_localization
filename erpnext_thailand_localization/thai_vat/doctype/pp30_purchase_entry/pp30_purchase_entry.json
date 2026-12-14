@@ -23,7 +23,6 @@
   },
   {
    "default": "100",
-   "description": "0% for prohibited input VAT; 100% for fully claimable VAT.",
    "fieldname": "allocation_percentage",
    "fieldtype": "Percent",
    "in_list_view": 1,
@@ -49,7 +48,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 16:58:13.717236",
+ "modified": "2026-12-14 19:22:50.501749",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Purchase Entry",
