@@ -9,8 +9,7 @@
  "field_order": [
   "vat_entry",
   "allocation_percentage",
-  "claimable_vat",
-  "non_claimable_vat"
+  "claimable_vat"
  ],
  "fields": [
   {
@@ -35,12 +34,6 @@
    "fieldtype": "Currency",
    "in_list_view": 1,
    "label": "Claimable VAT"
-  },
-  {
-   "fieldname": "non_claimable_vat",
-   "fieldtype": "Currency",
-   "label": "Non-claimable VAT",
-   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -48,7 +41,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 19:22:50.501749",
+ "modified": "2026-12-14 19:26:07.952127",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Purchase Entry",

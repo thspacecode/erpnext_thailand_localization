@@ -16,7 +16,6 @@ class PP30PurchaseEntry(Document):
 
 		allocation_percentage: DF.Percent
 		claimable_vat: DF.Currency
-		non_claimable_vat: DF.Currency
 		parent: DF.Data
 		parentfield: DF.Data
 		parenttype: DF.Data

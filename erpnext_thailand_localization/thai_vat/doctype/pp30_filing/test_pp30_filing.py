@@ -172,7 +172,6 @@ class TestPP30Filing(TestCase):
 			doc.purchase_entries[0].allocation_percentage = 60
 			doc.calculate_from_entries()
 			self.assertEqual(doc.input_vat, Decimal("21.00"))
-			self.assertEqual(doc.purchase_entries[0].non_claimable_vat, Decimal("14.00"))
 			self.assertEqual(doc.vat_payable, Decimal("42.00"))
 			doc.purchase_entries[0].allocation_percentage = 0
 			doc.calculate_from_entries()
@@ -382,7 +381,6 @@ class TestPP30Filing(TestCase):
 			doc.set_purchase_allocation(row, entry)
 			self.assertEqual(row.allocation_percentage, 30)
 			self.assertEqual(row.claimable_vat, 21)
-			self.assertEqual(row.non_claimable_vat, 49)
 			# Editing the percentage recalculates the amount.
 			row.allocation_percentage = 60
 			row.claimable_vat = 70
@@ -393,7 +391,6 @@ class TestPP30Filing(TestCase):
 			row.claimable_vat = 0
 			doc.set_purchase_allocation(row, entry)
 			self.assertEqual(row.allocation_percentage, 0)
-			self.assertEqual(row.non_claimable_vat, 70)
 			row.allocation_percentage = 100
 			row.claimable_vat = 71
 			with self.assertRaisesRegex(frappe.ValidationError, "between zero and the VAT Entry amount"):

@@ -331,7 +331,6 @@ class PP30Filing(Document):
 			percentage = claim / total * 100 if total else Decimal(100)
 			row.allocation_percentage = percentage
 		row.claimable_vat = get_claimable_vat(frappe._dict(tax_amount=total), percentage / 100)
-		row.non_claimable_vat = total - row.claimable_vat
 
 	def set_branch_totals(self, branch_amounts=None):
 		"""Build establishment rows from validated VAT Entry totals."""

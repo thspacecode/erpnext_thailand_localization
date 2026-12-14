@@ -86,7 +86,6 @@ async function update_purchase_allocation(frm, cdt, cdn, changed_field) {
 		await frappe.model.set_value(cdt, cdn, {
 			allocation_percentage: percentage,
 			claimable_vat: claim,
-			non_claimable_vat: flt(total - claim, 2),
 		});
 	} finally {
 		delete frm.purchase_allocation_updates[cdn];
