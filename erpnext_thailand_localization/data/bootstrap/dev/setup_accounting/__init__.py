@@ -29,6 +29,8 @@ class SetupAccountingDev(SetupAccounting):
 			{
 				"tax_id": "0105555000001",
 				"custom_enable_vat": 1,
+				"custom_vat_payable_account": "VAT Payable - DM",
+				"custom_vat_credit_carried_forward_account": "VAT Credit Carried Forward - DM",
 				"custom_sales_vat_templates": [{"tax_template": sales_template.name}],
 				"custom_purchase_vat_templates": [{"tax_template": purchase_template.name}],
 				"custom_enable_undue_sales_vat": 1,
