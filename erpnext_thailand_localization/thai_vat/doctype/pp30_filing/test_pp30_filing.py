@@ -5,6 +5,26 @@ import frappe
 
 
 class TestPP30Filing(TestCase):
+	def test_validate_filing_type(self):
+		"""Require a positive additional number and clear it for regular filings."""
+		# Arrange: Additional filings identify their sequence with a positive integer.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing", filing_type="Additional Filing", additional_filing_number=2
+		)
+		# Act and assert: Accept the sequence, but reject zero and negative numbers.
+		doc.validate_filing_type()
+		self.assertEqual(doc.additional_filing_number, 2)
+		for number in (None, 0, -1):
+			with self.subTest(number=number):
+				doc.additional_filing_number = number
+				with self.assertRaisesRegex(frappe.ValidationError, "must be greater than zero"):
+					doc.validate_filing_type()
+		# Regular filings must not retain an old additional sequence.
+		doc.filing_type = "Regular Filing"
+		doc.additional_filing_number = 2
+		doc.validate_filing_type()
+		self.assertEqual(doc.additional_filing_number, 0)
+
 	def test_calculate_amounts(self):
 		"""Calculate normal-filing VAT and apply prior-period credit without a fixed tax rate."""
 		# Arrange: Sales contain 200 zero-rated and 100 exempt; credit is 10.

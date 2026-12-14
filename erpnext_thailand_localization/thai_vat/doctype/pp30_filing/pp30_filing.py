@@ -25,6 +25,7 @@ class PP30Filing(Document):
 			PP30SalesEntry,
 		)
 
+		additional_filing_number: DF.Int
 		amended_from: DF.Link | None
 		branch_no: DF.Data
 		branches: DF.Table[PP30Branch]
@@ -39,6 +40,7 @@ class PP30Filing(Document):
 		excess_vat_before_credit: DF.Currency
 		exempt_sales: DF.Currency
 		filing_date: DF.Date | None
+		filing_type: DF.Literal["Regular Filing", "Additional Filing"]
 		input_vat: DF.Currency
 		output_vat: DF.Currency
 		purchase_amount: DF.Currency
@@ -61,10 +63,18 @@ class PP30Filing(Document):
 	def validate(self):
 		if self.use_branch_totals:
 			frappe.throw(_("Select VAT Entries instead of manual branch totals."))
+		self.validate_filing_type()
 		self.set_company_details()
 		self.validate_establishments()
 		self.validate_taxpayer()
 		self.calculate_from_entries()
+
+	def validate_filing_type(self):
+		if self.filing_type == "Additional Filing":
+			if not self.additional_filing_number or self.additional_filing_number < 1:
+				frappe.throw(_("Additional Filing Number must be greater than zero."))
+		else:
+			self.additional_filing_number = 0
 
 	def validate_establishments(self):
 		"""Validate selected establishments and the Company's recorded combined-filing approval."""
