@@ -285,25 +285,8 @@ class PP30Filing(Document):
 					frappe.throw(_("VAT Entry must use THB."))
 				if self.get_other_return(doctype, entry.name):
 					frappe.throw(_("VAT Entry is already used by another submitted PP30."))
-				from erpnext_thailand_localization.thai_vat.service.reverse_vat import (
-					amount,
-					get_claimable_vat,
-				)
-
-				ratio = Decimal(1)
 				if doctype == "Purchase VAT Entry":
-					ratio = (
-						amount(100 if row.allocation_percentage is None else row.allocation_percentage) / 100
-					)
-					row.claimable_vat = get_claimable_vat(
-						frappe._dict(
-							tax_amount=sum(amount(detail.tax_amount) for detail in entry.vat_details)
-						),
-						ratio,
-					)
-					row.non_claimable_vat = (
-						sum(amount(detail.tax_amount) for detail in entry.vat_details) - row.claimable_vat
-					)
+					self.set_purchase_allocation(row, entry)
 				target = branch_amounts[entry.company_tax_address]
 				if doctype == "Purchase VAT Entry":
 					target.input_vat = (target.get("input_vat") or Decimal("0.00")) + row.claimable_vat
@@ -326,6 +309,29 @@ class PP30Filing(Document):
 		self.use_branch_totals = 0
 		self.calculate_amounts()
 		self.set_branch_totals(branch_amounts)
+
+	def set_purchase_allocation(self, row, entry):
+		"""Use a changed claim amount to derive its percentage; otherwise use the percentage."""
+		from erpnext_thailand_localization.thai_vat.service.reverse_vat import amount, get_claimable_vat
+
+		total = sum((amount(detail.tax_amount) for detail in entry.vat_details), Decimal(0))
+		previous = self.get_doc_before_save()
+		before = (
+			next((item for item in previous.purchase_entries if item.name == row.name), None)
+			if previous
+			else None
+		)
+		percentage = amount(100 if row.allocation_percentage is None else row.allocation_percentage)
+		claim = amount(row.claimable_vat).quantize(Decimal("0.01"))
+		amount_changed = before and claim != amount(before.claimable_vat)
+		percentage_changed = before and percentage != amount(before.allocation_percentage)
+		if (amount_changed and not percentage_changed) or (not before and claim and percentage == 100):
+			if not min(total, 0) <= claim <= max(total, 0):
+				frappe.throw(_("Claimable VAT must be between zero and the VAT Entry amount."))
+			percentage = claim / total * 100 if total else Decimal(100)
+			row.allocation_percentage = percentage
+		row.claimable_vat = get_claimable_vat(frappe._dict(tax_amount=total), percentage / 100)
+		row.non_claimable_vat = total - row.claimable_vat
 
 	def set_branch_totals(self, branch_amounts=None):
 		"""Build establishment rows from validated VAT Entry totals."""

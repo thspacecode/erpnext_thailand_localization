@@ -365,3 +365,36 @@ class TestPP30Filing(TestCase):
 				doc.set_company_details()
 			self.assertEqual(doc.taxpayer_name, "Updated Company")
 			self.assertEqual(doc.company_address_display, "Original Road")
+
+	def test_set_purchase_allocation(self):
+		"""Keep a user-edited claim amount and percentage linked on save."""
+		from unittest.mock import patch
+
+		# Arrange: The saved row claimed all 70 of input VAT.
+		doc = frappe.get_doc(doctype="PP30 Filing")
+		before = frappe._dict(
+			purchase_entries=[frappe._dict(name="ROW", allocation_percentage=100, claimable_vat=70)]
+		)
+		row = frappe._dict(name="ROW", allocation_percentage=100, claimable_vat=21)
+		entry = frappe._dict(vat_details=[frappe._dict(tax_amount=70)])
+		with patch.object(doc, "get_doc_before_save", return_value=before):
+			# Act and assert: Editing the amount derives 30%, not the old 100%.
+			doc.set_purchase_allocation(row, entry)
+			self.assertEqual(row.allocation_percentage, 30)
+			self.assertEqual(row.claimable_vat, 21)
+			self.assertEqual(row.non_claimable_vat, 49)
+			# Editing the percentage recalculates the amount.
+			row.allocation_percentage = 60
+			row.claimable_vat = 70
+			doc.set_purchase_allocation(row, entry)
+			self.assertEqual(row.claimable_vat, 42)
+			# Zero is a valid amount and means no claimable VAT.
+			row.allocation_percentage = 100
+			row.claimable_vat = 0
+			doc.set_purchase_allocation(row, entry)
+			self.assertEqual(row.allocation_percentage, 0)
+			self.assertEqual(row.non_claimable_vat, 70)
+			row.allocation_percentage = 100
+			row.claimable_vat = 71
+			with self.assertRaisesRegex(frappe.ValidationError, "between zero and the VAT Entry amount"):
+				doc.set_purchase_allocation(row, entry)
