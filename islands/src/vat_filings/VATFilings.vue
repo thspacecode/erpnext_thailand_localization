@@ -59,6 +59,10 @@ onMounted(() => {
 });
 onBeforeUnmount(() => observer?.disconnect());
 
+function filing_link(name) {
+	return window.frappe.utils.get_form_link("PP30 Filing", name);
+}
+
 function open_filing(event, name) {
 	if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !host.navigate) return;
 	event.preventDefault();
@@ -90,7 +94,7 @@ function open_filing(event, name) {
 				<ListRow v-for="row in rows" :key="row.name">
 					<ListCell>
 						<a
-							:href="`/app/pp30-filing/${encodeURIComponent(row.name)}`"
+							:href="filing_link(row.name)"
 							class="truncate text-base text-ink-gray-8 hover:underline focus-visible:underline"
 							@click="open_filing($event, row.name)"
 							>{{ row.name }}</a
