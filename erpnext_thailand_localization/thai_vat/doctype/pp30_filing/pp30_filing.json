@@ -54,14 +54,15 @@
   "vat_payable",
   "excess_vat",
   "more_info_tab",
+  "payment_section",
+  "payment_journal_entry",
   "notes_section",
   "remarks",
   "others_section",
   "filing_date",
   "reference_no",
   "amended_from",
-  "connections_tab",
-  "payment_journal_entry"
+  "connections_tab"
  ],
  "fields": [
   {
@@ -403,6 +404,11 @@
    "no_copy": 1,
    "options": "Journal Entry",
    "read_only": 1
+  },
+  {
+   "fieldname": "payment_section",
+   "fieldtype": "Section Break",
+   "label": "Payment"
   }
  ],
  "grid_page_length": 50,
@@ -410,7 +416,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 09:44:34.230353",
+ "modified": "2026-12-15 10:18:50.566733",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
