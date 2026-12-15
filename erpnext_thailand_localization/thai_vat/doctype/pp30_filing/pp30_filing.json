@@ -32,43 +32,17 @@
   "adjustments_tab",
   "original_filing",
   "adjustment_summary",
-  "adjustments",
   "additional_form_tab",
   "additional_form_reasons_section",
-  "additional_form_manual_mapping",
-  "additional_form_mapping_reason",
-  "original_filing_timeliness",
-  "additional_zero_rated_sales_overdeclared",
-  "additional_exempt_sales_overdeclared",
-  "additional_form_amounts_section",
-  "additional_form_sales_amount",
-  "additional_sales_underdeclared",
-  "additional_purchases_overdeclared",
-  "additional_form_zero_rated_sales",
-  "additional_form_exempt_sales",
-  "additional_form_taxable_sales",
-  "additional_form_output_vat",
-  "additional_form_purchase_amount",
-  "additional_purchases_underdeclared",
-  "additional_sales_overdeclared",
-  "additional_form_input_vat",
-  "additional_form_settlement_section",
-  "additional_form_vat_payable",
-  "additional_form_excess_vat",
-  "additional_form_net_vat_payable",
-  "additional_form_net_excess_vat",
-  "additional_form_surcharge",
-  "additional_form_penalty",
-  "additional_form_total_payable",
-  "additional_form_total_excess",
-  "vat_refund_section",
-  "additional_refund_requested",
   "amounts_tab",
   "amounts_section",
   "get_sales_vat_entry",
   "sales_entries",
+  "sales_vat_adjustment",
   "sales_summary_section",
   "sales_amount",
+  "sales_underdeclared_amount",
+  "purchases_overdeclared_amount",
   "zero_rated_sales",
   "exempt_sales",
   "taxable_sales",
@@ -77,8 +51,11 @@
   "purchase_entries_section",
   "get_purchase_vat_entry",
   "purchase_entries",
+  "purchase_vat_adjustment",
   "purchase_summary_section",
   "purchase_amount",
+  "purchases_underdeclared_amount",
+  "sales_overdeclared_amount",
   "input_vat",
   "settlement_section",
   "vat_payable_before_credit",
@@ -87,6 +64,12 @@
   "settlement_column",
   "vat_payable",
   "excess_vat",
+  "surcharge",
+  "penalty",
+  "total_payable",
+  "total_excess",
+  "vat_refund_section",
+  "request_refund",
   "adjustment_accounting_section",
   "adjustment_without_accounting_entry",
   "adjustment_journal_entry",
@@ -230,14 +213,14 @@
    "fieldtype": "Currency",
    "label": "2. Zero-Rated Sales",
    "precision": "2",
-   "read_only": 1
+   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
   },
   {
    "fieldname": "exempt_sales",
    "fieldtype": "Currency",
    "label": "3. Exempt Sales",
    "precision": "2",
-   "read_only": 1
+   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
   },
   {
    "fieldname": "taxable_sales",
@@ -251,7 +234,7 @@
    "fieldtype": "Currency",
    "label": "5. Output VAT",
    "precision": "2",
-   "read_only": 1
+   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
   },
   {
    "fieldname": "purchase_amount",
@@ -265,10 +248,9 @@
    "fieldtype": "Currency",
    "label": "7. Input VAT",
    "precision": "2",
-   "read_only": 1
+   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
   },
   {
-   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
    "fieldname": "settlement_section",
    "fieldtype": "Tab Break",
    "label": "VAT Summary"
@@ -288,6 +270,7 @@
    "read_only": 1
   },
   {
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
    "fieldname": "carried_forward_credit",
    "fieldtype": "Currency",
    "label": "10. Credit Carried Forward",
@@ -407,12 +390,6 @@
    "label": "Adjustment Summary"
   },
   {
-   "fieldname": "adjustments",
-   "fieldtype": "Table",
-   "label": "Adjustments",
-   "options": "PP30 Adjustment"
-  },
-  {
    "default": "Regular Filing",
    "fieldname": "filing_type",
    "fieldtype": "Select",
@@ -515,157 +492,36 @@
    "label": "Additional Filing Form"
   },
   {
-   "description": "Official PP30 (2568). Amounts and reason boxes map from adjustment evidence on save. Use manual review for category transfers or other ambiguous corrections.",
+   "description": "Enter reviewed official amounts on the Sales VAT and Purchase VAT tabs. Saving validates these amounts and calculates totals. Adjustment rows provide supporting evidence and do not overwrite the official amounts.",
    "fieldname": "additional_form_reasons_section",
    "fieldtype": "Section Break",
-   "label": "Additional Filing Reasons"
+   "label": "Additional Filing Form"
   },
   {
-   "fieldname": "original_filing_timeliness",
-   "fieldtype": "Select",
-   "label": "Original Filing Timeliness",
-   "mandatory_depends_on": "eval:doc.docstatus == 1 && doc.filing_type == \"Additional Filing\"",
-   "options": "\nWithin Deadline\nAfter Deadline"
-  },
-  {
-   "default": "0",
-   "fieldname": "additional_sales_underdeclared",
-   "fieldtype": "Check",
-   "label": "1.1 Underdeclared Sales"
-  },
-  {
-   "default": "0",
-   "fieldname": "additional_purchases_overdeclared",
-   "fieldtype": "Check",
-   "label": "1.2 Overdeclared Purchases"
-  },
-  {
-   "default": "0",
-   "fieldname": "additional_zero_rated_sales_overdeclared",
-   "fieldtype": "Check",
-   "label": "2. \u0e22\u0e2d\u0e14\u0e02\u0e32\u0e22\u0e2d\u0e31\u0e15\u0e23\u0e32 0% \u0e41\u0e08\u0e49\u0e07\u0e44\u0e27\u0e49\u0e40\u0e01\u0e34\u0e19"
-  },
-  {
-   "default": "0",
-   "fieldname": "additional_exempt_sales_overdeclared",
-   "fieldtype": "Check",
-   "label": "3. \u0e22\u0e2d\u0e14\u0e02\u0e32\u0e22\u0e17\u0e35\u0e48\u0e44\u0e14\u0e49\u0e23\u0e31\u0e1a\u0e22\u0e01\u0e40\u0e27\u0e49\u0e19\u0e41\u0e08\u0e49\u0e07\u0e44\u0e27\u0e49\u0e40\u0e01\u0e34\u0e19"
-  },
-  {
-   "default": "0",
-   "fieldname": "additional_purchases_underdeclared",
-   "fieldtype": "Check",
-   "label": "6.1 Underdeclared Purchases"
-  },
-  {
-   "default": "0",
-   "fieldname": "additional_sales_overdeclared",
-   "fieldtype": "Check",
-   "label": "6.2 Overdeclared Sales"
-  },
-  {
-   "fieldname": "additional_form_amounts_section",
-   "fieldtype": "Section Break",
-   "label": "Official Form Amounts (THB)"
-  },
-  {
-   "fieldname": "additional_form_sales_amount",
-   "fieldtype": "Currency",
-   "label": "1. Sales Underdeclared / Purchases Overdeclared",
-   "options": "THB"
-  },
-  {
-   "fieldname": "additional_form_zero_rated_sales",
-   "fieldtype": "Currency",
-   "label": "2. Zero-rated Sales Overdeclared",
-   "options": "THB"
-  },
-  {
-   "fieldname": "additional_form_exempt_sales",
-   "fieldtype": "Currency",
-   "label": "3. Exempt Sales Overdeclared",
-   "options": "THB"
-  },
-  {
-   "fieldname": "additional_form_taxable_sales",
-   "fieldtype": "Currency",
-   "label": "4. Taxable Sales (1 \u2212 2 \u2212 3)",
-   "options": "THB",
-   "read_only": 1
-  },
-  {
-   "fieldname": "additional_form_output_vat",
-   "fieldtype": "Currency",
-   "label": "5. Output VAT",
-   "options": "THB"
-  },
-  {
-   "fieldname": "additional_form_purchase_amount",
-   "fieldtype": "Currency",
-   "label": "6. Purchases Underdeclared / Sales Overdeclared",
-   "options": "THB"
-  },
-  {
-   "fieldname": "additional_form_input_vat",
-   "fieldtype": "Currency",
-   "label": "7. Input VAT",
-   "options": "THB"
-  },
-  {
-   "description": "Box 10 carried-forward credit is not permitted for additional filings. Surcharge and penalty are entered after accountant review; rates are not calculated automatically.",
-   "fieldname": "additional_form_settlement_section",
-   "fieldtype": "Section Break",
-   "label": "Additional Filing Settlement"
-  },
-  {
-   "fieldname": "additional_form_vat_payable",
-   "fieldtype": "Currency",
-   "label": "8. VAT Payable",
-   "options": "THB",
-   "read_only": 1
-  },
-  {
-   "fieldname": "additional_form_excess_vat",
-   "fieldtype": "Currency",
-   "label": "9. Excess VAT",
-   "options": "THB",
-   "read_only": 1
-  },
-  {
-   "fieldname": "additional_form_net_vat_payable",
-   "fieldtype": "Currency",
-   "label": "11. Net VAT Payable",
-   "options": "THB",
-   "read_only": 1
-  },
-  {
-   "fieldname": "additional_form_net_excess_vat",
-   "fieldtype": "Currency",
-   "label": "12. Net Excess VAT",
-   "options": "THB",
-   "read_only": 1
-  },
-  {
-   "fieldname": "additional_form_surcharge",
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "surcharge",
    "fieldtype": "Currency",
    "label": "13. Surcharge",
    "options": "THB"
   },
   {
-   "fieldname": "additional_form_penalty",
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "penalty",
    "fieldtype": "Currency",
    "label": "14. Penalty",
    "options": "THB"
   },
   {
-   "fieldname": "additional_form_total_payable",
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "total_payable",
    "fieldtype": "Currency",
    "label": "15. Total Payable Including Surcharge and Penalty",
    "options": "THB",
    "read_only": 1
   },
   {
-   "fieldname": "additional_form_total_excess",
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "total_excess",
    "fieldtype": "Currency",
    "label": "16. Excess After Surcharge and Penalty",
    "options": "THB",
@@ -673,23 +529,53 @@
   },
   {
    "default": "0",
-   "fieldname": "additional_refund_requested",
-   "fieldtype": "Check",
-   "label": "Request Refund"
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "sales_underdeclared_amount",
+   "fieldtype": "Currency",
+   "label": "1.1 Underdeclared Sales",
+   "precision": "2",
+   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
   },
   {
    "default": "0",
-   "description": "Use only when adjustment evidence cannot be mapped automatically. Enter reviewed official amounts and explain the mapping.",
-   "fieldname": "additional_form_manual_mapping",
-   "fieldtype": "Check",
-   "label": "Manually Review Form Mapping"
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "purchases_overdeclared_amount",
+   "fieldtype": "Currency",
+   "label": "1.2 Overdeclared Purchases",
+   "precision": "2",
+   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
   },
   {
-   "depends_on": "eval:doc.additional_form_manual_mapping",
-   "fieldname": "additional_form_mapping_reason",
-   "fieldtype": "Small Text",
-   "label": "Manual Form Mapping Reason",
-   "mandatory_depends_on": "eval:doc.additional_form_manual_mapping"
+   "default": "0",
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "purchases_underdeclared_amount",
+   "fieldtype": "Currency",
+   "label": "6.1 Underdeclared Purchases",
+   "precision": "2",
+   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "sales_overdeclared_amount",
+   "fieldtype": "Currency",
+   "label": "6.2 Overdeclared Sales",
+   "precision": "2",
+   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "sales_vat_adjustment",
+   "fieldtype": "Table",
+   "label": "Sales VAT Adjustment",
+   "options": "PP30 Adjustment"
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "purchase_vat_adjustment",
+   "fieldtype": "Table",
+   "label": "Purchase VAT Adjustment",
+   "options": "PP30 Adjustment"
   },
   {
    "fieldname": "filing_detail_section",
@@ -706,6 +592,12 @@
    "fieldtype": "Select",
    "label": "Filing Timeliness",
    "options": "\nWithin Deadline\nAfter Deadline"
+  },
+  {
+   "default": "0",
+   "fieldname": "request_refund",
+   "fieldtype": "Check",
+   "label": "Request Refund"
   },
   {
    "fieldname": "vat_refund_section",

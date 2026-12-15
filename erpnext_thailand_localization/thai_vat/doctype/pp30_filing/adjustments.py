@@ -75,9 +75,8 @@ def validate_adjustments(doc):
 	if any(f.additional_filing_number >= doc.additional_filing_number for f in other_filings):
 		frappe.throw(_("Additional Filing Number must follow all submitted additional filings."))
 	seen = set()
-	for row in doc.adjustments:
+	for row in get_adjustment_rows(doc):
 		validate_row(doc, row, seen)
-	calculate_totals(doc)
 
 
 def validate_row(doc, row, seen):
@@ -172,7 +171,7 @@ def get_before(doc, row, entry):
 		},
 	)
 	if prior.filing_type == "Additional Filing":
-		previous = next((r for r in prior.adjustments if r.name == row.prior_row_id), None)
+		previous = next((r for r in get_adjustment_rows(prior) if r.name == row.prior_row_id), None)
 		if not previous or (previous.source_doctype, previous.source_name, previous.after_tax_category) != (
 			row.source_doctype,
 			row.source_name,
@@ -204,38 +203,18 @@ def assert_unused(doc, filters):
 		frappe.throw(_("This baseline is already corrected. Select the latest submitted adjustment."))
 
 
-def calculate_totals(doc):
-	"""Aggregate signed deltas, not final tax-form boxes or accounting balances."""
-	for key in (
-		"sales_amount",
-		"zero_rated_sales",
-		"exempt_sales",
-		"taxable_sales",
-		"output_vat",
-		"purchase_amount",
-		"input_vat",
+def get_adjustment_rows(doc):
+	"""Read both tables and enforce the source direction selected by each table."""
+	rows = []
+	for field, direction in (
+		("sales_vat_adjustment", "Sales"),
+		("purchase_vat_adjustment", "Purchase"),
 	):
-		doc.set(key, Decimal(0))
-	for row in doc.adjustments:
-		if row.direction == "Purchase":
-			doc.purchase_amount += row.tax_base_delta
-			doc.input_vat += row.claimable_vat_delta
-			continue
-		doc.sales_amount += row.tax_base_delta
-		doc.output_vat += row.vat_delta
-		for prefix, sign in (("before", -1), ("after", 1)):
-			field = {
-				"Taxable": "taxable_sales",
-				"Zero Rated": "zero_rated_sales",
-				"Exempt": "exempt_sales",
-			}.get(row.get(prefix + "_tax_category"))
-			if field:
-				doc.set(field, doc.get(field) + sign * row.get(prefix + "_tax_base"))
-	for key in (
-		"carried_forward_credit",
-		"vat_payable_before_credit",
-		"excess_vat_before_credit",
-		"vat_payable",
-		"excess_vat",
-	):
-		doc.set(key, 0)
+		for row in doc.get(field) or []:
+			if row.direction and row.direction != direction:
+				frappe.throw(_("Adjustment direction must match its Sales or Purchase table."))
+			row.direction = direction
+			if not row.source_doctype:
+				row.source_doctype = direction + " VAT Entry"
+			rows.append(row)
+	return rows

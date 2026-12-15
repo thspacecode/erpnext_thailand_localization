@@ -8,7 +8,6 @@ import frappe
 
 from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
 	amount,
-	calculate_totals,
 	get_before,
 	snapshot,
 	validate_adjustments,
@@ -36,32 +35,6 @@ class TestPP30Adjustments(TestCase):
 		self.assertEqual(amount(values["tax_base"]), 10000)
 		self.assertEqual(amount(values["vat"]), 700)
 		self.assertEqual(amount(values["claimable_vat"]), 350)
-
-	def test_calculate_totals(self):
-		"""Keep signed corrections and category transfers separate from payable tax."""
-		# Arrange: Move 100 from zero-rated sales to taxable; disallow 700 input VAT.
-		doc = frappe.get_doc(
-			doctype="PP30 Filing",
-			adjustments=[
-				dict(
-					direction="Sales",
-					before_tax_category="Zero Rated",
-					after_tax_category="Taxable",
-					before_tax_base=100,
-					after_tax_base=100,
-					tax_base_delta=0,
-					vat_delta=7,
-				),
-				dict(direction="Purchase", tax_base_delta=0, claimable_vat_delta=-700),
-			],
-		)
-		# Act and assert: No false final tax payable is inferred from these deltas.
-		calculate_totals(doc)
-		self.assertEqual(doc.zero_rated_sales, -100)
-		self.assertEqual(doc.taxable_sales, 100)
-		self.assertEqual(doc.output_vat, 7)
-		self.assertEqual(doc.input_vat, -700)
-		self.assertEqual(doc.vat_payable, 0)
 
 	def test_get_before(self):
 		"""Load filed snapshots, not the current source document's amounts."""
@@ -116,7 +89,7 @@ class TestPP30Adjustments(TestCase):
 		# Arrange: Mock source access only; run real snapshot and amount validation.
 		doc = frappe.get_doc(doctype="PP30 Filing", company="Company", company_tax_address="Office")
 		row = doc.append(
-			"adjustments",
+			"purchase_vat_adjustment",
 			dict(
 				direction="Purchase",
 				reason="Omitted Document",
@@ -193,7 +166,7 @@ class TestPP30Adjustments(TestCase):
 			tax_month="01",
 			company_tax_address="Office",
 			combined_filing=0,
-			adjustments=[
+			purchase_vat_adjustment=[
 				dict(
 					name="ADJ",
 					source_doctype="Purchase VAT Entry",
@@ -233,7 +206,7 @@ class TestPP30Adjustments(TestCase):
 		# Arrange: Isolate source and history access; run the actual entitlement rules.
 		doc = frappe.get_doc(doctype="PP30 Filing", company="Company", company_tax_address="Office")
 		row = doc.append(
-			"adjustments",
+			"purchase_vat_adjustment",
 			dict(
 				direction="Purchase",
 				reason="Disallowed Input VAT",
@@ -305,3 +278,24 @@ class TestPP30Adjustments(TestCase):
 			prior.company = "Other Company"
 			with self.assertRaisesRegex(frappe.ValidationError, "must be submitted and match"):
 				doc.get_prior_adjustment_rows("REG", "Sales")
+
+	def test_get_adjustment_rows(self):
+		"""Read both tables and reject a row placed in the wrong direction table."""
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
+			get_adjustment_rows,
+		)
+
+		# Arrange: New API rows can omit the direction because their table supplies it.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing",
+			sales_vat_adjustment=[dict(source_name="SALE")],
+			purchase_vat_adjustment=[dict(source_name="PURCHASE")],
+		)
+		# Act and assert: Both tables participate and retain separate source types.
+		rows = get_adjustment_rows(doc)
+		self.assertEqual([row.direction for row in rows], ["Sales", "Purchase"])
+		self.assertEqual(rows[0].source_doctype, "Sales VAT Entry")
+		self.assertEqual(rows[1].source_doctype, "Purchase VAT Entry")
+		doc.sales_vat_adjustment[0].direction = "Purchase"
+		with self.assertRaisesRegex(frappe.ValidationError, "direction must match"):
+			get_adjustment_rows(doc)

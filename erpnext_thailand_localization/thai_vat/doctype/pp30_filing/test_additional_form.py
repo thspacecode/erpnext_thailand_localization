@@ -1,6 +1,7 @@
 """Check official form arithmetic from PP30 010968, not adjustment-to-box mapping."""
 
 from unittest import TestCase
+from unittest.mock import patch
 
 import frappe
 
@@ -10,26 +11,32 @@ from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form 
 
 
 class TestPP30AdditionalForm(TestCase):
+	def setUp(self):
+		"""Isolate form arithmetic from the linked original filing lookup."""
+		self.timeliness = patch(
+			"erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form.get_original_filing_timeliness",
+			return_value="Within Deadline",
+		).start()
+		self.addCleanup(patch.stopall)
+
 	def test_calculate_additional_form(self):
 		"""Calculate boxes 4, 8, 11 and 15 for additional tax and reviewed charges."""
 		# Arrange: Underdeclared sales 10,000, VAT 700, surcharge 21, penalty 70.
 		doc = frappe.get_doc(
 			doctype="PP30 Filing",
 			filing_type="Additional Filing",
-			original_filing_timeliness="Within Deadline",
-			additional_sales_underdeclared=1,
-			additional_form_sales_amount=10000,
-			additional_form_output_vat=700,
-			additional_form_surcharge=21,
-			additional_form_penalty=70,
+			sales_underdeclared_amount=10000,
+			output_vat=700,
+			surcharge=21,
+			penalty=70,
 		)
 		# Act and assert: No carried-forward credit reduces the additional tax.
 		calculate_additional_form(doc, require_complete=True)
-		self.assertEqual(doc.additional_form_taxable_sales, 10000)
-		self.assertEqual(doc.additional_form_vat_payable, 700)
-		self.assertEqual(doc.additional_form_net_vat_payable, 700)
-		self.assertEqual(doc.additional_form_total_payable, 791)
-		self.assertEqual(doc.additional_form_total_excess, 0)
+		self.assertEqual(doc.taxable_sales, 10000)
+		self.assertEqual(doc.vat_payable_before_credit, 700)
+		self.assertEqual(doc.vat_payable, 700)
+		self.assertEqual(doc.total_payable, 791)
+		self.assertEqual(doc.total_excess, 0)
 
 	def test_excess_after_charges(self):
 		"""Offset surcharge and penalty against box 12 before choosing box 15 or 16."""
@@ -37,147 +44,156 @@ class TestPP30AdditionalForm(TestCase):
 		doc = frappe.get_doc(
 			doctype="PP30 Filing",
 			filing_type="Additional Filing",
-			original_filing_timeliness="After Deadline",
-			additional_purchases_underdeclared=1,
-			additional_form_purchase_amount=10000,
-			additional_form_input_vat=700,
-			additional_form_surcharge=30,
-			additional_form_penalty=70,
+			purchases_underdeclared_amount=10000,
+			input_vat=700,
+			surcharge=30,
+			penalty=70,
 		)
 		# Act and assert: Box 16 is 600; charges exceeding excess instead populate box 15.
 		calculate_additional_form(doc, require_complete=True)
-		self.assertEqual(doc.additional_form_excess_vat, 700)
-		self.assertEqual(doc.additional_form_net_excess_vat, 700)
-		self.assertEqual(doc.additional_form_total_excess, 600)
-		doc.additional_form_penalty = 800
+		self.assertEqual(doc.excess_vat_before_credit, 700)
+		self.assertEqual(doc.excess_vat, 700)
+		self.assertEqual(doc.total_excess, 600)
+		doc.penalty = 800
 		calculate_additional_form(doc, require_complete=True)
-		self.assertEqual(doc.additional_form_total_payable, 130)
-		self.assertEqual(doc.additional_form_total_excess, 0)
+		self.assertEqual(doc.total_payable, 130)
+		self.assertEqual(doc.total_excess, 0)
 
 	def test_form_validation(self):
 		"""Reject signed inputs, unsupported credit and missing official declarations."""
 		# Arrange: Draft fields can be incomplete; submission requires reviewed choices.
 		doc = frappe.get_doc(doctype="PP30 Filing", filing_type="Additional Filing")
 		calculate_additional_form(doc)
-		with self.assertRaisesRegex(frappe.ValidationError, "original filing was within"):
+		self.timeliness.return_value = None
+		with self.assertRaisesRegex(frappe.ValidationError, "Set Filing Timeliness"):
 			calculate_additional_form(doc, require_complete=True)
-		doc.original_filing_timeliness = "Within Deadline"
+		self.timeliness.return_value = "Within Deadline"
 		with self.assertRaisesRegex(frappe.ValidationError, "at least one official"):
 			calculate_additional_form(doc, require_complete=True)
-		doc.additional_sales_underdeclared = 1
-		doc.additional_form_purchase_amount = 100
-		with self.assertRaisesRegex(frappe.ValidationError, "reason for each populated"):
+		doc.sales_underdeclared_amount = 1000
+		doc.input_vat = 7
+		with self.assertRaisesRegex(frappe.ValidationError, "reason amount for each populated"):
 			calculate_additional_form(doc, require_complete=True)
-		doc.additional_form_purchase_amount = 0
-		doc.additional_form_output_vat = -700
+		doc.input_vat = 0
+		doc.output_vat = -700
 		with self.assertRaisesRegex(frappe.ValidationError, "must be non-negative"):
 			calculate_additional_form(doc)
-		doc.additional_form_output_vat = 0
-		doc.additional_form_zero_rated_sales = 100
+		doc.output_vat = 0
+		doc.sales_underdeclared_amount = 0
+		doc.zero_rated_sales = 100
 		with self.assertRaisesRegex(frappe.ValidationError, "must not exceed box 1"):
 			calculate_additional_form(doc)
-		doc.additional_form_zero_rated_sales = 0
+		doc.zero_rated_sales = 0
 		doc.carried_forward_credit = 100
 		with self.assertRaisesRegex(frappe.ValidationError, "cannot be used for additional"):
 			calculate_additional_form(doc)
 
-	def test_map_adjustments(self):
-		"""Route purchase reductions to output boxes, not negative input boxes."""
-		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import map_adjustments
+	def test_calculate_reason_amounts(self):
+		"""Store independent components and sum them without losing opposing reasons."""
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+			calculate_reason_amounts,
+		)
 
-		# Arrange: An omitted purchase credit note decreases claimable VAT by 700.
+		# Arrange: Each official total contains two independently stored reasons.
 		doc = frappe.get_doc(
 			doctype="PP30 Filing",
-			adjustments=[
-				dict(
-					direction="Purchase",
-					before_tax_category="Taxable",
-					after_tax_category="Taxable",
-					tax_base_delta=-10000,
-					claimable_vat_delta=-700,
-				)
-			],
+			sales_underdeclared_amount=1000,
+			purchases_overdeclared_amount=4000,
+			purchases_underdeclared_amount=3000,
+			sales_overdeclared_amount=2000,
 		)
-		# Act and assert: The official form treats overdeclared purchases as boxes 1/5.
-		map_adjustments(doc)
-		self.assertEqual(doc.additional_form_sales_amount, 10000)
-		self.assertEqual(doc.additional_form_output_vat, 700)
-		self.assertEqual(doc.additional_purchases_overdeclared, 1)
-		self.assertEqual(doc.additional_form_input_vat, 0)
-		# A disallowed claim needs explicit review of the official purchase base.
-		doc.adjustments[0].tax_base_delta = 0
-		doc.adjustments[0].before_tax_base = 10000
-		doc.adjustments[0].before_claimable_vat = 700
-		with self.assertRaisesRegex(frappe.ValidationError, "Claim-only input VAT corrections"):
-			map_adjustments(doc)
+		# Act and assert: The official totals add positive components, not signed deltas.
+		calculate_reason_amounts(doc)
+		self.assertEqual(doc.sales_amount, 5000)
+		self.assertEqual(doc.purchase_amount, 5000)
+		doc.sales_underdeclared_amount = -1
+		with self.assertRaisesRegex(frappe.ValidationError, "reason amounts must be non-negative"):
+			calculate_reason_amounts(doc)
 
-	def test_manual_mapping(self):
-		"""Do not guess official boxes for category transfers."""
-		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import map_adjustments
 
-		# Arrange: Moving zero-rated sales to taxable affects multiple form reasons.
+class TestOriginalFilingTimeliness(TestCase):
+	def test_get_original_filing_timeliness(self):
+		"""Use the linked original and reject an invalid original filing."""
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+			get_original_filing_timeliness,
+		)
+
+		# Arrange: The correction's own value must not override the original's value.
+		doc = frappe._dict(original_filing="REG", filing_timeliness="After Deadline")
+		original = frappe._dict(
+			docstatus=1, filing_type="Regular Filing", filing_timeliness="Within Deadline"
+		)
+		original.check_permission = lambda permission: None
+		with patch("frappe.get_doc", return_value=original) as lookup:
+			# Act and assert: Read the linked filing and return blank rather than guessing.
+			self.assertEqual(get_original_filing_timeliness(doc), "Within Deadline")
+			lookup.assert_called_once_with("PP30 Filing", "REG")
+			original.filing_timeliness = None
+			self.assertIsNone(get_original_filing_timeliness(doc))
+			original.docstatus = 0
+			with self.assertRaisesRegex(frappe.ValidationError, "submitted regular filing"):
+				get_original_filing_timeliness(doc)
+
+
+class TestReasonAmounts(TestCase):
+	def test_get_reason_amount(self):
+		"""Derive all six reason marks from amounts, including a reset to zero."""
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+			get_reason_amount,
+		)
+
+		# Arrange: Official boxes 2 and 3 supply the two non-taxable reason amounts.
+		doc = frappe._dict(
+			sales_underdeclared_amount=1000,
+			purchases_overdeclared_amount=2000,
+			zero_rated_sales=3000,
+			exempt_sales=4000,
+			purchases_underdeclared_amount=5000,
+			sales_overdeclared_amount=6000,
+		)
+		# Act and assert: No stored checkbox can leave a stale reason after clearing an amount.
+		self.assertEqual(get_reason_amount(doc, "sales_underdeclared"), 1000)
+		self.assertEqual(get_reason_amount(doc, "purchases_overdeclared"), 2000)
+		self.assertEqual(get_reason_amount(doc, "zero_rated_sales_overdeclared"), 3000)
+		self.assertEqual(get_reason_amount(doc, "exempt_sales_overdeclared"), 4000)
+		self.assertEqual(get_reason_amount(doc, "purchases_underdeclared"), 5000)
+		self.assertEqual(get_reason_amount(doc, "sales_overdeclared"), 6000)
+		doc.sales_underdeclared_amount = 0
+		self.assertEqual(get_reason_amount(doc, "sales_underdeclared"), 0)
+
+
+class TestAdditionalOfficialAmounts(TestCase):
+	def test_validate(self):
+		"""Keep user amounts through validation, including explicit zero input VAT."""
+		# Arrange: Evidence differs from the reviewed form; isolate source validation here.
 		doc = frappe.get_doc(
 			doctype="PP30 Filing",
-			adjustments=[
-				dict(direction="Sales", before_tax_category="Zero Rated", after_tax_category="Taxable")
-			],
+			filing_type="Additional Filing",
+			additional_filing_number=1,
+			sales_underdeclared_amount=9000,
+			purchases_underdeclared_amount=2000,
+			output_vat=630,
+			input_vat=0,
+			sales_vat_adjustment=[dict(tax_base_delta=10000, vat_delta=700)],
+			purchase_vat_adjustment=[dict(tax_base_delta=2000, claimable_vat_delta=140)],
 		)
-		# Act and assert: Require an explicit reviewed manual mapping and explanation.
-		with self.assertRaisesRegex(frappe.ValidationError, "requires manual form mapping"):
-			map_adjustments(doc)
-		doc.additional_form_manual_mapping = 1
-		with self.assertRaisesRegex(frappe.ValidationError, "Explain the manual"):
-			map_adjustments(doc)
-		doc.additional_form_mapping_reason = "Accountant reviewed the category transfer."
-		doc.additional_form_sales_amount = 100
-		map_adjustments(doc)
-		self.assertEqual(doc.additional_form_sales_amount, 100)
-
-	def test_mapping_directions(self):
-		"""Map all four taxable correction directions without netting opposite reasons."""
-		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import map_adjustments
-
-		# Arrange: Independent corrections include both increasing and decreasing VAT.
-		doc = frappe.get_doc(
-			doctype="PP30 Filing",
-			adjustments=[
-				dict(
-					direction="Sales",
-					before_tax_category="Taxable",
-					after_tax_category="Taxable",
-					tax_base_delta=1000,
-					vat_delta=70,
-				),
-				dict(
-					direction="Sales",
-					before_tax_category="Taxable",
-					after_tax_category="Taxable",
-					tax_base_delta=-2000,
-					vat_delta=-140,
-				),
-				dict(
-					direction="Purchase",
-					before_tax_category="Taxable",
-					after_tax_category="Taxable",
-					tax_base_delta=3000,
-					claimable_vat_delta=210,
-				),
-				dict(
-					direction="Purchase",
-					before_tax_category="Taxable",
-					after_tax_category="Taxable",
-					tax_base_delta=-4000,
-					claimable_vat_delta=-280,
-				),
-			],
-		)
-		# Act and assert: Boxes 1/5 increase liability; 6/7 reduce it. Keep both reasons.
-		map_adjustments(doc)
-		self.assertEqual(doc.additional_form_sales_amount, 5000)
-		self.assertEqual(doc.additional_form_output_vat, 350)
-		self.assertEqual(doc.additional_form_purchase_amount, 5000)
-		self.assertEqual(doc.additional_form_input_vat, 350)
-		self.assertEqual(doc.additional_sales_underdeclared, 1)
-		self.assertEqual(doc.additional_sales_overdeclared, 1)
-		self.assertEqual(doc.additional_purchases_underdeclared, 1)
-		self.assertEqual(doc.additional_purchases_overdeclared, 1)
+		with (
+			patch.object(type(doc), "set_company_details"),
+			patch.object(type(doc), "validate_establishments"),
+			patch.object(type(doc), "validate_taxpayer"),
+			patch(
+				"erpnext_thailand_localization.thai_vat.service.pp30_adjustment_accounting.validate_accounting"
+			),
+			patch(
+				"erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments.validate_adjustments"
+			),
+		):
+			# Act: Repeated validation must never replace reviewed values from evidence.
+			doc.validate()
+			doc.validate()
+		self.assertEqual(doc.sales_underdeclared_amount, 9000)
+		self.assertEqual(doc.purchases_underdeclared_amount, 2000)
+		self.assertEqual(doc.output_vat, 630)
+		self.assertEqual(doc.input_vat, 0)
+		self.assertEqual(doc.sales_amount, 9000)
+		self.assertEqual(doc.total_payable, 630)

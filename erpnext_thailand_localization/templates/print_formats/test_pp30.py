@@ -41,7 +41,12 @@ class TestPP30Print(unittest.TestCase):
 			postal_code="10500",
 		)
 		return frappe.render_template(
-			template.read_text(), {"doc": frappe._dict(values), "pp30_address": lambda doc: address}
+			template.read_text(),
+			{
+				"doc": frappe._dict(values),
+				"pp30_address": lambda doc: address,
+				"get_original_filing_timeliness": lambda doc: doc.filing_timeliness,
+			},
 		)
 
 	def test_render_filing_type(self):
@@ -65,32 +70,33 @@ class TestPP30Print(unittest.TestCase):
 
 	def test_render_additional_amounts(self):
 		"""Print official positive boxes, reasons and charges instead of signed deltas."""
-		# Arrange and act: Signed evidence is deliberately different from the form.
+		# Arrange and act: Official amounts use the shared PP30 fields.
 		soup = BeautifulSoup(
 			self.render_form(
 				filing_type="Additional Filing",
-				original_filing_timeliness="After Deadline",
-				additional_purchases_overdeclared=1,
-				additional_form_sales_amount=10000,
-				additional_form_output_vat=700,
-				additional_form_net_vat_payable=700,
-				additional_form_total_payable=791,
-				additional_form_surcharge=21,
-				additional_form_penalty=70,
-				sales_amount=-10000,
+				filing_timeliness="After Deadline",
+				sales_amount=10000,
+				purchases_overdeclared_amount=10000,
+				output_vat=700,
+				vat_payable=700,
+				total_payable=791,
+				surcharge=21,
+				penalty=70,
 			),
 			"html.parser",
 		)
 		# Assert: No regular totals or prohibited box-10 credit leak into the print.
-		self.assertIsNone(soup.select_one('[data-field="sales_amount"]'))
+		self.assertEqual(
+			soup.select_one('[data-field="sales_amount"]').get_text(" ", strip=True), "10,000 00"
+		)
 		self.assertIsNone(soup.select_one('[data-field="carried_forward_credit"]'))
 		self.assertEqual(
-			soup.select_one('[data-field="additional_form_total_payable"]').get_text(" ", strip=True),
+			soup.select_one('[data-field="total_payable"]').get_text(" ", strip=True),
 			"791 00",
 		)
 		self.assertIsNotNone(soup.select_one('[data-check="purchases_overdeclared"]'))
 		self.assertIsNotNone(soup.select_one('[data-check="original_after_deadline"]'))
-		self.assertEqual(len(soup.select("[data-field]")), 15)
+		self.assertEqual(len(soup.select("[data-field]")), 19)
 
 	def test_render_amounts(self):
 		"""Place saved totals in rows 1-12 without calculating unrecorded penalties."""
@@ -197,10 +203,10 @@ class TestPP30Address(unittest.TestCase):
 			doctype="PP30 Filing",
 			docstatus=1,
 			filing_type="Additional Filing",
-			original_filing_timeliness="Within Deadline",
-			additional_sales_underdeclared=1,
-			additional_form_sales_amount=10000,
-			additional_form_output_vat=700,
+			filing_timeliness="Within Deadline",
+			sales_amount=10000,
+			sales_underdeclared_amount=10000,
+			output_vat=700,
 			company_tax_address="Office",
 			branches=[
 				dict(
@@ -210,10 +216,20 @@ class TestPP30Address(unittest.TestCase):
 			],
 		)
 		# Act and assert: The old blanket block is gone; incomplete declarations still fail.
+		original = frappe._dict(
+			docstatus=1,
+			filing_type="Regular Filing",
+			filing_timeliness="Within Deadline",
+			check_permission=lambda permission: None,
+		)
+		doc.original_filing = "ORIGINAL"
+		lookup = patch("frappe.get_doc", return_value=original)
+		lookup.start()
+		self.addCleanup(lookup.stop)
 		self.assertEqual(pp30_address(doc).house_number, "10")
-		self.assertEqual(doc.additional_form_total_payable, 700)
-		doc.original_filing_timeliness = ""
-		with self.assertRaisesRegex(frappe.ValidationError, "original filing was within"):
+		self.assertEqual(doc.total_payable, 700)
+		original.filing_timeliness = ""
+		with self.assertRaisesRegex(frappe.ValidationError, "Set Filing Timeliness"):
 			pp30_address(doc)
 
 	def test_pp30_address_snapshot(self):

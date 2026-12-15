@@ -63,18 +63,25 @@ frappe.ui.form.on("PP30 Filing", {
 				filing_type: "Regular Filing",
 			},
 		}));
-		frm.set_query("source_name", "adjustments", () => ({
-			filters: {
-				company: frm.doc.company,
-				docstatus: 1,
-				...(frm.doc.combined_filing
-					? {}
-					: { company_tax_address: frm.doc.company_tax_address }),
-			},
-		}));
-		frm.set_query("source_doctype", "adjustments", () => ({
-			filters: { name: ["in", ["Sales VAT Entry", "Purchase VAT Entry"]] },
-		}));
+		for (const [field, direction] of [
+			["sales_vat_adjustment", "Sales"],
+			["purchase_vat_adjustment", "Purchase"],
+		]) {
+			frm.set_query("source_name", field, () => ({
+				filters: {
+					company: frm.doc.company,
+					docstatus: 1,
+					...(frm.doc.combined_filing
+						? {}
+						: { company_tax_address: frm.doc.company_tax_address }),
+				},
+			}));
+			frm.set_query("source_doctype", field, () => ({
+				filters: { name: direction + " VAT Entry" },
+			}));
+			frm.fields_dict[field].grid.update_docfield_property("direction", "read_only", 1);
+			frm.fields_dict[field].grid.update_docfield_property("source_doctype", "read_only", 1);
+		}
 		frm.set_query("company_tax_address", () => ({
 			query: "frappe.contacts.doctype.address.address.address_query",
 			filters: { link_doctype: "Company", link_name: frm.doc.company, disabled: 0 },
@@ -309,6 +316,18 @@ async function select_vat_entries(frm, direction) {
 }
 
 frappe.ui.form.on("PP30 Adjustment", {
+	sales_vat_adjustment_add(frm, cdt, cdn) {
+		return frappe.model.set_value(cdt, cdn, {
+			direction: "Sales",
+			source_doctype: "Sales VAT Entry",
+		});
+	},
+	purchase_vat_adjustment_add(frm, cdt, cdn) {
+		return frappe.model.set_value(cdt, cdn, {
+			direction: "Purchase",
+			source_doctype: "Purchase VAT Entry",
+		});
+	},
 	async direction(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
 		await frappe.model.set_value(cdt, cdn, {

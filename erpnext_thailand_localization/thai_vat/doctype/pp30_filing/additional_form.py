@@ -36,37 +36,42 @@ def calculate_additional_form(doc, require_complete=False):
 		return
 	if amount(doc.carried_forward_credit):
 		frappe.throw(_("Carried-forward VAT credit cannot be used for additional filings (PP30 box 10)."))
+	calculate_reason_amounts(doc)
 	values = {}
 	for name in INPUTS:
-		values[name] = amount(doc.get("additional_form_" + name))
+		values[name] = amount(doc.get(name))
 		if values[name] < 0:
 			frappe.throw(
 				_(
 					"Official additional filing amounts must be non-negative; use signed deltas only in Adjustments."
 				)
 			)
-		doc.set("additional_form_" + name, values[name])
+		doc.set(name, values[name])
 	taxable = values["sales_amount"] - values["zero_rated_sales"] - values["exempt_sales"]
 	if taxable < 0:
 		frappe.throw(_("Additional form boxes 2 and 3 must not exceed box 1."))
-	doc.additional_form_taxable_sales = taxable
+	doc.taxable_sales = taxable
 	difference = values["output_vat"] - values["input_vat"]
 	payable, excess = max(difference, Decimal(0)), max(-difference, Decimal(0))
-	doc.additional_form_vat_payable = doc.additional_form_net_vat_payable = payable
-	doc.additional_form_excess_vat = doc.additional_form_net_excess_vat = excess
+	doc.vat_payable_before_credit = doc.vat_payable = payable
+	doc.excess_vat_before_credit = doc.excess_vat = excess
 	net = difference + values["surcharge"] + values["penalty"]
-	doc.additional_form_total_payable = max(net, Decimal(0))
-	doc.additional_form_total_excess = max(-net, Decimal(0))
+	doc.total_payable = max(net, Decimal(0))
+	doc.total_excess = max(-net, Decimal(0))
 	if require_complete:
 		validate_form_choices(doc, values)
 
 
 def validate_form_choices(doc, values):
-	"""Require the original filing's timeliness and reason boxes for populated amounts."""
-	if doc.original_filing_timeliness not in ("Within Deadline", "After Deadline"):
-		frappe.throw(_("Select whether the original filing was within or after the deadline."))
-	if not any(doc.get("additional_" + reason) for reason in REASONS):
-		frappe.throw(_("Select at least one official additional filing reason."))
+	"""Require original timeliness and correction amounts for populated form boxes."""
+	if get_original_filing_timeliness(doc) not in ("Within Deadline", "After Deadline"):
+		frappe.throw(
+			_(
+				"Set Filing Timeliness on the original regular filing before submitting or printing the additional filing."
+			)
+		)
+	if not any(get_reason_amount(doc, reason) > 0 for reason in REASONS):
+		frappe.throw(_("Enter an amount for at least one official additional filing reason."))
 	groups = (
 		(
 			("sales_amount", "output_vat"),
@@ -83,51 +88,43 @@ def validate_form_choices(doc, values):
 	)
 	for names, reasons in groups:
 		if any(values[name] for name in names) and not any(
-			doc.get("additional_" + reason) for reason in reasons
+			get_reason_amount(doc, reason) > 0 for reason in reasons
 		):
-			frappe.throw(_("Select the official additional filing reason for each populated form amount."))
+			frappe.throw(_("Enter a reason amount for each populated form amount."))
 
 
-def map_adjustments(doc):
-	"""Map unambiguous taxable corrections; require reviewed mapping for other cases."""
-	if doc.additional_form_manual_mapping:
-		if not (doc.additional_form_mapping_reason or "").strip():
-			frappe.throw(_("Explain the manual additional form mapping."))
-		return
-	mapped = dict.fromkeys(INPUTS[:6], Decimal(0))
-	reasons = set()
-	for row in doc.adjustments:
-		if (
-			row.before_tax_category != row.after_tax_category
-			or row.after_tax_category != "Taxable"
-			or row.reason == "Wrong Tax Period"
-		):
-			frappe.throw(
-				_(
-					"This adjustment requires manual form mapping. Review the official amounts and enter a mapping reason."
-				)
-			)
-		base = amount(row.tax_base_delta)
-		vat = amount(row.vat_delta if row.direction == "Sales" else row.claimable_vat_delta)
-		if not base and not vat:
-			continue
-		# Claim changes do not always have a proportional tax-base effect.
-		if row.direction == "Purchase" and not base and vat:
-			frappe.throw(
-				_("Claim-only input VAT corrections require manual form mapping of the purchase base.")
-			)
-		if base * vat < 0:
-			frappe.throw(_("Opposite base and VAT changes require manual form mapping."))
-		increase = vat > 0 or (not vat and base > 0)
-		if row.direction == "Sales":
-			reason = "sales_underdeclared" if increase else "sales_overdeclared"
-		else:
-			reason = "purchases_underdeclared" if increase else "purchases_overdeclared"
-		reasons.add(reason)
-		prefix = "sales" if reason in ("sales_underdeclared", "purchases_overdeclared") else "purchase"
-		mapped[prefix + "_amount"] += abs(base)
-		mapped["output_vat" if prefix == "sales" else "input_vat"] += abs(vat)
-	for name, value in mapped.items():
-		doc.set("additional_form_" + name, value)
-	for reason in REASONS:
-		doc.set("additional_" + reason, int(reason in reasons))
+def calculate_reason_amounts(doc):
+	"""Calculate boxes 1 and 6 from their stored additional filing components."""
+	for target, reasons in (
+		("sales_amount", ("sales_underdeclared", "purchases_overdeclared")),
+		("purchase_amount", ("purchases_underdeclared", "sales_overdeclared")),
+	):
+		total = Decimal(0)
+		for reason in reasons:
+			field = reason + "_amount"
+			value = amount(doc.get(field))
+			if value < 0:
+				frappe.throw(_("Additional filing reason amounts must be non-negative."))
+			doc.set(field, value)
+			total += value
+		doc.set(target, total)
+
+
+def get_original_filing_timeliness(doc):
+	"""Read the submitted original regular filing, not a duplicate on the correction."""
+	if not doc.get("original_filing"):
+		return None
+	original = frappe.get_doc("PP30 Filing", doc.original_filing)
+	original.check_permission("read")
+	if original.docstatus != 1 or original.filing_type != "Regular Filing":
+		frappe.throw(_("Original Filing must be a submitted regular filing."))
+	return original.filing_timeliness
+
+
+def get_reason_amount(doc, reason):
+	"""Derive official reason marks from their stored positive currency amounts."""
+	field = {
+		"zero_rated_sales_overdeclared": "zero_rated_sales",
+		"exempt_sales_overdeclared": "exempt_sales",
+	}.get(reason, reason + "_amount")
+	return amount(doc.get(field))

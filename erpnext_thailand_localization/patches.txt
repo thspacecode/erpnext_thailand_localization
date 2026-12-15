@@ -9,3 +9,12 @@ erpnext_thailand_localization.patches.transfer_payment_vat_conversion
 erpnext_thailand_localization.patches.purchase_vat_posting_date
 
 erpnext_thailand_localization.patches.pp30_payment_link
+
+erpnext_thailand_localization.patches.pp30_shared_amounts
+
+erpnext_thailand_localization.patches.pp30_split_adjustments
+erpnext_thailand_localization.patches.pp30_reason_amounts
+
+erpnext_thailand_localization.patches.pp30_original_timeliness
+
+erpnext_thailand_localization.patches.pp30_request_refund

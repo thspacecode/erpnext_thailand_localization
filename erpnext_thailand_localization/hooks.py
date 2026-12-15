@@ -297,6 +297,7 @@ before_tests = "erpnext_thailand_localization.migrate.before_tests"
 jinja = {
 	"methods": [
 		"erpnext_thailand_localization.templates.print_formats.pp30.pp30_address",
+		"erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form.get_original_filing_timeliness",
 		"erpnext_thailand_localization.templates.print_formats.withholding_tax_certificate.purchase_withholding_certificate",
 	],
 }

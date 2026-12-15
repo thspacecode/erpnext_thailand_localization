@@ -81,8 +81,8 @@ body:has(.pp30-form) { padding: 0 !important; }
 {{ digits((doc.branch_no or '').zfill(5), [514.6, 525.6, 536.7, 547.8, 558.8], 107) }}
 {% endif %}
 {% set additional = doc.filing_type == 'Additional Filing' %}
-{% set payable = doc.additional_form_net_vat_payable if additional else doc.vat_payable %}
-{% set excess = doc.additional_form_net_excess_vat if additional else doc.excess_vat %}
+{% set payable = doc.vat_payable if additional else doc.vat_payable %}
+{% set excess = doc.excess_vat if additional else doc.excess_vat %}
 {% if (payable or 0) | float > 0 %}
 <g data-check="vat_payable">{{ check(51.91, 511.98) }}</g>
 {% elif (excess or 0) | float > 0 %}
@@ -95,9 +95,10 @@ body:has(.pp30-form) { padding: 0 !important; }
 <g data-filing="additional_filing_number">{{ text(441, 154, 12, doc.additional_filing_number, 9) }}</g>
 {% endif %}
 {% if additional %}
-{% if doc.original_filing_timeliness == 'Within Deadline' %}
+{% set original_timeliness = get_original_filing_timeliness(doc) %}
+{% if original_timeliness == 'Within Deadline' %}
 <g data-check="original_within_deadline">{{ check(517.51, 143.79) }}</g>
-{% elif doc.original_filing_timeliness == 'After Deadline' %}
+{% elif original_timeliness == 'After Deadline' %}
 <g data-check="original_after_deadline">{{ check(517.51, 154.79) }}</g>
 {% endif %}
 {% for reason, x, y in [
@@ -108,7 +109,8 @@ body:has(.pp30-form) { padding: 0 !important; }
     ('purchases_underdeclared', 169.35, 409.08),
     ('sales_overdeclared', 169.33, 420.58)
 ] %}
-{% if doc.get('additional_' ~ reason) %}
+{% set reason_field = {'zero_rated_sales_overdeclared': 'zero_rated_sales', 'exempt_sales_overdeclared': 'exempt_sales'}.get(reason, reason ~ '_amount') %}
+{% if (doc.get(reason_field) or 0) > 0 %}
 <g data-check="{{ reason }}">{{ check(x, y) }}</g>
 {% endif %}
 {% endfor %}
@@ -130,21 +132,25 @@ body:has(.pp30-form) { padding: 0 !important; }
 ] %}
 {% if additional %}
 {% set amounts = [
-    ('additional_form_sales_amount', 322, 418, 435),
-    ('additional_form_zero_rated_sales', 341, 418, 435),
-    ('additional_form_exempt_sales', 360, 418, 435),
-    ('additional_form_taxable_sales', 379, 418, 435),
-    ('additional_form_output_vat', 398, 535, 552),
-    ('additional_form_purchase_amount', 419, 418, 435),
-    ('additional_form_input_vat', 443, 535, 552),
-    ('additional_form_vat_payable', 462, 535, 552),
-    ('additional_form_excess_vat', 481, 535, 552),
-    ('additional_form_net_vat_payable', 518, 418, 435),
-    ('additional_form_net_excess_vat', 538, 418, 435),
-    ('additional_form_surcharge', 575, 418, 435),
-    ('additional_form_penalty', 594, 418, 435),
-    ('additional_form_total_payable', 609, 535, 552),
-    ('additional_form_total_excess', 628, 535, 552)
+    ('sales_underdeclared_amount', 311, 310, 325),
+    ('purchases_overdeclared_amount', 323, 310, 325),
+    ('purchases_underdeclared_amount', 415, 310, 325),
+    ('sales_overdeclared_amount', 427, 310, 325),
+    ('sales_amount', 322, 418, 435),
+    ('zero_rated_sales', 341, 418, 435),
+    ('exempt_sales', 360, 418, 435),
+    ('taxable_sales', 379, 418, 435),
+    ('output_vat', 398, 535, 552),
+    ('purchase_amount', 419, 418, 435),
+    ('input_vat', 443, 535, 552),
+    ('vat_payable_before_credit', 462, 535, 552),
+    ('excess_vat_before_credit', 481, 535, 552),
+    ('vat_payable', 518, 418, 435),
+    ('excess_vat', 538, 418, 435),
+    ('surcharge', 575, 418, 435),
+    ('penalty', 594, 418, 435),
+    ('total_payable', 609, 535, 552),
+    ('total_excess', 628, 535, 552)
 ] %}
 {% endif %}
 {% for field, y, baht_x, satang_x in amounts %}

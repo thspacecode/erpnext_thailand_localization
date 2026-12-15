@@ -28,35 +28,10 @@ class PP30Filing(Document):
 			PP30SalesEntry,
 		)
 
-		additional_exempt_sales_overdeclared: DF.Check
 		additional_filing_number: DF.Int
-		additional_form_excess_vat: DF.Currency
-		additional_form_exempt_sales: DF.Currency
-		additional_form_input_vat: DF.Currency
-		additional_form_manual_mapping: DF.Check
-		additional_form_mapping_reason: DF.SmallText | None
-		additional_form_net_excess_vat: DF.Currency
-		additional_form_net_vat_payable: DF.Currency
-		additional_form_output_vat: DF.Currency
-		additional_form_penalty: DF.Currency
-		additional_form_purchase_amount: DF.Currency
-		additional_form_sales_amount: DF.Currency
-		additional_form_surcharge: DF.Currency
-		additional_form_taxable_sales: DF.Currency
-		additional_form_total_excess: DF.Currency
-		additional_form_total_payable: DF.Currency
-		additional_form_vat_payable: DF.Currency
-		additional_form_zero_rated_sales: DF.Currency
-		additional_purchases_overdeclared: DF.Check
-		additional_purchases_underdeclared: DF.Check
-		additional_refund_requested: DF.Check
-		additional_sales_overdeclared: DF.Check
-		additional_sales_underdeclared: DF.Check
-		additional_zero_rated_sales_overdeclared: DF.Check
 		adjustment_journal_entry: DF.Link | None
 		adjustment_summary: DF.SmallText | None
 		adjustment_without_accounting_entry: DF.Check
-		adjustments: DF.Table[PP30Adjustment]
 		amended_from: DF.Link | None
 		branch_no: DF.Data
 		branches: DF.Table[PP30Branch]
@@ -71,24 +46,35 @@ class PP30Filing(Document):
 		excess_vat_before_credit: DF.Currency
 		exempt_sales: DF.Currency
 		filing_date: DF.Date | None
+		filing_timeliness: DF.Literal["", "Within Deadline", "After Deadline"]
 		filing_type: DF.Literal["Regular Filing", "Additional Filing"]
 		input_vat: DF.Currency
 		no_accounting_entry_reason: DF.SmallText | None
 		original_filing: DF.Link | None
-		original_filing_timeliness: DF.Literal["", "Within Deadline", "After Deadline"]
 		output_vat: DF.Currency
 		payment_journal_entry: DF.Link | None
+		penalty: DF.Currency
 		purchase_amount: DF.Currency
 		purchase_entries: DF.Table[PP30PurchaseEntry]
+		purchase_vat_adjustment: DF.Table[PP30Adjustment]
+		purchases_overdeclared_amount: DF.Currency
+		purchases_underdeclared_amount: DF.Currency
 		reference_no: DF.Data | None
 		remarks: DF.SmallText | None
+		request_refund: DF.Check
 		sales_amount: DF.Currency
 		sales_entries: DF.Table[PP30SalesEntry]
+		sales_overdeclared_amount: DF.Currency
+		sales_underdeclared_amount: DF.Currency
+		sales_vat_adjustment: DF.Table[PP30Adjustment]
+		surcharge: DF.Currency
 		tax_id: DF.Data
 		tax_month: DF.Literal["", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"]
 		tax_year: DF.Int
 		taxable_sales: DF.Currency
 		taxpayer_name: DF.Data
+		total_excess: DF.Currency
+		total_payable: DF.Currency
 		use_branch_totals: DF.Check
 		vat_payable: DF.Currency
 		vat_payable_before_credit: DF.Currency
@@ -108,9 +94,9 @@ class PP30Filing(Document):
 		self.validate_establishments()
 		self.validate_taxpayer()
 		if self.filing_type == "Additional Filing":
+			self.filing_timeliness = None
 			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
 				calculate_additional_form,
-				map_adjustments,
 			)
 			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
 				validate_adjustments,
@@ -121,10 +107,13 @@ class PP30Filing(Document):
 					_("Carried-forward VAT credit cannot be used for additional filings (PP30 box 10).")
 				)
 			validate_adjustments(self)
-			map_adjustments(self)
 			calculate_additional_form(self)
 		else:
-			if self.get("adjustments") or self.get("original_filing"):
+			if (
+				self.get("sales_vat_adjustment")
+				or self.get("purchase_vat_adjustment")
+				or self.get("original_filing")
+			):
 				frappe.throw(_("Regular filings cannot contain additional filing adjustments."))
 			self.calculate_from_entries()
 
@@ -295,7 +284,10 @@ class PP30Filing(Document):
 	@frappe.whitelist()
 	def get_prior_adjustment_rows(self, prior_filing: str, direction: str):
 		"""Return selectable row IDs without exposing filings outside the user's scope."""
-		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import validate_context
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
+			get_adjustment_rows,
+			validate_context,
+		)
 
 		self.check_permission("write")
 		prior = frappe.get_doc("PP30 Filing", prior_filing)
@@ -305,7 +297,7 @@ class PP30Filing(Document):
 		if prior.filing_type == "Additional Filing":
 			return [
 				{"id": r.name, "source": r.source_name, "category": r.after_tax_category}
-				for r in prior.adjustments
+				for r in get_adjustment_rows(prior)
 				if r.direction == direction
 			]
 		table = prior.sales_entries if direction == "Sales" else prior.purchase_entries
