@@ -33,6 +33,8 @@ class PP30Filing(Document):
 		additional_form_excess_vat: DF.Currency
 		additional_form_exempt_sales: DF.Currency
 		additional_form_input_vat: DF.Currency
+		additional_form_manual_mapping: DF.Check
+		additional_form_mapping_reason: DF.SmallText | None
 		additional_form_net_excess_vat: DF.Currency
 		additional_form_net_vat_payable: DF.Currency
 		additional_form_output_vat: DF.Currency
@@ -108,6 +110,7 @@ class PP30Filing(Document):
 		if self.filing_type == "Additional Filing":
 			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
 				calculate_additional_form,
+				map_adjustments,
 			)
 			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
 				validate_adjustments,
@@ -118,6 +121,7 @@ class PP30Filing(Document):
 					_("Carried-forward VAT credit cannot be used for additional filings (PP30 box 10).")
 				)
 			validate_adjustments(self)
+			map_adjustments(self)
 			calculate_additional_form(self)
 		else:
 			if self.get("adjustments") or self.get("original_filing"):

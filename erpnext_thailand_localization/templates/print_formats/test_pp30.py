@@ -63,6 +63,35 @@ class TestPP30Print(unittest.TestCase):
 		self.assertEqual(number.get_text(), "2")
 		self.assertEqual((number["x"], number["y"]), ("441", "154"))
 
+	def test_render_additional_amounts(self):
+		"""Print official positive boxes, reasons and charges instead of signed deltas."""
+		# Arrange and act: Signed evidence is deliberately different from the form.
+		soup = BeautifulSoup(
+			self.render_form(
+				filing_type="Additional Filing",
+				original_filing_timeliness="After Deadline",
+				additional_purchases_overdeclared=1,
+				additional_form_sales_amount=10000,
+				additional_form_output_vat=700,
+				additional_form_net_vat_payable=700,
+				additional_form_total_payable=791,
+				additional_form_surcharge=21,
+				additional_form_penalty=70,
+				sales_amount=-10000,
+			),
+			"html.parser",
+		)
+		# Assert: No regular totals or prohibited box-10 credit leak into the print.
+		self.assertIsNone(soup.select_one('[data-field="sales_amount"]'))
+		self.assertIsNone(soup.select_one('[data-field="carried_forward_credit"]'))
+		self.assertEqual(
+			soup.select_one('[data-field="additional_form_total_payable"]').get_text(" ", strip=True),
+			"791 00",
+		)
+		self.assertIsNotNone(soup.select_one('[data-check="purchases_overdeclared"]'))
+		self.assertIsNotNone(soup.select_one('[data-check="original_after_deadline"]'))
+		self.assertEqual(len(soup.select("[data-field]")), 15)
+
 	def test_render_amounts(self):
 		"""Place saved totals in rows 1-12 without calculating unrecorded penalties."""
 		# Arrange and act: Render stored totals, including a nonzero satang value.
@@ -160,6 +189,32 @@ class TestPP30Address(unittest.TestCase):
 			frappe.ValidationError, "Official combined PP30 printing is not supported"
 		):
 			pp30_address(frappe._dict(combined_filing=1))
+
+	def test_additional_print_address(self):
+		"""Permit additional printing with validated form amounts and a saved address."""
+		# Arrange: A submitted additional filing has a reviewed amount and address snapshot.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing",
+			docstatus=1,
+			filing_type="Additional Filing",
+			original_filing_timeliness="Within Deadline",
+			additional_sales_underdeclared=1,
+			additional_form_sales_amount=10000,
+			additional_form_output_vat=700,
+			company_tax_address="Office",
+			branches=[
+				dict(
+					company_tax_address="Office",
+					address_snapshot='{"house_number":"10","postal_code":"10500"}',
+				)
+			],
+		)
+		# Act and assert: The old blanket block is gone; incomplete declarations still fail.
+		self.assertEqual(pp30_address(doc).house_number, "10")
+		self.assertEqual(doc.additional_form_total_payable, 700)
+		doc.original_filing_timeliness = ""
+		with self.assertRaisesRegex(frappe.ValidationError, "original filing was within"):
+			pp30_address(doc)
 
 	def test_pp30_address_snapshot(self):
 		"""Print submitted branch components without reading changed address masters."""

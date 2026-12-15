@@ -86,3 +86,48 @@ def validate_form_choices(doc, values):
 			doc.get("additional_" + reason) for reason in reasons
 		):
 			frappe.throw(_("Select the official additional filing reason for each populated form amount."))
+
+
+def map_adjustments(doc):
+	"""Map unambiguous taxable corrections; require reviewed mapping for other cases."""
+	if doc.additional_form_manual_mapping:
+		if not (doc.additional_form_mapping_reason or "").strip():
+			frappe.throw(_("Explain the manual additional form mapping."))
+		return
+	mapped = dict.fromkeys(INPUTS[:6], Decimal(0))
+	reasons = set()
+	for row in doc.adjustments:
+		if (
+			row.before_tax_category != row.after_tax_category
+			or row.after_tax_category != "Taxable"
+			or row.reason == "Wrong Tax Period"
+		):
+			frappe.throw(
+				_(
+					"This adjustment requires manual form mapping. Review the official amounts and enter a mapping reason."
+				)
+			)
+		base = amount(row.tax_base_delta)
+		vat = amount(row.vat_delta if row.direction == "Sales" else row.claimable_vat_delta)
+		if not base and not vat:
+			continue
+		# Claim changes do not always have a proportional tax-base effect.
+		if row.direction == "Purchase" and not base and vat:
+			frappe.throw(
+				_("Claim-only input VAT corrections require manual form mapping of the purchase base.")
+			)
+		if base * vat < 0:
+			frappe.throw(_("Opposite base and VAT changes require manual form mapping."))
+		increase = vat > 0 or (not vat and base > 0)
+		if row.direction == "Sales":
+			reason = "sales_underdeclared" if increase else "sales_overdeclared"
+		else:
+			reason = "purchases_underdeclared" if increase else "purchases_overdeclared"
+		reasons.add(reason)
+		prefix = "sales" if reason in ("sales_underdeclared", "purchases_overdeclared") else "purchase"
+		mapped[prefix + "_amount"] += abs(base)
+		mapped["output_vat" if prefix == "sales" else "input_vat"] += abs(vat)
+	for name, value in mapped.items():
+		doc.set("additional_form_" + name, value)
+	for reason in REASONS:
+		doc.set("additional_" + reason, int(reason in reasons))

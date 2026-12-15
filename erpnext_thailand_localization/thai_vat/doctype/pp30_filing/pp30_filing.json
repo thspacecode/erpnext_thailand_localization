@@ -35,6 +35,8 @@
   "no_accounting_entry_reason",
   "additional_form_tab",
   "additional_form_reasons_section",
+  "additional_form_manual_mapping",
+  "additional_form_mapping_reason",
   "original_filing_timeliness",
   "additional_sales_underdeclared",
   "additional_purchases_overdeclared",
@@ -507,7 +509,7 @@
    "label": "Additional Filing Form"
   },
   {
-   "description": "Official PP30 (2568). Form amounts are positive correction amounts, not signed accounting deltas. Enter reviewed amounts; no automatic mapping from adjustment rows.",
+   "description": "Official PP30 (2568). Amounts and reason boxes map from adjustment evidence on save. Use manual review for category transfers or other ambiguous corrections.",
    "fieldname": "additional_form_reasons_section",
    "fieldtype": "Section Break",
    "label": "Additional Filing Reasons"
@@ -669,6 +671,20 @@
    "fieldname": "additional_refund_requested",
    "fieldtype": "Check",
    "label": "Request Refund"
+  },
+  {
+   "default": "0",
+   "description": "Use only when adjustment evidence cannot be mapped automatically. Enter reviewed official amounts and explain the mapping.",
+   "fieldname": "additional_form_manual_mapping",
+   "fieldtype": "Check",
+   "label": "Manually Review Form Mapping"
+  },
+  {
+   "depends_on": "eval:doc.additional_form_manual_mapping",
+   "fieldname": "additional_form_mapping_reason",
+   "fieldtype": "Small Text",
+   "label": "Manual Form Mapping Reason",
+   "mandatory_depends_on": "eval:doc.additional_form_manual_mapping"
   }
  ],
  "grid_page_length": 50,
@@ -676,7 +692,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 13:29:48.667997",
+ "modified": "2026-12-15 13:34:30.635517",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
