@@ -61,6 +61,7 @@
   "additional_form_penalty",
   "additional_form_total_payable",
   "additional_form_total_excess",
+  "vat_refund_section",
   "additional_refund_requested",
   "amounts_tab",
   "amounts_section",
@@ -484,7 +485,7 @@
   {
    "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
    "fieldname": "adjustment_accounting_section",
-   "fieldtype": "Section Break",
+   "fieldtype": "Tab Break",
    "label": "Adjustment Accounting"
   },
   {
@@ -705,6 +706,11 @@
    "fieldtype": "Select",
    "label": "Filing Timeliness",
    "options": "\nWithin Deadline\nAfter Deadline"
+  },
+  {
+   "fieldname": "vat_refund_section",
+   "fieldtype": "Section Break",
+   "label": "VAT Refund"
   }
  ],
  "grid_page_length": 50,
@@ -712,7 +718,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 16:10:36.258613",
+ "modified": "2026-12-15 16:13:30.524842",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
