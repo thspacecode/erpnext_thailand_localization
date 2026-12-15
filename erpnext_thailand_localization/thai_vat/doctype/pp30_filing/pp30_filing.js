@@ -85,16 +85,6 @@ frappe.ui.form.on("PP30 Filing", {
 		}));
 	},
 	refresh(frm) {
-		if (frm.doc.filing_type === "Additional Filing") {
-			frm.set_intro(
-				__(
-					"Totals show signed changes, not final tax-form boxes. Before submission, link a submitted adjustment Journal Entry or explain why no accounting entry is needed. PP30 does not post accounting entries for additional filings. Official form amounts map on save. Category transfers require reviewed manual mapping."
-				),
-				"orange"
-			);
-		} else {
-			frm.set_intro("");
-		}
 		if (frm.doc.docstatus === 1 && frm.doc.vat_payable > 0) {
 			if (frappe.model.can_create("Journal Entry")) {
 				frm.add_custom_button(
