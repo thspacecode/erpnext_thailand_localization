@@ -16,7 +16,6 @@
   "company_tax_address",
   "company_address_display",
   "branch_no",
-  "combined_filing_section",
   "combined_filing",
   "combined_approval_reference",
   "combined_approval_date",
@@ -327,6 +326,7 @@
    "default": "0",
    "fieldname": "combined_filing",
    "fieldtype": "Check",
+   "hidden": 1,
    "label": "Combined Filing"
   },
   {
@@ -369,10 +369,6 @@
    "fieldname": "get_sales_vat_entry",
    "fieldtype": "Button",
    "label": "Get Sales VAT Entry"
-  },
-  {
-   "fieldname": "combined_filing_section",
-   "fieldtype": "Section Break"
   },
   {
    "fieldname": "branches_section",
@@ -423,7 +419,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 10:25:45.138731",
+ "modified": "2026-12-15 10:32:45.629824",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
