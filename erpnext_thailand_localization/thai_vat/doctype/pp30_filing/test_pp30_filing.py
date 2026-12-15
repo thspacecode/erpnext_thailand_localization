@@ -85,10 +85,10 @@ class TestPP30Filing(TestCase):
 			# Submitted snapshots must not follow later master address changes.
 			doc.docstatus = 1
 			detailed.house_number = "Changed"
-			address.pincode = "99999"
+			detailed.postal_code = "99999"
 			doc.set_branch_totals()
 			self.assertEqual(doc.branches[0].address_snapshot, snapshot)
-			self.assertEqual(doc.branches[0].postal_code, "10500")
+			self.assertEqual(frappe.parse_json(doc.branches[0].address_snapshot).postal_code, "10500")
 
 	def test_invalid_amounts(self):
 		"""Reject negative amounts and sales categories that exceed total sales."""

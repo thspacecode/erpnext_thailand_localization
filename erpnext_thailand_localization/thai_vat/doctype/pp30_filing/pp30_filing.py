@@ -420,7 +420,6 @@ class PP30Filing(Document):
 			"address_number": saved.address_number
 			if preserve and saved
 			else (json.loads(snapshot).get("house_number") if snapshot else ""),
-			"postal_code": saved.postal_code if preserve and saved else address.pincode,
 		}
 		for field in (
 			"sales_amount",
