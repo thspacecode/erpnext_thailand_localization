@@ -8,6 +8,10 @@
  "engine": "InnoDB",
  "field_order": [
   "details_tab",
+  "filing_detail_section",
+  "filing_date",
+  "filing_detail_column",
+  "filing_timeliness",
   "taxpayer_section",
   "company",
   "taxpayer_name",
@@ -96,7 +100,6 @@
   "notes_section",
   "remarks",
   "others_section",
-  "filing_date",
   "reference_no",
   "amended_from",
   "connections_tab"
@@ -687,6 +690,22 @@
    "fieldtype": "Small Text",
    "label": "Manual Form Mapping Reason",
    "mandatory_depends_on": "eval:doc.additional_form_manual_mapping"
+  },
+  {
+   "fieldname": "filing_detail_section",
+   "fieldtype": "Section Break",
+   "label": "Filing Detail"
+  },
+  {
+   "fieldname": "filing_detail_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
+   "fieldname": "filing_timeliness",
+   "fieldtype": "Select",
+   "label": "Filing Timeliness",
+   "options": "\nWithin Deadline\nAfter Deadline"
   }
  ],
  "grid_page_length": 50,
@@ -694,7 +713,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 16:02:39.219051",
+ "modified": "2026-12-15 16:05:30.981998",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
