@@ -13,6 +13,7 @@ class PP30Adjustment(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		action: DF.Literal["Add", "Remove"]
 		after_claimable_vat: DF.Currency
 		after_tax_base: DF.Currency
 		after_tax_category: DF.Literal["Taxable", "Zero Rated", "Exempt"]
@@ -24,6 +25,7 @@ class PP30Adjustment(Document):
 		claimable_vat_delta: DF.Currency
 		direction: DF.Literal["Sales", "Purchase"]
 		evidence_attachment: DF.Attach | None
+		exempt_base_delta: DF.Currency
 		explanation: DF.SmallText | None
 		parent: DF.Data
 		parentfield: DF.Data
@@ -44,7 +46,9 @@ class PP30Adjustment(Document):
 		source_name: DF.DynamicLink
 		source_tax_category: DF.Literal["Taxable", "Zero Rated", "Exempt"]
 		tax_base_delta: DF.Currency
+		taxable_base_delta: DF.Currency
 		vat_delta: DF.Currency
+		zero_rated_base_delta: DF.Currency
 	# end: auto-generated types
 
 	pass

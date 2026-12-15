@@ -79,17 +79,7 @@ frappe.ui.form.on("PP30 Filing", {
 			frm.set_query("source_doctype", field, () => ({
 				filters: { name: direction + " VAT Entry" },
 			}));
-			for (const category of [
-				"source_tax_category",
-				"before_tax_category",
-				"after_tax_category",
-			]) {
-				frm.fields_dict[field].grid.update_docfield_property(
-					category,
-					"hidden",
-					direction === "Purchase"
-				);
-			}
+
 			frm.fields_dict[field].grid.update_docfield_property("direction", "read_only", 1);
 			frm.fields_dict[field].grid.update_docfield_property("source_doctype", "read_only", 1);
 		}
@@ -348,11 +338,18 @@ frappe.ui.form.on("PP30 Adjustment", {
 			prior_row_id: "",
 		});
 	},
+	async action(frm, cdt, cdn) {
+		await frappe.model.set_value(cdt, cdn, { prior_filing: "", prior_row_id: "" });
+	},
+	async source_name(frm, cdt, cdn) {
+		await frappe.model.set_value(cdt, cdn, "prior_row_id", "");
+	},
 	async prior_filing(frm, cdt, cdn) {
 		await frappe.model.set_value(cdt, cdn, "prior_row_id", "");
 	},
 	async select_prior_row(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
+		if (row.action !== "Remove") return;
 		if (!row.prior_filing || !row.direction) {
 			frappe.msgprint(__("Select Direction and Prior Filing first."));
 			return;
@@ -374,7 +371,7 @@ frappe.ui.form.on("PP30 Adjustment", {
 					label: __("Filed Row"),
 					reqd: 1,
 					options: rows.map((r, i) => ({
-						label: [r.source, r.category, r.id].filter(Boolean).join(" / "),
+						label: [r.source, r.id].filter(Boolean).join(" / "),
 						value: String(i),
 					})),
 				},
@@ -383,13 +380,11 @@ frappe.ui.form.on("PP30 Adjustment", {
 				if (row.prior_filing !== prior) return;
 				const selected = rows[Number(selection)];
 				await frappe.model.set_value(cdt, cdn, {
-					prior_row_id: selected.id,
 					source_doctype:
 						row.direction === "Sales" ? "Sales VAT Entry" : "Purchase VAT Entry",
 					source_name: selected.source,
-					source_tax_category: selected.category,
-					after_tax_category: selected.category,
 				});
+				await frappe.model.set_value(cdt, cdn, "prior_row_id", selected.id);
 			},
 			__("Select Previously Filed Row")
 		);

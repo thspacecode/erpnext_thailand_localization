@@ -297,22 +297,18 @@ class PP30Filing(Document):
 			frappe.throw(_("Select Sales or Purchase."))
 		if prior.filing_type == "Additional Filing":
 			return [
-				{
-					"id": r.name,
-					"source": r.source_name,
-					"category": r.after_tax_category if direction == "Sales" else "",
-				}
+				{"id": r.name, "source": r.source_name}
 				for r in get_adjustment_rows(prior)
-				if r.direction == direction
+				if r.direction == direction and r.get("action") == "Add"
 			]
 		table = prior.sales_entries if direction == "Sales" else prior.purchase_entries
-		return [
-			{"id": r.name, "source": r.vat_entry, "category": category}
-			for r in table
-			for category in get_filed_category_amounts(
-				frappe.get_doc(direction + " VAT Entry", r.vat_entry), r, direction
+		rows = []
+		for row in table:
+			get_filed_category_amounts(
+				frappe.get_doc(direction + " VAT Entry", row.vat_entry), row, direction
 			)
-		]
+			rows.append({"id": row.name, "source": row.vat_entry})
+		return rows
 
 	@frappe.whitelist()
 	def get_vat_entries(self):

@@ -96,10 +96,16 @@ def validate_adjustments(doc):
 
 
 def validate_row(doc, row, seen):
-	"""Validate one source category and its link to a previously reported row."""
+	"""Add or remove a whole entry; never accept caller-supplied correction amounts."""
+	if row.get("action") not in ("Add", "Remove"):
+		frappe.throw(_("Select Add or Remove. Change adjustments are not supported."))
 	doctype = "Sales VAT Entry" if row.direction == "Sales" else "Purchase VAT Entry"
 	if row.direction not in ("Sales", "Purchase") or row.source_doctype != doctype:
 		frappe.throw(_("Source DocType must match the adjustment direction."))
+	key = (doctype, row.source_name)
+	if key in seen:
+		frappe.throw(_("Adjust each whole VAT Entry only once per filing."))
+	seen.add(key)
 	entry = frappe.get_doc(doctype, row.source_name, for_update=True)
 	entry.check_permission("read")
 	addresses = (
@@ -110,71 +116,22 @@ def validate_row(doc, row, seen):
 	if entry.company_currency != "THB":
 		frappe.throw(_("Adjustment source must use THB."))
 	entry.validate_report_details()
-	if row.reason in ("Other", "Wrong Tax Period") and not row.explanation:
-		frappe.throw(_("Explain the adjustment reason and any tax-period transfer."))
-	if row.direction == "Sales" and row.reason in ("Disallowed Input VAT", "Incorrect Input VAT Allocation"):
-		frappe.throw(_("Input VAT reasons can only be used for purchases."))
-	if row.direction == "Purchase":
-		row.source_tax_category = ""
-		row.before_tax_category = ""
-		row.after_tax_category = ""
-		if row.reason == "Incorrect Tax Category":
-			frappe.throw(_("Tax category corrections can only be used for sales."))
-	key = (doctype, row.source_name, row.source_tax_category)
-	if key in seen:
-		frappe.throw(_("Adjust each source VAT category only once per filing."))
-	seen.add(key)
-	before = get_before(doc, row, entry)
-	row.before_tax_category = before.get("category") or row.source_tax_category
-	for name in AMOUNTS:
-		row.set("before_" + name, amount(before.get(name)))
-		row.set("after_" + name, amount(row.get("after_" + name)))
-		row.set(name + "_delta", row.get("after_" + name) - row.get("before_" + name))
-	if row.direction == "Sales" and (row.before_claimable_vat or row.after_claimable_vat):
-		frappe.throw(_("Sales adjustments cannot contain claimable input VAT."))
-	if row.direction == "Purchase":
-		if not min(0, row.after_vat) <= row.after_claimable_vat <= max(0, row.after_vat):
-			frappe.throw(_("Claimable VAT must be between zero and the VAT amount."))
-	if row.reason in ("Disallowed Input VAT", "Incorrect Input VAT Allocation"):
-		if row.before_tax_category != row.after_tax_category or any(
-			row.get("before_" + name) != row.get("after_" + name) for name in ("tax_base", "vat")
-		):
-			frappe.throw(
-				_("Input VAT entitlement corrections must preserve the document category, base and VAT.")
-			)
-		if row.reason == "Disallowed Input VAT" and row.after_claimable_vat:
-			frappe.throw(_("Disallowed input VAT must have zero claimable VAT after correction."))
-	if row.reason == "Omitted Document":
-		values = get_category_amounts(entry, entry.tax_amount if row.direction == "Purchase" else None)
-		source = values.get(row.source_tax_category)
-		if (
-			not source
-			or row.after_tax_category != row.source_tax_category
-			or any(row.get("after_" + name) != amount(source[name]) for name in ("tax_base", "vat"))
-		):
-			frappe.throw(_("An omitted document must use its source VAT category and amounts."))
-	if row.reason == "Duplicate Reporting" and any(row.get("after_" + name) for name in AMOUNTS):
-		frappe.throw(_("A duplicate reporting correction must remove the selected occurrence."))
-
-
-def get_before(doc, row, entry):
-	"""Follow a correction chain using the original submitted source and filed allocation."""
-	if row.reason == "Omitted Document":
+	if row.action == "Add":
 		if row.prior_filing or row.prior_row_id:
-			frappe.throw(_("An omitted document must not reference a previously filed row."))
-		if doc.get_other_return(row.source_doctype, row.source_name):
-			frappe.throw(_("Omitted document is already included in a submitted filing."))
-		assert_unused(
-			doc,
-			{
-				"source_doctype": row.source_doctype,
-				"source_name": row.source_name,
-				**({"source_tax_category": row.source_tax_category} if row.direction == "Sales" else {}),
-			},
-		)
-		return {}
+			frappe.throw(_("Add must not reference a previously filed row."))
+		if doc.get_other_return(doctype, row.source_name):
+			frappe.throw(_("VAT Entry is already included in a submitted filing."))
+		assert_unused(doc, {"source_doctype": doctype, "source_name": row.source_name})
+		values = get_category_amounts(entry, entry.tax_amount if row.direction == "Purchase" else None)
+	else:
+		values = get_removal_amounts(doc, row, entry)
+	set_entry_amounts(row, values)
+
+
+def get_removal_amounts(doc, row, entry):
+	"""Read a whole regular filed occurrence or a whole-entry Add from this filing chain."""
 	if not row.prior_filing or not row.prior_row_id:
-		frappe.throw(_("Select a previously filed row for this correction."))
+		frappe.throw(_("Select a previously filed row to remove."))
 	prior = frappe.get_doc("PP30 Filing", row.prior_filing)
 	validate_context(doc, prior)
 	if prior.name != doc.original_filing and prior.original_filing != doc.original_filing:
@@ -184,38 +141,49 @@ def get_before(doc, row, entry):
 		and prior.additional_filing_number >= doc.additional_filing_number
 	):
 		frappe.throw(_("Previously filed row must precede this additional filing."))
-	assert_unused(
-		doc,
-		{
-			"prior_filing": prior.name,
-			"prior_row_id": row.prior_row_id,
-			**({"source_tax_category": row.source_tax_category} if row.direction == "Sales" else {}),
-		},
-	)
+	assert_unused(doc, {"prior_filing": prior.name, "prior_row_id": row.prior_row_id})
 	if prior.filing_type == "Additional Filing":
 		previous = next((r for r in get_adjustment_rows(prior) if r.name == row.prior_row_id), None)
-		if not previous or (
-			previous.source_doctype,
-			previous.source_name,
-			(previous.after_tax_category if row.direction == "Sales" else ""),
-		) != (
-			row.source_doctype,
-			row.source_name,
-			row.source_tax_category,
-		):
-			frappe.throw(_("Previously filed adjustment does not match the selected source and category."))
+		if not previous or previous.get("action") != "Add":
+			frappe.throw(_("Only a whole-entry Add can be removed from an additional filing."))
+		if (previous.source_doctype, previous.source_name) != (row.source_doctype, row.source_name):
+			frappe.throw(_("Previously filed row does not match the selected source."))
 		return {
-			**{name: previous.get("after_" + name) for name in AMOUNTS},
-			"category": previous.after_tax_category if row.direction == "Sales" else "",
+			"": {name: previous.get(name + "_delta") for name in AMOUNTS},
+			"Taxable": {"tax_base": previous.get("taxable_base_delta")},
+			"Zero Rated": {"tax_base": previous.get("zero_rated_base_delta")},
+			"Exempt": {"tax_base": previous.get("exempt_base_delta")},
 		}
 	table = prior.sales_entries if row.direction == "Sales" else prior.purchase_entries
 	previous = next((r for r in table if r.name == row.prior_row_id and r.vat_entry == entry.name), None)
 	if not previous:
 		frappe.throw(_("Previously filed row does not match the selected source."))
-	values = get_filed_category_amounts(entry, previous, row.direction).get(row.source_tax_category)
-	if values is None:
-		frappe.throw(_("Selected VAT category is not present in the previously filed row."))
-	return values
+	return get_filed_category_amounts(entry, previous, row.direction)
+
+
+def set_entry_amounts(row, values):
+	"""Store signed totals and sales category bases without before/after inputs."""
+	sign = 1 if row.action == "Add" else -1
+	# A prior whole-entry Add stores totals separately from its category breakdown.
+	totals = (
+		values[""]
+		if "" in values
+		else {name: sum((amount(v.get(name)) for v in values.values()), Decimal(0)) for name in AMOUNTS}
+	)
+	for name in AMOUNTS:
+		row.set(name + "_delta", sign * amount(totals.get(name)))
+		row.set("before_" + name, 0)
+		row.set("after_" + name, 0)
+	for field, category in (
+		("taxable_base_delta", "Taxable"),
+		("zero_rated_base_delta", "Zero Rated"),
+		("exempt_base_delta", "Exempt"),
+	):
+		row.set(
+			field, sign * amount(values.get(category, {}).get("tax_base")) if row.direction == "Sales" else 0
+		)
+	row.reason = ""
+	row.source_tax_category = row.before_tax_category = row.after_tax_category = ""
 
 
 def assert_unused(doc, filters):

@@ -9,6 +9,7 @@
  "field_order": [
   "reason_section",
   "direction",
+  "action",
   "reason",
   "explanation",
   "evidence_attachment",
@@ -33,13 +34,16 @@
   "delta_section",
   "tax_base_delta",
   "vat_delta",
-  "claimable_vat_delta"
+  "claimable_vat_delta",
+  "taxable_base_delta",
+  "zero_rated_base_delta",
+  "exempt_base_delta"
  ],
  "fields": [
   {
    "fieldname": "reason_section",
    "fieldtype": "Section Break",
-   "label": "Reason"
+   "label": "Action"
   },
   {
    "fieldname": "direction",
@@ -52,10 +56,9 @@
   {
    "fieldname": "reason",
    "fieldtype": "Select",
-   "in_list_view": 1,
+   "hidden": 1,
    "label": "Reason",
-   "options": "Omitted Document\nIncorrect Reported Amount\nDuplicate Reporting\nIncorrect Tax Category\nDisallowed Input VAT\nIncorrect Input VAT Allocation\nWrong Tax Period\nOther",
-   "reqd": 1
+   "options": "Omitted Document\nIncorrect Reported Amount\nDuplicate Reporting\nIncorrect Tax Category\nDisallowed Input VAT\nIncorrect Input VAT Allocation\nWrong Tax Period\nOther"
   },
   {
    "fieldname": "explanation",
@@ -88,23 +91,27 @@
    "reqd": 1
   },
   {
+   "depends_on": "eval:doc.action == 'Remove'",
    "fieldname": "prior_column",
    "fieldtype": "Column Break",
    "label": "Prior Column"
   },
   {
+   "depends_on": "eval:doc.action == 'Remove'",
    "fieldname": "prior_filing",
    "fieldtype": "Link",
    "label": "Prior Filing",
    "options": "PP30 Filing"
   },
   {
+   "depends_on": "eval:doc.action == 'Remove'",
    "fieldname": "prior_row_id",
    "fieldtype": "Data",
    "label": "Prior Row Id",
    "read_only": 1
   },
   {
+   "depends_on": "eval:doc.action == 'Remove'",
    "fieldname": "select_prior_row",
    "fieldtype": "Button",
    "label": "Select Previously Filed Row"
@@ -112,12 +119,13 @@
   {
    "fieldname": "amounts_section",
    "fieldtype": "Section Break",
+   "hidden": 1,
    "label": "Before Correction"
   },
   {
-   "depends_on": "eval:doc.direction == 'Sales'",
    "fieldname": "before_tax_category",
    "fieldtype": "Select",
+   "hidden": 1,
    "label": "Before Tax Category",
    "options": "\nTaxable\nZero Rated\nExempt",
    "read_only": 1
@@ -125,6 +133,7 @@
   {
    "fieldname": "before_tax_base",
    "fieldtype": "Currency",
+   "hidden": 1,
    "label": "Before Tax Base",
    "options": "THB",
    "read_only": 1
@@ -132,6 +141,7 @@
   {
    "fieldname": "before_vat",
    "fieldtype": "Currency",
+   "hidden": 1,
    "label": "Before Vat",
    "options": "THB",
    "read_only": 1
@@ -139,6 +149,7 @@
   {
    "fieldname": "before_claimable_vat",
    "fieldtype": "Currency",
+   "hidden": 1,
    "label": "Before Claimable Vat",
    "options": "THB",
    "read_only": 1
@@ -146,38 +157,41 @@
   {
    "fieldname": "after_column",
    "fieldtype": "Column Break",
+   "hidden": 1,
    "label": "After Column"
   },
   {
-   "depends_on": "eval:doc.direction == 'Sales'",
    "fieldname": "after_tax_category",
    "fieldtype": "Select",
+   "hidden": 1,
    "label": "After Tax Category",
-   "mandatory_depends_on": "eval:doc.direction == 'Sales'",
    "options": "Taxable\nZero Rated\nExempt"
   },
   {
    "fieldname": "after_tax_base",
    "fieldtype": "Currency",
+   "hidden": 1,
    "label": "After Tax Base",
    "options": "THB"
   },
   {
    "fieldname": "after_vat",
    "fieldtype": "Currency",
+   "hidden": 1,
    "label": "After Vat",
    "options": "THB"
   },
   {
    "fieldname": "after_claimable_vat",
    "fieldtype": "Currency",
+   "hidden": 1,
    "label": "After Claimable Vat",
    "options": "THB"
   },
   {
    "fieldname": "delta_section",
    "fieldtype": "Section Break",
-   "label": "Change"
+   "label": "Entry Amounts (Signed)"
   },
   {
    "fieldname": "tax_base_delta",
@@ -202,13 +216,45 @@
    "read_only": 1
   },
   {
-   "depends_on": "eval:doc.direction == 'Sales'",
    "description": "Sales only. Add one row for each changed VAT category in the source document.",
    "fieldname": "source_tax_category",
    "fieldtype": "Select",
+   "hidden": 1,
    "label": "Source VAT Category",
-   "mandatory_depends_on": "eval:doc.direction == 'Sales'",
    "options": "Taxable\nZero Rated\nExempt"
+  },
+  {
+   "description": "Add or remove the whole VAT Entry. Amount and category changes are not supported.",
+   "fieldname": "action",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Action",
+   "options": "Add\nRemove",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.direction == 'Sales'",
+   "fieldname": "taxable_base_delta",
+   "fieldtype": "Currency",
+   "label": "Taxable Sales Base",
+   "options": "THB",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.direction == 'Sales'",
+   "fieldname": "zero_rated_base_delta",
+   "fieldtype": "Currency",
+   "label": "Zero Rated Sales Base",
+   "options": "THB",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.direction == 'Sales'",
+   "fieldname": "exempt_base_delta",
+   "fieldtype": "Currency",
+   "label": "Exempt Sales Base",
+   "options": "THB",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -216,7 +262,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 16:43:21.915580",
+ "modified": "2026-12-15 17:17:19.701388",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Adjustment",
