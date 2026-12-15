@@ -16,7 +16,6 @@
   "company_tax_address",
   "company_address_display",
   "branch_no",
-  "combined_filing_section",
   "combined_filing",
   "combined_approval_reference",
   "combined_approval_date",
@@ -26,9 +25,6 @@
   "period_column",
   "tax_month",
   "additional_filing_number",
-  "branches_section",
-  "use_branch_totals",
-  "branches",
   "amounts_tab",
   "amounts_section",
   "get_sales_vat_entry",
@@ -53,7 +49,13 @@
   "settlement_column",
   "vat_payable",
   "excess_vat",
+  "combined_filing_tab",
+  "branches_section",
+  "use_branch_totals",
+  "branches",
   "more_info_tab",
+  "payment_section",
+  "payment_journal_entry",
   "notes_section",
   "remarks",
   "others_section",
@@ -324,6 +326,7 @@
    "default": "0",
    "fieldname": "combined_filing",
    "fieldtype": "Check",
+   "hidden": 1,
    "label": "Combined Filing"
   },
   {
@@ -368,10 +371,6 @@
    "label": "Get Sales VAT Entry"
   },
   {
-   "fieldname": "combined_filing_section",
-   "fieldtype": "Section Break"
-  },
-  {
    "fieldname": "branches_section",
    "fieldtype": "Section Break",
    "label": "Branches"
@@ -393,6 +392,26 @@
    "fieldname": "others_section",
    "fieldtype": "Section Break",
    "label": "Others"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "payment_journal_entry",
+   "fieldtype": "Link",
+   "label": "Payment Journal Entry",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment_section",
+   "fieldtype": "Section Break",
+   "label": "Payment"
+  },
+  {
+   "depends_on": "eval:doc.combined_filing",
+   "fieldname": "combined_filing_tab",
+   "fieldtype": "Tab Break",
+   "label": "Combined Filing"
   }
  ],
  "grid_page_length": 50,
@@ -400,7 +419,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 21:26:48.249272",
+ "modified": "2026-12-15 10:32:45.629824",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",

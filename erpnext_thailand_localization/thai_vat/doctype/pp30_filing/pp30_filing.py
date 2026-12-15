@@ -43,6 +43,7 @@ class PP30Filing(Document):
 		filing_type: DF.Literal["Regular Filing", "Additional Filing"]
 		input_vat: DF.Currency
 		output_vat: DF.Currency
+		payment_journal_entry: DF.Link | None
 		purchase_amount: DF.Currency
 		purchase_entries: DF.Table[PP30PurchaseEntry]
 		reference_no: DF.Data | None
@@ -419,7 +420,6 @@ class PP30Filing(Document):
 			"address_number": saved.address_number
 			if preserve and saved
 			else (json.loads(snapshot).get("house_number") if snapshot else ""),
-			"postal_code": saved.postal_code if preserve and saved else address.pincode,
 		}
 		for field in (
 			"sales_amount",

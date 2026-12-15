@@ -1,11 +1,17 @@
 frappe.ui.form.on("Company", {
 	setup(frm) {
-		for (const [fieldname, root_type] of [
-			["custom_vat_payable_account", "Liability"],
-			["custom_vat_credit_carried_forward_account", "Asset"],
+		for (const [fieldname, root_type, account_type] of [
+			["custom_vat_payable_account", "Liability", "Payable"],
+			["custom_vat_credit_carried_forward_account", "Asset", "Tax"],
 		]) {
 			frm.set_query(fieldname, () => ({
-				filters: { company: frm.doc.name, is_group: 0, disabled: 0, root_type },
+				filters: {
+					company: frm.doc.name,
+					is_group: 0,
+					disabled: 0,
+					root_type,
+					account_type,
+				},
 			}));
 		}
 		frm.set_query("custom_combined_vat_filing_address", () => ({

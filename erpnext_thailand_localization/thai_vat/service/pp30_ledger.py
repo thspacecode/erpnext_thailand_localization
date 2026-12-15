@@ -18,7 +18,7 @@ def get_gl_entries(filing):
 	credit_account = company.get("custom_vat_credit_carried_forward_account")
 	if not payable or not credit_account:
 		frappe.throw(_("Set VAT Payable Account and VAT Credit Carried Forward Account on Company."))
-	for name, root in ((payable, "Liability"), (credit_account, "Asset")):
+	for name, root, account_type in ((payable, "Liability", "Payable"), (credit_account, "Asset", "Tax")):
 		account = frappe.get_doc("Account", name)
 		if (
 			account.company != filing.company
@@ -26,9 +26,13 @@ def get_gl_entries(filing):
 			or account.is_group
 			or account.disabled
 			or account.account_currency != "THB"
-			or account.account_type != "Tax"
+			or account.account_type != account_type
 		):
-			frappe.throw(_("VAT settlement accounts must be active THB tax ledgers in the selected Company."))
+			frappe.throw(
+				_(
+					"VAT settlement requires an active THB Payable liability account and Tax credit asset account in the selected Company."
+				)
+			)
 	if (
 		len(
 			{
@@ -72,7 +76,16 @@ def get_gl_entries(filing):
 	rows.extend(
 		[
 			frappe._dict(account=credit_account, debit=max(net_credit, 0), credit=max(-net_credit, 0)),
-			frappe._dict(account=payable, debit=0, credit=amount(filing.vat_payable)),
+			frappe._dict(
+				account=payable,
+				debit=0,
+				credit=amount(filing.vat_payable),
+				**(
+					{"party_type": "Supplier", "party": get_revenue_department()}
+					if amount(filing.vat_payable)
+					else {}
+				),
+			),
 		]
 	)
 	result = []
@@ -109,3 +122,13 @@ def post_gl_entries(filing):
 	if not filing.filing_date:
 		frappe.throw(_("Set Filing Date before submitting PP30."))
 	make_gl_entries(get_gl_entries(filing), merge_entries=True)
+
+
+def get_revenue_department():
+	"""Require the enabled Supplier configured for tax settlement."""
+	party = frappe.db.get_single_value("Thai Localization Settings", "revenue_department")
+	if not party:
+		frappe.throw(_("Set Revenue Department in Thai Localization Settings."))
+	if not frappe.db.exists("Supplier", {"name": party, "disabled": 0}):
+		frappe.throw(_("Revenue Department Supplier must be enabled."))
+	return party

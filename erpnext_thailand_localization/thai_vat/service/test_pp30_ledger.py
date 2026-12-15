@@ -23,7 +23,7 @@ class TestPP30Ledger(ERPNextThaiTestSuite):
 				account_name=label,
 				company=self.company.name,
 				parent_account=parent,
-				account_type="Tax",
+				account_type="Payable" if root == "Liability" else "Tax",
 			).insert()
 			self.company.set(field, account.name)
 		self.company.save()
@@ -75,7 +75,7 @@ class TestPP30Ledger(ERPNextThaiTestSuite):
 		rows = frappe.get_all(
 			"GL Entry",
 			filters={"voucher_type": "PP30 Filing", "voucher_no": filing.name, "is_cancelled": 0},
-			fields=["account", "debit", "credit"],
+			fields=["account", "debit", "credit", "party_type", "party"],
 		)
 		# Assert: Gross input VAT is cleared; only 126 is claimed in the settlement.
 		self.assertEqual(sum(row.debit for row in rows), 434)
@@ -84,6 +84,9 @@ class TestPP30Ledger(ERPNextThaiTestSuite):
 		self.assertEqual(
 			sum(row.credit for row in rows if row.account == self.company.custom_vat_payable_account), 224
 		)
+		payable_row = next(row for row in rows if row.account == self.company.custom_vat_payable_account)
+		self.assertEqual(payable_row.party_type, "Supplier")
+		self.assertEqual(payable_row.party, "Revenue Department")
 		# Act: Cancel from persisted rows after the configured accounts are cleared.
 		frappe.db.set_value("Company", self.company.name, "custom_vat_payable_account", None)
 		filing.on_cancel()
@@ -181,3 +184,15 @@ class TestPP30Ledger(ERPNextThaiTestSuite):
 			filing.carried_forward_credit = 51
 			with self.assertRaisesRegex(frappe.ValidationError, "exceeds the available ledger balance"):
 				get_gl_entries(filing)
+
+	def test_get_revenue_department(self):
+		"""Require an enabled configured Supplier before posting a payable."""
+		from erpnext_thailand_localization.thai_vat.service.pp30_ledger import get_revenue_department
+
+		self.assertEqual(get_revenue_department(), "Revenue Department")
+		with self.change_settings("Thai Localization Settings", revenue_department=None):
+			with self.assertRaisesRegex(frappe.ValidationError, "Set Revenue Department"):
+				get_revenue_department()
+		frappe.db.set_value("Supplier", "Revenue Department", "disabled", 1)
+		with self.assertRaisesRegex(frappe.ValidationError, "Supplier must be enabled"):
+			get_revenue_department()

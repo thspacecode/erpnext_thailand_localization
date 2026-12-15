@@ -25,7 +25,6 @@ class PP30Branch(Document):
 		parent: DF.Data
 		parentfield: DF.Data
 		parenttype: DF.Data
-		postal_code: DF.Data | None
 		purchase_amount: DF.Currency
 		sales_amount: DF.Currency
 		taxable_sales: DF.Currency

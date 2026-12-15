@@ -10,7 +10,6 @@
   "company_tax_address",
   "branch_no",
   "address_number",
-  "postal_code",
   "sales_amount",
   "zero_rated_sales",
   "exempt_sales",
@@ -35,13 +34,6 @@
    "fieldtype": "Data",
    "label": "Address Number",
    "length": 20,
-   "read_only": 1
-  },
-  {
-   "fieldname": "postal_code",
-   "fieldtype": "Data",
-   "label": "Postal Code",
-   "length": 5,
    "read_only": 1
   },
   {
@@ -121,7 +113,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-08 14:31:05.434780",
+ "modified": "2026-12-15 10:39:47.519564",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Branch",
