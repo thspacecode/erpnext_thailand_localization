@@ -25,6 +25,10 @@
   "period_column",
   "tax_month",
   "additional_filing_number",
+  "adjustments_tab",
+  "original_filing",
+  "adjustment_summary",
+  "adjustments",
   "amounts_tab",
   "amounts_section",
   "get_sales_vat_entry",
@@ -227,6 +231,7 @@
    "read_only": 1
   },
   {
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
    "fieldname": "settlement_section",
    "fieldtype": "Tab Break",
    "label": "VAT Summary"
@@ -297,12 +302,14 @@
    "label": "Purchase VAT"
   },
   {
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
    "fieldname": "purchase_entries",
    "fieldtype": "Table",
    "label": "Purchase VAT Entry",
    "options": "PP30 Purchase Entry"
   },
   {
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
    "fieldname": "sales_entries",
    "fieldtype": "Table",
    "label": "Sales VAT Entry",
@@ -344,6 +351,30 @@
    "read_only": 1
   },
   {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "adjustments_tab",
+   "fieldtype": "Tab Break",
+   "label": "Adjustments"
+  },
+  {
+   "fieldname": "original_filing",
+   "fieldtype": "Link",
+   "label": "Original Filing",
+   "mandatory_depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "options": "PP30 Filing"
+  },
+  {
+   "fieldname": "adjustment_summary",
+   "fieldtype": "Small Text",
+   "label": "Adjustment Summary"
+  },
+  {
+   "fieldname": "adjustments",
+   "fieldtype": "Table",
+   "label": "Adjustments",
+   "options": "PP30 Adjustment"
+  },
+  {
    "default": "Regular Filing",
    "fieldname": "filing_type",
    "fieldtype": "Select",
@@ -359,21 +390,10 @@
    "mandatory_depends_on": "eval:doc.filing_type == \"Additional Filing\""
   },
   {
-   "depends_on": "eval:doc.docstatus == 0 && doc.filing_type == \"Regular Filing\"",
-   "fieldname": "get_purchase_vat_entry",
-   "fieldtype": "Button",
-   "label": "Get Purchase VAT Entry"
-  },
-  {
-   "depends_on": "eval:doc.docstatus == 0 && doc.filing_type == \"Regular Filing\"",
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
    "fieldname": "get_sales_vat_entry",
    "fieldtype": "Button",
    "label": "Get Sales VAT Entry"
-  },
-  {
-   "fieldname": "branches_section",
-   "fieldtype": "Section Break",
-   "label": "Branches"
   },
   {
    "fieldname": "sales_summary_section",
@@ -384,14 +404,30 @@
    "fieldtype": "Section Break"
   },
   {
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
+   "fieldname": "get_purchase_vat_entry",
+   "fieldtype": "Button",
+   "label": "Get Purchase VAT Entry"
+  },
+  {
    "fieldname": "purchase_summary_section",
    "fieldtype": "Section Break"
   },
   {
-   "collapsible": 1,
-   "fieldname": "others_section",
+   "depends_on": "eval:doc.combined_filing",
+   "fieldname": "combined_filing_tab",
+   "fieldtype": "Tab Break",
+   "label": "Combined Filing"
+  },
+  {
+   "fieldname": "branches_section",
    "fieldtype": "Section Break",
-   "label": "Others"
+   "label": "Branches"
+  },
+  {
+   "fieldname": "payment_section",
+   "fieldtype": "Section Break",
+   "label": "Payment"
   },
   {
    "allow_on_submit": 1,
@@ -403,15 +439,10 @@
    "read_only": 1
   },
   {
-   "fieldname": "payment_section",
+   "collapsible": 1,
+   "fieldname": "others_section",
    "fieldtype": "Section Break",
-   "label": "Payment"
-  },
-  {
-   "depends_on": "eval:doc.combined_filing",
-   "fieldname": "combined_filing_tab",
-   "fieldtype": "Tab Break",
-   "label": "Combined Filing"
+   "label": "Others"
   }
  ],
  "grid_page_length": 50,
@@ -419,7 +450,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 10:32:45.629824",
+ "modified": "2026-12-15 11:27:15.403905",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",

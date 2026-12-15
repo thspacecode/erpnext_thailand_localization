@@ -311,6 +311,7 @@ class TestPP30Filing(TestCase):
 			company_tax_address="Office",
 			tax_year=2569,
 			tax_month="01",
+			filing_type="Regular Filing",
 			purchase_entries=[dict(vat_entry="OLD")],
 		)
 		# Arrange: Mock source search and arithmetic to isolate the selection method.

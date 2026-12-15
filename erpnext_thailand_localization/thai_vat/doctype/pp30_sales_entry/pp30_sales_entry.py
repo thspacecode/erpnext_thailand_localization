@@ -17,6 +17,7 @@ class PP30SalesEntry(Document):
 		parent: DF.Data
 		parentfield: DF.Data
 		parenttype: DF.Data
+		report_snapshot: DF.Code | None
 		vat_entry: DF.Link
 	# end: auto-generated types
 

@@ -17,6 +17,9 @@ class PP30Filing(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_adjustment.pp30_adjustment import (
+			PP30Adjustment,
+		)
 		from erpnext_thailand_localization.thai_vat.doctype.pp30_branch.pp30_branch import PP30Branch
 		from erpnext_thailand_localization.thai_vat.doctype.pp30_purchase_entry.pp30_purchase_entry import (
 			PP30PurchaseEntry,
@@ -26,6 +29,8 @@ class PP30Filing(Document):
 		)
 
 		additional_filing_number: DF.Int
+		adjustment_summary: DF.SmallText | None
+		adjustments: DF.Table[PP30Adjustment]
 		amended_from: DF.Link | None
 		branch_no: DF.Data
 		branches: DF.Table[PP30Branch]
@@ -42,6 +47,7 @@ class PP30Filing(Document):
 		filing_date: DF.Date | None
 		filing_type: DF.Literal["Regular Filing", "Additional Filing"]
 		input_vat: DF.Currency
+		original_filing: DF.Link | None
 		output_vat: DF.Currency
 		payment_journal_entry: DF.Link | None
 		purchase_amount: DF.Currency
@@ -68,7 +74,22 @@ class PP30Filing(Document):
 		self.set_company_details()
 		self.validate_establishments()
 		self.validate_taxpayer()
-		self.calculate_from_entries()
+		if self.filing_type == "Additional Filing":
+			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
+				validate_adjustments,
+			)
+
+			validate_adjustments(self)
+		else:
+			if self.get("adjustments") or self.get("original_filing"):
+				frappe.throw(_("Regular filings cannot contain additional filing adjustments."))
+			self.calculate_from_entries()
+
+	def before_submit(self):
+		if self.filing_type == "Additional Filing":
+			frappe.throw(
+				_("Additional filing submission is blocked pending tax-form and accounting rule approval.")
+			)
 
 	def on_submit(self):
 		from erpnext_thailand_localization.thai_vat.service.pp30_ledger import post_gl_entries
@@ -220,10 +241,35 @@ class PP30Filing(Document):
 		self.calculate_from_entries()
 
 	@frappe.whitelist()
+	def get_prior_adjustment_rows(self, prior_filing: str, direction: str):
+		"""Return selectable row IDs without exposing filings outside the user's scope."""
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import validate_context
+
+		self.check_permission("write")
+		prior = frappe.get_doc("PP30 Filing", prior_filing)
+		validate_context(self, prior)
+		if direction not in ("Sales", "Purchase"):
+			frappe.throw(_("Select Sales or Purchase."))
+		if prior.filing_type == "Additional Filing":
+			return [
+				{"id": r.name, "source": r.source_name, "category": r.after_tax_category}
+				for r in prior.adjustments
+				if r.direction == direction
+			]
+		table = prior.sales_entries if direction == "Sales" else prior.purchase_entries
+		return [
+			{"id": r.name, "source": r.vat_entry, "category": category}
+			for r in table
+			for category in (frappe.parse_json(r.report_snapshot) if r.report_snapshot else {})
+		]
+
+	@frappe.whitelist()
 	def get_vat_entries(self):
 		self.check_permission("write")
 		if self.docstatus != 0:
 			frappe.throw(_("VAT entries can only be loaded into a draft PP30."))
+		if self.filing_type != "Regular Filing":
+			frappe.throw(_("Use Adjustments for additional filings."))
 		self.get_period()
 		if not self.company or not self.company_tax_address:
 			frappe.throw(_("Select Company and Company Tax Address first."))
@@ -309,6 +355,13 @@ class PP30Filing(Document):
 					frappe.throw(_("VAT Entry is already used by another submitted PP30."))
 				if doctype == "Purchase VAT Entry":
 					self.set_purchase_allocation(row, entry)
+				from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import snapshot
+
+				previous = self.get_doc_before_save()
+				if not previous or previous.docstatus != 1:
+					row.report_snapshot = snapshot(
+						entry, row.claimable_vat if doctype == "Purchase VAT Entry" else None
+					)
 				target = branch_amounts[entry.company_tax_address]
 				if doctype == "Purchase VAT Entry":
 					target.input_vat = (target.get("input_vat") or Decimal("0.00")) + row.claimable_vat

@@ -7,7 +7,8 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "vat_entry"
+  "vat_entry",
+  "report_snapshot"
  ],
  "fields": [
   {
@@ -17,13 +18,22 @@
    "label": "Sales VAT Entry",
    "options": "Sales VAT Entry",
    "reqd": 1
+  },
+  {
+   "fieldname": "report_snapshot",
+   "fieldtype": "Code",
+   "hidden": 1,
+   "label": "Report Snapshot",
+   "options": "JSON",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "istable": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-13 11:41:22.046167",
+ "modified": "2026-12-15 11:25:52.722671",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Sales Entry",

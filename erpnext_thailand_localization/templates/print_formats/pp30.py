@@ -6,6 +6,8 @@ from frappe import _
 
 def pp30_address(doc):
 	"""Require the selected tax address's detailed components for PP30 printing."""
+	if doc.get("filing_type") == "Additional Filing":
+		frappe.throw(_("Official additional PP30 printing is blocked pending tax-form rule approval."))
 	if doc.get("combined_filing"):
 		frappe.throw(_("Official combined PP30 printing is not supported."))
 	if doc.get("docstatus") == 1:

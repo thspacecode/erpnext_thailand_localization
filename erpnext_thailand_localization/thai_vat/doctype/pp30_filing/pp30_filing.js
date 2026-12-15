@@ -50,6 +50,28 @@ frappe.ui.form.on("PP30 Filing", {
 		return select_vat_entries(frm, "sales");
 	},
 	setup(frm) {
+		frm.set_query("original_filing", () => ({
+			filters: {
+				company: frm.doc.company,
+				tax_year: frm.doc.tax_year,
+				tax_month: frm.doc.tax_month,
+				company_tax_address: frm.doc.company_tax_address,
+				docstatus: 1,
+				filing_type: "Regular Filing",
+			},
+		}));
+		frm.set_query("source_name", "adjustments", () => ({
+			filters: {
+				company: frm.doc.company,
+				docstatus: 1,
+				...(frm.doc.combined_filing
+					? {}
+					: { company_tax_address: frm.doc.company_tax_address }),
+			},
+		}));
+		frm.set_query("source_doctype", "adjustments", () => ({
+			filters: { name: ["in", ["Sales VAT Entry", "Purchase VAT Entry"]] },
+		}));
 		frm.set_query("company_tax_address", () => ({
 			query: "frappe.contacts.doctype.address.address.address_query",
 			filters: { link_doctype: "Company", link_name: frm.doc.company, disabled: 0 },
@@ -60,6 +82,16 @@ frappe.ui.form.on("PP30 Filing", {
 		}));
 	},
 	refresh(frm) {
+		if (frm.doc.filing_type === "Additional Filing") {
+			frm.set_intro(
+				__(
+					"Draft adjustments only. Totals show signed changes, not final tax-form boxes. Submission and official printing are blocked pending tax-form and accounting rule approval."
+				),
+				"orange"
+			);
+		} else {
+			frm.set_intro("");
+		}
 		if (frm.doc.docstatus === 1 && frm.doc.vat_payable > 0) {
 			if (frappe.model.can_create("Journal Entry")) {
 				frm.add_custom_button(
@@ -166,7 +198,8 @@ frappe.ui.form.on("PP30 Filing", {
 		}
 		if (
 			frm.doc.docstatus === 0 &&
-			(frm.doc.filing_type !== "Regular Filing" || frm.doc.combined_filing)
+			frm.doc.filing_type === "Regular Filing" &&
+			frm.doc.combined_filing
 		) {
 			frm.add_custom_button(__("Get VAT Entries"), () => {
 				frappe.confirm(__("Replace the current VAT entry selection?"), () => {
@@ -281,3 +314,61 @@ async function select_vat_entries(frm, direction) {
 		},
 	});
 }
+
+frappe.ui.form.on("PP30 Adjustment", {
+	async direction(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		await frappe.model.set_value(cdt, cdn, {
+			source_doctype: row.direction === "Sales" ? "Sales VAT Entry" : "Purchase VAT Entry",
+			source_name: "",
+			prior_filing: "",
+			prior_row_id: "",
+		});
+	},
+	async prior_filing(frm, cdt, cdn) {
+		await frappe.model.set_value(cdt, cdn, "prior_row_id", "");
+	},
+	async select_prior_row(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		if (!row.prior_filing || !row.direction) {
+			frappe.msgprint(__("Select Direction and Prior Filing first."));
+			return;
+		}
+		const prior = row.prior_filing;
+		const { message: rows } = await frm.call("get_prior_adjustment_rows", {
+			prior_filing: prior,
+			direction: row.direction,
+		});
+		if (!rows.length) {
+			frappe.msgprint(__("No filed snapshots are available. Legacy filings need review."));
+			return;
+		}
+		frappe.prompt(
+			[
+				{
+					fieldname: "selection",
+					fieldtype: "Select",
+					label: __("Filed Row"),
+					reqd: 1,
+					options: rows.map((r, i) => ({
+						label: `${r.source} / ${r.category} / ${r.id}`,
+						value: String(i),
+					})),
+				},
+			],
+			async ({ selection }) => {
+				if (row.prior_filing !== prior) return;
+				const selected = rows[Number(selection)];
+				await frappe.model.set_value(cdt, cdn, {
+					prior_row_id: selected.id,
+					source_doctype:
+						row.direction === "Sales" ? "Sales VAT Entry" : "Purchase VAT Entry",
+					source_name: selected.source,
+					source_tax_category: selected.category,
+					after_tax_category: selected.category,
+				});
+			},
+			__("Select Previously Filed Row")
+		);
+	},
+});
