@@ -9,8 +9,7 @@
  "field_order": [
   "vat_entry",
   "allocation_percentage",
-  "claimable_vat",
-  "report_snapshot"
+  "claimable_vat"
  ],
  "fields": [
   {
@@ -20,14 +19,6 @@
    "label": "Purchase VAT Entry",
    "options": "Purchase VAT Entry",
    "reqd": 1
-  },
-  {
-   "fieldname": "report_snapshot",
-   "fieldtype": "Code",
-   "hidden": 1,
-   "label": "Report Snapshot",
-   "options": "JSON",
-   "read_only": 1
   },
   {
    "default": "100",
@@ -50,7 +41,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 11:25:52.812458",
+ "modified": "2026-12-15 16:33:18.341780",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Purchase Entry",

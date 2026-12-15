@@ -9,7 +9,8 @@ import frappe
 from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
 	amount,
 	get_before,
-	snapshot,
+	get_category_amounts,
+	get_filed_category_amounts,
 	validate_adjustments,
 	validate_row,
 )
@@ -24,21 +25,21 @@ class TestPP30Adjustments(TestCase):
 			with self.subTest(value=value), self.assertRaisesRegex(frappe.ValidationError, "finite numbers"):
 				amount(value)
 
-	def test_snapshot(self):
-		"""Preserve category amounts and allocated input VAT independently."""
+	def test_get_category_amounts(self):
+		"""Derive category amounts and allocated input VAT independently."""
 		# Arrange: A purchase has 700 VAT but only 350 claimable.
 		entry = frappe._dict(
 			vat_details=[frappe._dict(vat_category="Taxable", tax_base=10000, tax_amount=700)]
 		)
-		# Act and assert: The immutable JSON records the actual reported claim.
-		values = frappe.parse_json(snapshot(entry, 350))["Taxable"]
+		# Act and assert: Allocate the filed claim without storing a JSON copy.
+		values = get_category_amounts(entry, 350)["Taxable"]
 		self.assertEqual(amount(values["tax_base"]), 10000)
 		self.assertEqual(amount(values["vat"]), 700)
 		self.assertEqual(amount(values["claimable_vat"]), 350)
 
 	def test_get_before(self):
-		"""Load filed snapshots, not the current source document's amounts."""
-		# Arrange: The prior filed row has its own immutable reported values.
+		"""Read the submitted source referenced by the original filing row."""
+		# Arrange: The prior filing identifies the original submitted source.
 		doc = frappe.get_doc(
 			doctype="PP30 Filing",
 			original_filing="REG",
@@ -62,7 +63,6 @@ class TestPP30Adjustments(TestCase):
 				dict(
 					name="ROW",
 					vat_entry="VAT",
-					report_snapshot='{"Taxable":{"tax_base":120000,"vat":8400,"claimable_vat":0}}',
 				)
 			],
 		)
@@ -78,15 +78,29 @@ class TestPP30Adjustments(TestCase):
 			patch.object(type(prior), "check_permission"),
 			patch("frappe.get_all", return_value=[]),
 		):
-			# Act and assert: The current source cannot replace the filed baseline.
-			self.assertEqual(get_before(doc, row, frappe._dict(name="VAT"))["vat"], 8400)
-			prior.sales_entries[0].report_snapshot = None
-			with self.assertRaisesRegex(frappe.ValidationError, "no report snapshot"):
-				get_before(doc, row, frappe._dict(name="VAT"))
+			# Act and assert: Read the original source; reject another or cancelled entry.
+			entry = frappe._dict(
+				name="VAT",
+				docstatus=1,
+				check_permission=lambda permission: None,
+				vat_details=[frappe._dict(vat_category="Taxable", tax_base=120000, tax_amount=8400)],
+			)
+			self.assertEqual(get_before(doc, row, entry)["vat"], 8400)
+			entry.name = "REPLACEMENT"
+			with self.assertRaisesRegex(frappe.ValidationError, "does not match the selected source"):
+				get_before(doc, row, entry)
+			entry.name = "VAT"
+			entry.docstatus = 2
+			with self.assertRaisesRegex(frappe.ValidationError, "must remain submitted"):
+				get_before(doc, row, entry)
+			entry.docstatus = 1
+			row.source_tax_category = "Exempt"
+			with self.assertRaisesRegex(frappe.ValidationError, "category is not present"):
+				get_before(doc, row, entry)
 
 	def test_validate_row(self):
 		"""Derive a negative credit-note delta from an omitted purchase source."""
-		# Arrange: Mock source access only; run real snapshot and amount validation.
+		# Arrange: Mock source access only; run real category and amount validation.
 		doc = frappe.get_doc(doctype="PP30 Filing", company="Company", company_tax_address="Office")
 		row = doc.append(
 			"purchase_vat_adjustment",
@@ -242,8 +256,8 @@ class TestPP30Adjustments(TestCase):
 				validate_row(doc, row, set())
 
 	def test_get_prior_adjustment_rows(self):
-		"""Offer stable row IDs and categories from saved report snapshots only."""
-		# Arrange: Keep one current snapshot and one legacy row without a snapshot.
+		"""Offer stable row IDs and categories from submitted source documents."""
+		# Arrange: Both filed rows work without stored snapshots.
 		doc = frappe.get_doc(
 			doctype="PP30 Filing",
 			company="Company",
@@ -262,17 +276,41 @@ class TestPP30Adjustments(TestCase):
 			combined_filing=0,
 			filing_type="Regular Filing",
 			sales_entries=[
-				dict(name="ROW", vat_entry="VAT", report_snapshot='{"Taxable":{},"Exempt":{}}'),
+				dict(name="ROW", vat_entry="VAT"),
 				dict(name="LEGACY", vat_entry="OLD"),
 			],
 		)
-		with patch("frappe.get_doc", return_value=prior), patch.object(type(doc), "check_permission"):
-			# Act and assert: Category selection does not fabricate legacy baselines.
+		entries = {
+			"VAT": frappe._dict(
+				name="VAT",
+				docstatus=1,
+				check_permission=lambda permission: None,
+				vat_details=[
+					frappe._dict(vat_category="Taxable", tax_base=100, tax_amount=7),
+					frappe._dict(vat_category="Exempt", tax_base=50, tax_amount=0),
+				],
+			),
+			"OLD": frappe._dict(
+				name="OLD",
+				docstatus=1,
+				check_permission=lambda permission: None,
+				vat_details=[frappe._dict(vat_category="Taxable", tax_base=200, tax_amount=14)],
+			),
+		}
+		with (
+			patch(
+				"frappe.get_doc",
+				side_effect=lambda doctype, name: prior if doctype == "PP30 Filing" else entries[name],
+			),
+			patch.object(type(doc), "check_permission"),
+		):
+			# Act and assert: Sources provide categories even for rows with no snapshot.
 			self.assertEqual(
 				doc.get_prior_adjustment_rows("REG", "Sales"),
 				[
 					{"id": "ROW", "source": "VAT", "category": "Taxable"},
 					{"id": "ROW", "source": "VAT", "category": "Exempt"},
+					{"id": "LEGACY", "source": "OLD", "category": "Taxable"},
 				],
 			)
 			prior.company = "Other Company"
@@ -299,3 +337,24 @@ class TestPP30Adjustments(TestCase):
 		doc.sales_vat_adjustment[0].direction = "Purchase"
 		with self.assertRaisesRegex(frappe.ValidationError, "direction must match"):
 			get_adjustment_rows(doc)
+
+	def test_get_filed_category_amounts(self):
+		"""Use the filed claim rather than the full input VAT, including rounding."""
+		# Arrange: The filed claim is 0.05 across VAT categories weighted 1:2.
+		entry = frappe._dict(
+			name="VAT",
+			docstatus=1,
+			check_permission=lambda permission: None,
+			vat_details=[
+				frappe._dict(vat_category="Taxable", tax_base=100, tax_amount=1),
+				frappe._dict(vat_category="Zero-rated", tax_base=200, tax_amount=2),
+			],
+		)
+		row = frappe._dict(vat_entry="VAT", claimable_vat=Decimal("0.05"))
+		# Act and assert: Keep the final-category remainder and the exact filed claim.
+		values = get_filed_category_amounts(entry, row, "Purchase")
+		self.assertEqual(values["Taxable"]["claimable_vat"], Decimal("0.02"))
+		self.assertEqual(values["Zero-rated"]["claimable_vat"], Decimal("0.03"))
+		entry.name = "AMENDED"
+		with self.assertRaisesRegex(frappe.ValidationError, "match the filed row"):
+			get_filed_category_amounts(entry, row, "Purchase")

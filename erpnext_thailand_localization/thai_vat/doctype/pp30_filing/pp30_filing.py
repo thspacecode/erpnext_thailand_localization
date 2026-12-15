@@ -286,6 +286,7 @@ class PP30Filing(Document):
 		"""Return selectable row IDs without exposing filings outside the user's scope."""
 		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
 			get_adjustment_rows,
+			get_filed_category_amounts,
 			validate_context,
 		)
 
@@ -304,7 +305,9 @@ class PP30Filing(Document):
 		return [
 			{"id": r.name, "source": r.vat_entry, "category": category}
 			for r in table
-			for category in (frappe.parse_json(r.report_snapshot) if r.report_snapshot else {})
+			for category in get_filed_category_amounts(
+				frappe.get_doc(direction + " VAT Entry", r.vat_entry), r, direction
+			)
 		]
 
 	@frappe.whitelist()
@@ -399,13 +402,6 @@ class PP30Filing(Document):
 					frappe.throw(_("VAT Entry is already used by another submitted PP30."))
 				if doctype == "Purchase VAT Entry":
 					self.set_purchase_allocation(row, entry)
-				from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import snapshot
-
-				previous = self.get_doc_before_save()
-				if not previous or previous.docstatus != 1:
-					row.report_snapshot = snapshot(
-						entry, row.claimable_vat if doctype == "Purchase VAT Entry" else None
-					)
 				target = branch_amounts[entry.company_tax_address]
 				if doctype == "Purchase VAT Entry":
 					target.input_vat = (target.get("input_vat") or Decimal("0.00")) + row.claimable_vat

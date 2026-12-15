@@ -352,7 +352,7 @@ frappe.ui.form.on("PP30 Adjustment", {
 			direction: row.direction,
 		});
 		if (!rows.length) {
-			frappe.msgprint(__("No filed snapshots are available. Legacy filings need review."));
+			frappe.msgprint(__("No filed VAT categories are available."));
 			return;
 		}
 		frappe.prompt(

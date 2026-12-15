@@ -19,8 +19,8 @@ def amount(value):
 		frappe.throw(_("Adjustment amounts must be finite numbers."))
 
 
-def snapshot(entry, claim=None):
-	"""Capture the amounts actually reported, grouped by VAT category."""
+def get_category_amounts(entry, claim=None):
+	"""Group source amounts by category and allocate the filed input VAT claim."""
 	categories = {}
 	for detail in entry.vat_details:
 		values = categories.setdefault(detail.vat_category, dict(tax_base=0, vat=0, claimable_vat=0))
@@ -40,7 +40,15 @@ def snapshot(entry, claim=None):
 			)
 			values["claimable_vat"] = allocated
 			remaining -= allocated
-	return frappe.as_json(categories)
+	return categories
+
+
+def get_filed_category_amounts(entry, filed_row, direction):
+	"""Read only the submitted source linked by the original filing row."""
+	entry.check_permission("read")
+	if entry.docstatus != 1 or entry.name != filed_row.vat_entry:
+		frappe.throw(_("Previously filed VAT Entry must remain submitted and match the filed row."))
+	return get_category_amounts(entry, filed_row.claimable_vat if direction == "Purchase" else None)
 
 
 def validate_context(doc, prior):
@@ -58,7 +66,7 @@ def validate_context(doc, prior):
 
 
 def validate_adjustments(doc):
-	"""Validate evidence, load prior snapshots and calculate signed deltas."""
+	"""Validate evidence, load prior filed amounts and calculate signed deltas."""
 	if doc.sales_entries or doc.purchase_entries:
 		frappe.throw(_("Additional filings must use Adjustments, not regular VAT entry tables."))
 	if not doc.original_filing:
@@ -123,7 +131,7 @@ def validate_row(doc, row, seen):
 		if row.reason == "Disallowed Input VAT" and row.after_claimable_vat:
 			frappe.throw(_("Disallowed input VAT must have zero claimable VAT after correction."))
 	if row.reason == "Omitted Document":
-		values = frappe.parse_json(snapshot(entry, entry.tax_amount if row.direction == "Purchase" else None))
+		values = get_category_amounts(entry, entry.tax_amount if row.direction == "Purchase" else None)
 		source = values.get(row.source_tax_category)
 		if (
 			not source
@@ -136,7 +144,7 @@ def validate_row(doc, row, seen):
 
 
 def get_before(doc, row, entry):
-	"""Follow a correction chain; never silently reconstruct an old filed snapshot."""
+	"""Follow a correction chain using the original submitted source and filed allocation."""
 	if row.reason == "Omitted Document":
 		if row.prior_filing or row.prior_row_id:
 			frappe.throw(_("An omitted document must not reference a previously filed row."))
@@ -184,11 +192,9 @@ def get_before(doc, row, entry):
 		}
 	table = prior.sales_entries if row.direction == "Sales" else prior.purchase_entries
 	previous = next((r for r in table if r.name == row.prior_row_id and r.vat_entry == entry.name), None)
-	if not previous or not previous.report_snapshot:
-		frappe.throw(
-			_("Previously filed row has no report snapshot. Review legacy filing data before correcting it.")
-		)
-	values = frappe.parse_json(previous.report_snapshot).get(row.source_tax_category)
+	if not previous:
+		frappe.throw(_("Previously filed row does not match the selected source."))
+	values = get_filed_category_amounts(entry, previous, row.direction).get(row.source_tax_category)
 	if values is None:
 		frappe.throw(_("Selected VAT category is not present in the previously filed row."))
 	return values
