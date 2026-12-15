@@ -26,9 +26,6 @@
   "period_column",
   "tax_month",
   "additional_filing_number",
-  "branches_section",
-  "use_branch_totals",
-  "branches",
   "amounts_tab",
   "amounts_section",
   "get_sales_vat_entry",
@@ -53,6 +50,10 @@
   "settlement_column",
   "vat_payable",
   "excess_vat",
+  "combined_filing_tab",
+  "branches_section",
+  "use_branch_totals",
+  "branches",
   "more_info_tab",
   "payment_section",
   "payment_journal_entry",
@@ -409,6 +410,12 @@
    "fieldname": "payment_section",
    "fieldtype": "Section Break",
    "label": "Payment"
+  },
+  {
+   "depends_on": "eval:doc.combined_filing",
+   "fieldname": "combined_filing_tab",
+   "fieldtype": "Tab Break",
+   "label": "Combined Filing"
   }
  ],
  "grid_page_length": 50,
@@ -416,7 +423,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 10:18:50.566733",
+ "modified": "2026-12-15 10:25:45.138731",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
