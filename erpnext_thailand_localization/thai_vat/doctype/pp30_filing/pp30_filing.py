@@ -28,7 +28,29 @@ class PP30Filing(Document):
 			PP30SalesEntry,
 		)
 
+		additional_exempt_sales_overdeclared: DF.Check
 		additional_filing_number: DF.Int
+		additional_form_excess_vat: DF.Currency
+		additional_form_exempt_sales: DF.Currency
+		additional_form_input_vat: DF.Currency
+		additional_form_net_excess_vat: DF.Currency
+		additional_form_net_vat_payable: DF.Currency
+		additional_form_output_vat: DF.Currency
+		additional_form_penalty: DF.Currency
+		additional_form_purchase_amount: DF.Currency
+		additional_form_sales_amount: DF.Currency
+		additional_form_surcharge: DF.Currency
+		additional_form_taxable_sales: DF.Currency
+		additional_form_total_excess: DF.Currency
+		additional_form_total_payable: DF.Currency
+		additional_form_vat_payable: DF.Currency
+		additional_form_zero_rated_sales: DF.Currency
+		additional_purchases_overdeclared: DF.Check
+		additional_purchases_underdeclared: DF.Check
+		additional_refund_requested: DF.Check
+		additional_sales_overdeclared: DF.Check
+		additional_sales_underdeclared: DF.Check
+		additional_zero_rated_sales_overdeclared: DF.Check
 		adjustment_journal_entry: DF.Link | None
 		adjustment_summary: DF.SmallText | None
 		adjustment_without_accounting_entry: DF.Check
@@ -51,6 +73,7 @@ class PP30Filing(Document):
 		input_vat: DF.Currency
 		no_accounting_entry_reason: DF.SmallText | None
 		original_filing: DF.Link | None
+		original_filing_timeliness: DF.Literal["", "Within Deadline", "After Deadline"]
 		output_vat: DF.Currency
 		payment_journal_entry: DF.Link | None
 		purchase_amount: DF.Currency
@@ -83,11 +106,19 @@ class PP30Filing(Document):
 		self.validate_establishments()
 		self.validate_taxpayer()
 		if self.filing_type == "Additional Filing":
+			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+				calculate_additional_form,
+			)
 			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
 				validate_adjustments,
 			)
 
+			if self.carried_forward_credit:
+				frappe.throw(
+					_("Carried-forward VAT credit cannot be used for additional filings (PP30 box 10).")
+				)
 			validate_adjustments(self)
+			calculate_additional_form(self)
 		else:
 			if self.get("adjustments") or self.get("original_filing"):
 				frappe.throw(_("Regular filings cannot contain additional filing adjustments."))
@@ -99,6 +130,12 @@ class PP30Filing(Document):
 		)
 
 		validate_accounting(self, require_entry=True)
+		if self.filing_type == "Additional Filing":
+			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+				calculate_additional_form,
+			)
+
+			calculate_additional_form(self, require_complete=True)
 
 	def on_submit(self):
 		from erpnext_thailand_localization.thai_vat.service.pp30_ledger import post_gl_entries
