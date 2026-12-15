@@ -387,7 +387,7 @@
    "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
    "fieldname": "adjustments_tab",
    "fieldtype": "Section Break",
-   "label": "Additional Filing Number"
+   "label": "Additional Filing"
   },
   {
    "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
@@ -694,7 +694,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 16:00:30.849140",
+ "modified": "2026-12-15 16:02:39.219051",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
