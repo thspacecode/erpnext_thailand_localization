@@ -672,7 +672,6 @@
   },
   {
    "default": "0",
-   "description": "A refund request requires the taxpayer signature on the official form. For additional filings without a signed refund request, use Form K.10; the excess is not carried to the next month.",
    "fieldname": "additional_refund_requested",
    "fieldtype": "Check",
    "label": "Request Refund"
@@ -713,7 +712,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 16:05:30.981998",
+ "modified": "2026-12-15 16:10:36.258613",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
