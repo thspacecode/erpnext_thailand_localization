@@ -29,7 +29,6 @@
   "additional_filing_number",
   "additional_filing_column",
   "original_filing",
-  "adjustment_summary_section",
   "adjustment_summary",
   "adjustments",
   "additional_form_tab",
@@ -161,7 +160,6 @@
   {
    "fieldname": "period_section",
    "fieldtype": "Section Break",
-   "hide_border": 1,
    "label": "Filing Period"
   },
   {
@@ -700,12 +698,6 @@
   {
    "fieldname": "additional_filing_column",
    "fieldtype": "Column Break"
-  },
-  {
-   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
-   "fieldname": "adjustment_summary_section",
-   "fieldtype": "Section Break",
-   "hide_border": 1
   }
  ],
  "grid_page_length": 50,
@@ -713,7 +705,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 15:51:04.838271",
+ "modified": "2026-12-15 15:54:21.677707",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
