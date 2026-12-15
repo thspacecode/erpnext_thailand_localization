@@ -6,6 +6,7 @@ from frappe import _
 
 def get_data():
 	return {
+		"fieldname": "name",
 		"internal_links": {
 			"Sales VAT Entry": ["sales_entries", "vat_entry"],
 			"Purchase VAT Entry": ["purchase_entries", "vat_entry"],
