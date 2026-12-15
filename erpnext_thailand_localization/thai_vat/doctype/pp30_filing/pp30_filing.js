@@ -62,11 +62,11 @@ frappe.ui.form.on("PP30 Filing", {
 	refresh(frm) {
 		if (frm.doc.docstatus === 1 && frm.doc.vat_payable > 0) {
 			frm.add_custom_button(
-				__("Payment Journal Entries"),
+				__("Payment Journal Entry"),
 				() => {
-					frappe.set_route("List", "Journal Entry", {
-						custom_pp30_filing: frm.doc.name,
-					});
+					if (frm.doc.payment_journal_entry) {
+						frappe.set_route("Form", "Journal Entry", frm.doc.payment_journal_entry);
+					}
 				},
 				__("View")
 			);
@@ -75,27 +75,48 @@ frappe.ui.form.on("PP30 Filing", {
 					__("Payment Journal Entry"),
 					() => {
 						frappe.prompt(
-							{
-								fieldname: "bank_account",
-								fieldtype: "Link",
-								options: "Account",
-								label: __("Bank Account"),
-								reqd: 1,
-								get_query: () => ({
-									filters: {
-										company: frm.doc.company,
-										account_type: "Bank",
-										account_currency: "THB",
-										is_group: 0,
-										disabled: 0,
-									},
-								}),
-							},
-							async ({ bank_account }) => {
+							[
+								{
+									fieldname: "bank_account",
+									fieldtype: "Link",
+									options: "Account",
+									label: __("Bank Account"),
+									reqd: 1,
+									get_query: () => ({
+										filters: {
+											company: frm.doc.company,
+											account_type: "Bank",
+											account_currency: "THB",
+											is_group: 0,
+											disabled: 0,
+										},
+									}),
+								},
+								{
+									fieldname: "reference_no",
+									fieldtype: "Data",
+									label: __("Payment Reference"),
+									reqd: 1,
+								},
+								{
+									fieldname: "reference_date",
+									fieldtype: "Date",
+									label: __("Reference Date"),
+									reqd: 1,
+									default: frappe.datetime.get_today(),
+								},
+							],
+							async ({ bank_account, reference_no, reference_date }) => {
 								const { message } = await frappe.call({
 									method: "erpnext_thailand_localization.thai_vat.service.pp30_payment.make_payment",
-									args: { source_name: frm.doc.name, bank_account },
+									args: {
+										source_name: frm.doc.name,
+										bank_account,
+										reference_no,
+										reference_date,
+									},
 								});
+								await frm.reload_doc();
 								const [doc] = frappe.model.sync(message);
 								frappe.set_route("Form", doc.doctype, doc.name);
 							},

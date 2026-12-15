@@ -36,26 +36,6 @@ def get_payable(filing):
 	return matches[0]
 
 
-def get_paid_amount(filing, exclude=None):
-	"""Count only submitted linked payments; drafts and cancellations do not pay tax."""
-	journal = frappe.qb.DocType("Journal Entry")
-	detail = frappe.qb.DocType("Journal Entry Account")
-	rows = (
-		frappe.qb.from_(journal)
-		.join(detail)
-		.on(detail.parent == journal.name)
-		.select(detail.debit_in_account_currency, detail.credit_in_account_currency)
-		.where(
-			(journal.custom_pp30_filing == filing.name)
-			& (journal.docstatus == 1)
-			& (journal.name != (exclude or ""))
-			& (detail.account == get_payable(filing))
-		)
-		.for_update()
-	).run()
-	return sum((amount(debit) - amount(credit) for debit, credit in rows), amount(0))
-
-
 def get_filing(name):
 	"""Serialize payment submission and filing cancellation on the filing row."""
 	filing = frappe.get_doc("PP30 Filing", name, for_update=True)
@@ -66,30 +46,62 @@ def get_filing(name):
 
 
 @frappe.whitelist()
-def make_payment(source_name: str, bank_account: str):
-	"""Create an unsaved Bank Entry for the outstanding liability."""
+def make_payment(source_name: str, bank_account: str, reference_no: str, reference_date: str):
+	"""Save and link one draft Bank Entry while holding the filing lock."""
 	if not frappe.has_permission("Journal Entry", "create"):
 		frappe.throw(_("Not permitted to create Journal Entry."), frappe.PermissionError)
 	filing = get_filing(source_name)
+	filing.check_permission("write")
+	if filing.payment_journal_entry:
+		payment = frappe.get_doc("Journal Entry", filing.payment_journal_entry)
+		payment.check_permission("read")
+		if payment.docstatus != 2:
+			return payment
 	bank = frappe.get_doc("Account", bank_account)
 	bank.check_permission("read")
 	validate_bank(bank, filing.company)
-	outstanding = amount(filing.vat_payable) - get_paid_amount(filing)
-	if outstanding <= 0:
-		frappe.throw(_("This PP30 Filing is already fully paid."))
-	return frappe.new_doc("Journal Entry").update(
+	party = get_posted_party(filing)
+	payment = frappe.new_doc("Journal Entry").update(
 		{
 			"voucher_type": "Bank Entry",
 			"company": filing.company,
 			"posting_date": nowdate(),
-			"custom_pp30_filing": filing.name,
+			"cheque_no": reference_no,
+			"cheque_date": reference_date,
 			"user_remark": _("Payment for PP30 Filing {0}").format(filing.name),
 			"accounts": [
-				{"account": get_payable(filing), "debit_in_account_currency": outstanding},
-				{"account": bank.name, "credit_in_account_currency": outstanding},
+				{
+					"account": get_payable(filing),
+					"party_type": "Supplier",
+					"party": party,
+					"debit_in_account_currency": amount(filing.vat_payable),
+				},
+				{"account": bank.name, "credit_in_account_currency": amount(filing.vat_payable)},
 			],
 		}
 	)
+	validate_payment_details(payment, filing)
+	payment.insert()
+	filing.db_set("payment_journal_entry", payment.name)
+	return payment
+
+
+def get_posted_party(filing):
+	"""Preserve the Supplier recorded on the liability if settings later change."""
+	party = frappe.db.get_value(
+		"GL Entry",
+		{
+			"voucher_type": "PP30 Filing",
+			"voucher_no": filing.name,
+			"account": get_payable(filing),
+			"is_cancelled": 0,
+			"party_type": "Supplier",
+		},
+		"party",
+	)
+	if not party:
+		frappe.throw(_("PP30 payable ledger must record the Revenue Department Supplier."))
+	return party
 
 
 def validate_bank(bank, company):
@@ -105,13 +117,16 @@ def validate_bank(bank, company):
 
 
 def validate_payment(doc, method=None):
-	"""Validate linked payments on save and recheck outstanding on submission."""
-	previous = doc.get_doc_before_save()
-	if previous and previous.get("custom_pp30_filing") != doc.get("custom_pp30_filing"):
-		frappe.throw(_("PP30 Filing cannot be changed on a saved Journal Entry."))
-	if not doc.get("custom_pp30_filing"):
+	"""Validate payment edits and submission through the link owned by PP30."""
+	name = frappe.db.get_value("PP30 Filing", {"payment_journal_entry": doc.name}, "name")
+	if not name:
 		return
-	filing = get_filing(doc.custom_pp30_filing)
+	filing = get_filing(name)
+	validate_payment_details(doc, filing)
+
+
+def validate_payment_details(doc, filing):
+	"""Require a full payment to the Supplier on the posted liability."""
 	if doc.company != filing.company or doc.voucher_type != "Bank Entry" or len(doc.accounts) != 2:
 		frappe.throw(_("PP30 payment requires a two-account Bank Entry in the filing Company."))
 	payable = get_payable(filing)
@@ -131,12 +146,44 @@ def validate_payment(doc, method=None):
 		frappe.throw(_("PP30 payment must debit VAT Payable and credit Bank."))
 	if getdate(doc.posting_date) < getdate(filing.filing_date):
 		frappe.throw(_("Payment date must not be before the PP30 filing date."))
-	if value > amount(filing.vat_payable) - get_paid_amount(filing, exclude=doc.name):
-		frappe.throw(_("Payment exceeds the outstanding PP30 VAT payable."))
+	if value != amount(filing.vat_payable):
+		frappe.throw(_("Payment must equal the full PP30 VAT payable amount."))
+	if debit.party_type != "Supplier" or debit.party != get_posted_party(filing):
+		frappe.throw(_("Payment Supplier must match the PP30 payable ledger."))
+	if credit.party_type or credit.party:
+		frappe.throw(_("Do not set a party on the payment Bank row."))
 
 
 def before_cancel_filing(doc, method=None):
 	"""Cancel submitted payments before reversing their tax liability."""
 	frappe.get_doc("PP30 Filing", doc.name, for_update=True)
-	if frappe.db.exists("Journal Entry", {"custom_pp30_filing": doc.name, "docstatus": 1}):
+	if (
+		doc.payment_journal_entry
+		and frappe.db.get_value("Journal Entry", doc.payment_journal_entry, "docstatus") == 1
+	):
 		frappe.throw(_("Cancel the submitted PP30 payment Journal Entries before cancelling this filing."))
+
+
+def on_trash_payment(doc, method=None):
+	"""Unlink a deleted draft while serializing with payment creation."""
+	name = frappe.db.get_value("PP30 Filing", {"payment_journal_entry": doc.name}, "name")
+	if name:
+		filing = frappe.get_doc("PP30 Filing", name, for_update=True)
+		if doc.docstatus != 0:
+			frappe.throw(_("Only a draft PP30 payment can be deleted."))
+		filing.db_set("payment_journal_entry", None)
+
+
+def before_cancel_payment(doc, method=None):
+	"""Allow reversal of a payment referenced by a submitted filing."""
+	name = frappe.db.get_value("PP30 Filing", {"payment_journal_entry": doc.name}, "name")
+	if name:
+		frappe.get_doc("PP30 Filing", name, for_update=True)
+		doc.ignore_linked_doctypes = (*(doc.get("ignore_linked_doctypes") or ()), "PP30 Filing")
+
+
+def validate_payment_link(doc, method=None):
+	"""Only the payment action may replace the read-only link."""
+	previous = doc.get_doc_before_save()
+	if previous and previous.payment_journal_entry != doc.payment_journal_entry:
+		frappe.throw(_("Use Create Payment Journal Entry to change the payment link."))

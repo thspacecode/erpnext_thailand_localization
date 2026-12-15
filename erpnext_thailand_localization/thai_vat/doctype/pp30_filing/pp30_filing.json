@@ -60,7 +60,8 @@
   "filing_date",
   "reference_no",
   "amended_from",
-  "connections_tab"
+  "connections_tab",
+  "payment_journal_entry"
  ],
  "fields": [
   {
@@ -393,6 +394,15 @@
    "fieldname": "others_section",
    "fieldtype": "Section Break",
    "label": "Others"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "payment_journal_entry",
+   "fieldtype": "Link",
+   "label": "Payment Journal Entry",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -400,7 +410,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 21:26:48.249272",
+ "modified": "2026-12-15 09:44:34.230353",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",

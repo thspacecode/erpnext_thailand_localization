@@ -20,7 +20,7 @@ class TestPP30Payment(TestCase):
 				account_name="Test PP30 Payment Payable",
 				company=self.company.name,
 				parent_account=parent,
-				account_type="Tax",
+				account_type="Payable",
 			)
 			.insert()
 			.name
@@ -54,6 +54,8 @@ class TestPP30Payment(TestCase):
 					account_currency="THB",
 					cost_center=self.company.cost_center,
 					remarks="Test PP30 liability",
+					party_type="Supplier" if account == self.payable else None,
+					party="Revenue Department" if account == self.payable else None,
 				)
 			)
 		make_gl_entries(rows)
@@ -63,91 +65,90 @@ class TestPP30Payment(TestCase):
 		frappe.db.rollback()
 		frappe.local.request_cache.clear()
 
+	def make_payment(self):
+		"""Create the linked draft using real master and ledger records."""
+		return pp30_payment.make_payment(self.filing.name, self.bank, "TEST-RECEIPT", nowdate())
+
 	def test_make_payment(self):
-		"""Create a draft payment without posting GL or changing the filing."""
-		# Act: Build the real draft from the persisted liability.
-		payment = pp30_payment.make_payment(self.filing.name, self.bank)
-		# Assert: Use the posted account, not current Company settings.
-		self.assertTrue(payment.is_new())
-		self.assertEqual(payment.voucher_type, "Bank Entry")
-		self.assertEqual(payment.custom_pp30_filing, self.filing.name)
+		"""Persist one draft, reuse it, and set the posted Supplier on the payable row."""
+		payment = self.make_payment()
+		self.assertFalse(payment.is_new())
+		self.assertEqual(
+			frappe.db.get_value("PP30 Filing", self.filing.name, "payment_journal_entry"), payment.name
+		)
+		self.assertEqual(self.make_payment().name, payment.name)
 		self.assertEqual(payment.accounts[0].account, self.payable)
-		self.assertEqual(payment.accounts[0].debit_in_account_currency, 5000)
-		self.assertEqual(payment.accounts[1].credit_in_account_currency, 5000)
-		self.assertEqual(pp30_payment.get_paid_amount(self.filing), 0)
+		self.assertEqual(payment.accounts[0].party_type, "Supplier")
+		self.assertEqual(payment.accounts[0].party, "Revenue Department")
+		self.assertFalse(payment.accounts[1].party)
 
 	def test_validate_payment(self):
-		"""Pay partially, prevent overpayment, finish payment, then cancel safely."""
-		# Arrange: Save a real partial payment. Drafts must not count as paid.
-		payment = pp30_payment.make_payment(self.filing.name, self.bank)
-		payment.cheque_no = "PP30-RECEIPT"
-		payment.cheque_date = nowdate()
+		"""Require full payment, post the Supplier ledger, and allow cancellation and replacement."""
+		payment = self.make_payment()
 		payment.accounts[0].debit_in_account_currency = 2000
 		payment.accounts[1].credit_in_account_currency = 2000
-		payment.insert()
-		self.assertEqual(pp30_payment.get_paid_amount(self.filing), 0)
-		# Act: Submit through ERPNext's real validation and posting lifecycle.
-		payment.submit()
-		self.assertEqual(pp30_payment.get_paid_amount(self.filing), 2000)
+		with self.assertRaisesRegex(frappe.ValidationError, "full PP30"):
+			payment.save()
+		payment.reload()
+		payment.accounts[0].debit_in_account_currency = 5000
+		payment.accounts[1].credit_in_account_currency = 5000
+		payment.save().submit()
+		self.filing.reload()
 		with self.assertRaisesRegex(frappe.ValidationError, "Cancel the submitted PP30 payment"):
 			pp30_payment.before_cancel_filing(self.filing)
-		remaining = pp30_payment.make_payment(self.filing.name, self.bank)
-		self.assertEqual(remaining.accounts[0].debit_in_account_currency, 3000)
-		remaining.accounts[0].debit_in_account_currency = 3001
-		remaining.accounts[1].credit_in_account_currency = 3001
-		with self.assertRaisesRegex(frappe.ValidationError, "exceeds the outstanding"):
-			pp30_payment.validate_payment(remaining)
-		remaining.accounts[0].debit_in_account_currency = 3000
-		remaining.accounts[1].credit_in_account_currency = 3000
-		remaining.cheque_no = "PP30-RECEIPT-2"
-		remaining.cheque_date = nowdate()
-		remaining.insert().submit()
-		with self.assertRaisesRegex(frappe.ValidationError, "already fully paid"):
-			pp30_payment.make_payment(self.filing.name, self.bank)
-		# Assert: Cancelled payments reopen the liability and unblock filing cancellation.
-		remaining.cancel()
+		rows = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Journal Entry", "voucher_no": payment.name, "account": self.payable},
+			fields=["party_type", "party", "debit"],
+		)
+		self.assertEqual(rows[0].party, "Revenue Department")
+		self.assertEqual(rows[0].party_type, "Supplier")
+		self.assertEqual(rows[0].debit, 5000)
 		payment.cancel()
-		self.assertEqual(pp30_payment.get_paid_amount(self.filing), 0)
 		pp30_payment.before_cancel_filing(self.filing)
-
-	def test_stale_draft(self):
-		"""Recheck saved drafts at submission after another payment consumes the balance."""
-		# Arrange: Two users can prepare drafts for the same outstanding amount.
-		first = pp30_payment.make_payment(self.filing.name, self.bank)
-		first.cheque_no = "PP30-FIRST"
-		first.cheque_date = nowdate()
-		first.insert()
-		second = pp30_payment.make_payment(self.filing.name, self.bank)
-		second.cheque_no = "PP30-SECOND"
-		second.cheque_date = nowdate()
-		second.insert()
-		# Act and assert: Only the first payment can consume the full liability.
-		first.submit()
-		with self.assertRaisesRegex(frappe.ValidationError, "exceeds the outstanding"):
-			second.submit()
-		self.assertEqual(pp30_payment.get_paid_amount(self.filing), 5000)
+		replacement = self.make_payment()
+		self.assertNotEqual(replacement.name, payment.name)
 
 	def test_validate_bank(self):
-		"""Reject non-bank accounts and incorrect payment directions."""
-		# Act and assert: The payable ledger is not a valid payment bank.
+		"""Reject non-bank accounts before creating any draft."""
 		with self.assertRaisesRegex(frappe.ValidationError, "active THB Bank"):
-			pp30_payment.make_payment(self.filing.name, self.payable)
-		payment = pp30_payment.make_payment(self.filing.name, self.bank)
-		payment.accounts[0].credit_in_account_currency = 1
-		with self.assertRaisesRegex(frappe.ValidationError, "debit VAT Payable and credit Bank"):
-			pp30_payment.validate_payment(payment)
+			pp30_payment.make_payment(self.filing.name, self.payable, "TEST", nowdate())
 
 	def test_get_filing(self):
-		"""Reject draft filings and callers without Journal Entry creation access."""
-		# Arrange: A draft filing must never produce a payment.
+		"""Reject draft filings and callers without creation access."""
 		frappe.db.set_value("PP30 Filing", self.filing.name, "docstatus", 0)
 		with self.assertRaisesRegex(frappe.ValidationError, "submitted PP30 Filing"):
-			pp30_payment.make_payment(self.filing.name, self.bank)
-		# Act and assert: Guest cannot create a payment, even with a known filing name.
+			self.make_payment()
 		user = frappe.session.user
 		try:
 			frappe.set_user("Guest")
 			with self.assertRaisesRegex(frappe.PermissionError, "Journal Entry"):
-				pp30_payment.make_payment(self.filing.name, self.bank)
+				self.make_payment()
 		finally:
 			frappe.set_user(user)
+
+	def test_validate_party(self):
+		"""Reject changes to the Supplier originally posted by PP30."""
+		payment = self.make_payment()
+		payment.accounts[0].party = None
+		with self.assertRaisesRegex(frappe.ValidationError, "Supplier must match"):
+			pp30_payment.validate_payment(payment)
+
+	def test_delete_draft(self):
+		"""Delete the linked draft and allow a new payment without leaving a broken link."""
+		payment = self.make_payment()
+		frappe.delete_doc("Journal Entry", payment.name)
+		self.assertFalse(frappe.db.get_value("PP30 Filing", self.filing.name, "payment_journal_entry"))
+		replacement = self.make_payment()
+		self.assertTrue(frappe.db.exists("Journal Entry", replacement.name))
+		self.assertEqual(
+			frappe.db.get_value("PP30 Filing", self.filing.name, "payment_journal_entry"), replacement.name
+		)
+
+	def test_validate_payment_link(self):
+		"""Reject direct changes to the payment link on submitted PP30."""
+		self.make_payment()
+		self.filing.reload()
+		self.filing.payment_journal_entry = None
+		with self.assertRaisesRegex(frappe.ValidationError, "Use Create Payment"):
+			self.filing.save()

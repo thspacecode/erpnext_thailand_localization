@@ -7,3 +7,5 @@ erpnext_thailand_localization.patches.transfer_payment_vat_conversion
 # Patches added in this section will be executed after doctypes are migrated
 
 erpnext_thailand_localization.patches.purchase_vat_posting_date
+
+erpnext_thailand_localization.patches.pp30_payment_link
