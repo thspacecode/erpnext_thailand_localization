@@ -21,18 +21,14 @@
   "combined_approval_date",
   "period_section",
   "tax_year",
-  "filing_type",
-  "period_column",
   "tax_month",
   "additional_filing_number",
-  "adjustments_tab",
+  "period_column",
+  "filing_type",
   "original_filing",
+  "adjustments_tab",
   "adjustment_summary",
   "adjustments",
-  "adjustment_accounting_section",
-  "adjustment_without_accounting_entry",
-  "adjustment_journal_entry",
-  "no_accounting_entry_reason",
   "additional_form_tab",
   "additional_form_reasons_section",
   "additional_form_manual_mapping",
@@ -86,6 +82,10 @@
   "settlement_column",
   "vat_payable",
   "excess_vat",
+  "adjustment_accounting_section",
+  "adjustment_without_accounting_entry",
+  "adjustment_journal_entry",
+  "no_accounting_entry_reason",
   "combined_filing_tab",
   "branches_section",
   "use_branch_totals",
@@ -158,6 +158,7 @@
   {
    "fieldname": "period_section",
    "fieldtype": "Section Break",
+   "hide_border": 1,
    "label": "Filing Period"
   },
   {
@@ -386,10 +387,10 @@
   {
    "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
    "fieldname": "adjustments_tab",
-   "fieldtype": "Tab Break",
-   "label": "Adjustments"
+   "fieldtype": "Section Break"
   },
   {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
    "fieldname": "original_filing",
    "fieldtype": "Link",
    "label": "Original Filing",
@@ -478,6 +479,7 @@
    "label": "Others"
   },
   {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
    "fieldname": "adjustment_accounting_section",
    "fieldtype": "Section Break",
    "label": "Adjustment Accounting"
@@ -692,7 +694,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 13:34:30.635517",
+ "modified": "2026-12-15 15:46:15.949797",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
