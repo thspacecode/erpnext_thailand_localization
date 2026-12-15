@@ -29,7 +29,9 @@ class PP30Filing(Document):
 		)
 
 		additional_filing_number: DF.Int
+		adjustment_journal_entry: DF.Link | None
 		adjustment_summary: DF.SmallText | None
+		adjustment_without_accounting_entry: DF.Check
 		adjustments: DF.Table[PP30Adjustment]
 		amended_from: DF.Link | None
 		branch_no: DF.Data
@@ -47,6 +49,7 @@ class PP30Filing(Document):
 		filing_date: DF.Date | None
 		filing_type: DF.Literal["Regular Filing", "Additional Filing"]
 		input_vat: DF.Currency
+		no_accounting_entry_reason: DF.SmallText | None
 		original_filing: DF.Link | None
 		output_vat: DF.Currency
 		payment_journal_entry: DF.Link | None
@@ -70,6 +73,11 @@ class PP30Filing(Document):
 	def validate(self):
 		if self.use_branch_totals:
 			frappe.throw(_("Select VAT Entries instead of manual branch totals."))
+		from erpnext_thailand_localization.thai_vat.service.pp30_adjustment_accounting import (
+			validate_accounting,
+		)
+
+		validate_accounting(self)
 		self.validate_filing_type()
 		self.set_company_details()
 		self.validate_establishments()
@@ -86,20 +94,23 @@ class PP30Filing(Document):
 			self.calculate_from_entries()
 
 	def before_submit(self):
-		if self.filing_type == "Additional Filing":
-			frappe.throw(
-				_("Additional filing submission is blocked pending tax-form and accounting rule approval.")
-			)
+		from erpnext_thailand_localization.thai_vat.service.pp30_adjustment_accounting import (
+			validate_accounting,
+		)
+
+		validate_accounting(self, require_entry=True)
 
 	def on_submit(self):
 		from erpnext_thailand_localization.thai_vat.service.pp30_ledger import post_gl_entries
 
-		post_gl_entries(self)
+		if self.filing_type == "Regular Filing":
+			post_gl_entries(self)
 
 	def on_cancel(self):
 		from erpnext.accounts.general_ledger import make_reverse_gl_entries
 
-		make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name)
+		if self.filing_type == "Regular Filing":
+			make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name)
 		self.ignore_linked_doctypes = ("GL Entry", "Payment Ledger Entry")
 
 	def validate_filing_type(self):

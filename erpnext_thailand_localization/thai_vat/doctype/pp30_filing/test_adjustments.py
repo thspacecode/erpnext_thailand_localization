@@ -162,10 +162,10 @@ class TestPP30Adjustments(TestCase):
 			validate_adjustments(doc)
 
 	def test_before_submit(self):
-		"""Do not post correction deltas with unapproved regular-filing rules."""
+		"""Require manual accounting or an explicit no-entry reason before submission."""
 		# Arrange, act and assert: The draft data model is not a tax submission engine.
 		doc = frappe.get_doc(doctype="PP30 Filing", filing_type="Additional Filing")
-		with self.assertRaisesRegex(frappe.ValidationError, "blocked pending tax-form"):
+		with self.assertRaisesRegex(frappe.ValidationError, "Select a submitted Adjustment Journal Entry"):
 			doc.before_submit()
 
 	def test_correction_chain(self):

@@ -50,6 +50,9 @@ frappe.ui.form.on("PP30 Filing", {
 		return select_vat_entries(frm, "sales");
 	},
 	setup(frm) {
+		frm.set_query("adjustment_journal_entry", () => ({
+			filters: { company: frm.doc.company, docstatus: 1 },
+		}));
 		frm.set_query("original_filing", () => ({
 			filters: {
 				company: frm.doc.company,
@@ -85,7 +88,7 @@ frappe.ui.form.on("PP30 Filing", {
 		if (frm.doc.filing_type === "Additional Filing") {
 			frm.set_intro(
 				__(
-					"Draft adjustments only. Totals show signed changes, not final tax-form boxes. Submission and official printing are blocked pending tax-form and accounting rule approval."
+					"Totals show signed changes, not final tax-form boxes. Before submission, link a submitted adjustment Journal Entry or explain why no accounting entry is needed. PP30 does not post accounting entries for additional filings. Official printing remains blocked."
 				),
 				"orange"
 			);
@@ -151,7 +154,7 @@ frappe.ui.form.on("PP30 Filing", {
 				);
 			}
 		}
-		if (!frm.is_new() && frm.doc.docstatus > 0) {
+		if (!frm.is_new() && frm.doc.docstatus > 0 && frm.doc.filing_type === "Regular Filing") {
 			frm.add_custom_button(
 				__("Accounting Ledger"),
 				() => {

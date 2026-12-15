@@ -29,6 +29,10 @@
   "original_filing",
   "adjustment_summary",
   "adjustments",
+  "adjustment_accounting_section",
+  "adjustment_without_accounting_entry",
+  "adjustment_journal_entry",
+  "no_accounting_entry_reason",
   "amounts_tab",
   "amounts_section",
   "get_sales_vat_entry",
@@ -443,6 +447,31 @@
    "fieldname": "others_section",
    "fieldtype": "Section Break",
    "label": "Others"
+  },
+  {
+   "fieldname": "adjustment_accounting_section",
+   "fieldtype": "Section Break",
+   "label": "Adjustment Accounting"
+  },
+  {
+   "default": "0",
+   "fieldname": "adjustment_without_accounting_entry",
+   "fieldtype": "Check",
+   "label": "Adjustment Without Accounting Entry"
+  },
+  {
+   "depends_on": "eval:!doc.adjustment_without_accounting_entry",
+   "fieldname": "adjustment_journal_entry",
+   "fieldtype": "Link",
+   "label": "Adjustment Journal Entry",
+   "options": "Journal Entry"
+  },
+  {
+   "depends_on": "eval:doc.adjustment_without_accounting_entry",
+   "fieldname": "no_accounting_entry_reason",
+   "fieldtype": "Small Text",
+   "label": "No Accounting Entry Reason",
+   "mandatory_depends_on": "eval:doc.filing_type == \"Additional Filing\" && doc.adjustment_without_accounting_entry"
   }
  ],
  "grid_page_length": 50,
@@ -450,7 +479,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 11:27:15.403905",
+ "modified": "2026-12-15 13:20:30.068162",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",

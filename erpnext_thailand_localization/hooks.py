@@ -173,6 +173,7 @@ doc_events = {
 		"before_submit": "erpnext_thailand_localization.thai_vat.service.pp30_payment.validate_payment",
 		"before_cancel": [
 			"erpnext_thailand_localization.thai_vat.service.journal_entry.before_cancel",
+			"erpnext_thailand_localization.thai_vat.service.pp30_adjustment_accounting.before_cancel_journal_entry",
 			"erpnext_thailand_localization.thai_vat.service.pp30_payment.before_cancel_payment",
 		],
 	},
