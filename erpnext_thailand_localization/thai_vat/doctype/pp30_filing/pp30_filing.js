@@ -60,6 +60,23 @@ frappe.ui.form.on("PP30 Filing", {
 		}));
 	},
 	refresh(frm) {
+		if (!frm.is_new() && frm.doc.docstatus > 0) {
+			frm.add_custom_button(
+				__("Accounting Ledger"),
+				() => {
+					frappe.route_options = {
+						company: frm.doc.company,
+						voucher_no: frm.doc.name,
+						from_date: frm.doc.filing_date,
+						to_date: frm.doc.filing_date,
+						categorize_by: "",
+						show_cancelled_entries: frm.doc.docstatus === 2,
+					};
+					frappe.set_route("query-report", "General Ledger");
+				},
+				__("View")
+			);
+		}
 		if (!frm.is_new()) {
 			for (const [label, vat_type] of [
 				[__("Purchase VAT Report"), "Purchase"],
