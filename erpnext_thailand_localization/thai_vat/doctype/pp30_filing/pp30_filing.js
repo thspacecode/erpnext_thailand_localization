@@ -79,6 +79,17 @@ frappe.ui.form.on("PP30 Filing", {
 			frm.set_query("source_doctype", field, () => ({
 				filters: { name: direction + " VAT Entry" },
 			}));
+			for (const category of [
+				"source_tax_category",
+				"before_tax_category",
+				"after_tax_category",
+			]) {
+				frm.fields_dict[field].grid.update_docfield_property(
+					category,
+					"hidden",
+					direction === "Purchase"
+				);
+			}
 			frm.fields_dict[field].grid.update_docfield_property("direction", "read_only", 1);
 			frm.fields_dict[field].grid.update_docfield_property("source_doctype", "read_only", 1);
 		}
@@ -352,7 +363,7 @@ frappe.ui.form.on("PP30 Adjustment", {
 			direction: row.direction,
 		});
 		if (!rows.length) {
-			frappe.msgprint(__("No filed VAT categories are available."));
+			frappe.msgprint(__("No filed VAT rows are available."));
 			return;
 		}
 		frappe.prompt(
@@ -363,7 +374,7 @@ frappe.ui.form.on("PP30 Adjustment", {
 					label: __("Filed Row"),
 					reqd: 1,
 					options: rows.map((r, i) => ({
-						label: `${r.source} / ${r.category} / ${r.id}`,
+						label: [r.source, r.category, r.id].filter(Boolean).join(" / "),
 						value: String(i),
 					})),
 				},

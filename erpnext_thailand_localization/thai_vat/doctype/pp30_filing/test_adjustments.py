@@ -118,6 +118,7 @@ class TestPP30Adjustments(TestCase):
 		)
 		entry = frappe._dict(
 			name="CN",
+			doctype="Purchase VAT Entry",
 			docstatus=1,
 			company="Company",
 			company_tax_address="Office",
@@ -135,6 +136,13 @@ class TestPP30Adjustments(TestCase):
 			# Act and assert: Before is zero and the credit-note sign is preserved.
 			validate_row(doc, row, set())
 			self.assertEqual(row.before_vat, 0)
+			self.assertEqual(row.source_tax_category, "")
+			self.assertEqual(row.after_tax_category, "")
+			seen = set()
+			validate_row(doc, row, seen)
+			row.source_tax_category = "Exempt"
+			with self.assertRaisesRegex(frappe.ValidationError, "only once per filing"):
+				validate_row(doc, row, seen)
 			self.assertEqual(row.claimable_vat_delta, -700)
 			row.after_vat = -800
 			with self.assertRaisesRegex(frappe.ValidationError, "source VAT category and amounts"):
@@ -199,7 +207,7 @@ class TestPP30Adjustments(TestCase):
 			prior_row_id="ADJ",
 			source_doctype="Purchase VAT Entry",
 			source_name="VAT",
-			source_tax_category="Taxable",
+			source_tax_category="",
 		)
 		with (
 			patch("frappe.get_doc", return_value=prior),
@@ -313,6 +321,23 @@ class TestPP30Adjustments(TestCase):
 					{"id": "LEGACY", "source": "OLD", "category": "Taxable"},
 				],
 			)
+			# Purchase selection offers the whole entry, not a choice of categories.
+			prior.set(
+				"purchase_entries",
+				[
+					dict(name="ROW", vat_entry="VAT", claimable_vat=7),
+					dict(name="LEGACY", vat_entry="OLD", claimable_vat=14),
+				],
+			)
+			for entry in entries.values():
+				entry.doctype = "Purchase VAT Entry"
+			self.assertEqual(
+				doc.get_prior_adjustment_rows("REG", "Purchase"),
+				[
+					{"id": "ROW", "source": "VAT", "category": ""},
+					{"id": "LEGACY", "source": "OLD", "category": ""},
+				],
+			)
 			prior.company = "Other Company"
 			with self.assertRaisesRegex(frappe.ValidationError, "must be submitted and match"):
 				doc.get_prior_adjustment_rows("REG", "Sales")
@@ -339,10 +364,11 @@ class TestPP30Adjustments(TestCase):
 			get_adjustment_rows(doc)
 
 	def test_get_filed_category_amounts(self):
-		"""Use the filed claim rather than the full input VAT, including rounding."""
-		# Arrange: The filed claim is 0.05 across VAT categories weighted 1:2.
+		"""Use one purchase total and the filed claim, without category allocation."""
+		# Arrange: A mixed-category purchase has a filed claim of 0.05.
 		entry = frappe._dict(
 			name="VAT",
+			doctype="Purchase VAT Entry",
 			docstatus=1,
 			check_permission=lambda permission: None,
 			vat_details=[
@@ -351,10 +377,47 @@ class TestPP30Adjustments(TestCase):
 			],
 		)
 		row = frappe._dict(vat_entry="VAT", claimable_vat=Decimal("0.05"))
-		# Act and assert: Keep the final-category remainder and the exact filed claim.
+		# Act and assert: Combine categories and retain the exact filed claim.
 		values = get_filed_category_amounts(entry, row, "Purchase")
-		self.assertEqual(values["Taxable"]["claimable_vat"], Decimal("0.02"))
-		self.assertEqual(values["Zero-rated"]["claimable_vat"], Decimal("0.03"))
+		self.assertEqual(values, {"": {"tax_base": 300, "vat": 3, "claimable_vat": Decimal("0.05")}})
 		entry.name = "AMENDED"
 		with self.assertRaisesRegex(frappe.ValidationError, "match the filed row"):
 			get_filed_category_amounts(entry, row, "Purchase")
+
+	def test_validate_sales_categories(self):
+		"""Accept two changed sales categories, but reject a repeated category."""
+		# Arrange: Isolate source/history reads; validate both rows and their deltas.
+		doc = frappe.get_doc(doctype="PP30 Filing", company="Company", company_tax_address="Office")
+		entry = frappe._dict(
+			docstatus=1,
+			company="Company",
+			company_tax_address="Office",
+			company_currency="THB",
+			check_permission=lambda permission: None,
+			validate_report_details=lambda: None,
+		)
+		module = "erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments"
+		with patch("frappe.get_doc", return_value=entry), patch(module + ".get_before", return_value={}):
+			seen = set()
+			for category, base, vat in (("Taxable", 100, 7), ("Exempt", 50, 0)):
+				row = doc.append(
+					"sales_vat_adjustment",
+					dict(
+						direction="Sales",
+						source_doctype="Sales VAT Entry",
+						source_name="VAT",
+						source_tax_category=category,
+						after_tax_category=category,
+						reason="Incorrect Reported Amount",
+						after_tax_base=base,
+						after_vat=vat,
+					),
+				)
+				validate_row(doc, row, seen)
+				self.assertEqual(row.before_tax_category, category)
+				self.assertEqual(row.tax_base_delta, base)
+				self.assertEqual(row.vat_delta, vat)
+			# Act and assert: Different categories coexist; the same one cannot repeat.
+			self.assertEqual(len(seen), 2)
+			with self.assertRaisesRegex(frappe.ValidationError, "only once per filing"):
+				validate_row(doc, row, seen)

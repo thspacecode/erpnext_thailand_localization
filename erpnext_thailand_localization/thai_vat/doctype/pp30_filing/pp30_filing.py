@@ -297,7 +297,11 @@ class PP30Filing(Document):
 			frappe.throw(_("Select Sales or Purchase."))
 		if prior.filing_type == "Additional Filing":
 			return [
-				{"id": r.name, "source": r.source_name, "category": r.after_tax_category}
+				{
+					"id": r.name,
+					"source": r.source_name,
+					"category": r.after_tax_category if direction == "Sales" else "",
+				}
 				for r in get_adjustment_rows(prior)
 				if r.direction == direction
 			]

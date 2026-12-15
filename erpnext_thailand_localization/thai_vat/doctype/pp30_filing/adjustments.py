@@ -20,7 +20,15 @@ def amount(value):
 
 
 def get_category_amounts(entry, claim=None):
-	"""Group source amounts by category and allocate the filed input VAT claim."""
+	"""Group sales by category; keep purchases and their filed claim as one total."""
+	if entry.get("doctype") == "Purchase VAT Entry":
+		return {
+			"": {
+				"tax_base": sum((amount(d.tax_base) for d in entry.vat_details), Decimal(0)),
+				"vat": sum((amount(d.tax_amount) for d in entry.vat_details), Decimal(0)),
+				"claimable_vat": amount(claim),
+			}
+		}
 	categories = {}
 	for detail in entry.vat_details:
 		values = categories.setdefault(detail.vat_category, dict(tax_base=0, vat=0, claimable_vat=0))
@@ -106,6 +114,12 @@ def validate_row(doc, row, seen):
 		frappe.throw(_("Explain the adjustment reason and any tax-period transfer."))
 	if row.direction == "Sales" and row.reason in ("Disallowed Input VAT", "Incorrect Input VAT Allocation"):
 		frappe.throw(_("Input VAT reasons can only be used for purchases."))
+	if row.direction == "Purchase":
+		row.source_tax_category = ""
+		row.before_tax_category = ""
+		row.after_tax_category = ""
+		if row.reason == "Incorrect Tax Category":
+			frappe.throw(_("Tax category corrections can only be used for sales."))
 	key = (doctype, row.source_name, row.source_tax_category)
 	if key in seen:
 		frappe.throw(_("Adjust each source VAT category only once per filing."))
@@ -155,7 +169,7 @@ def get_before(doc, row, entry):
 			{
 				"source_doctype": row.source_doctype,
 				"source_name": row.source_name,
-				"source_tax_category": row.source_tax_category,
+				**({"source_tax_category": row.source_tax_category} if row.direction == "Sales" else {}),
 			},
 		)
 		return {}
@@ -175,12 +189,16 @@ def get_before(doc, row, entry):
 		{
 			"prior_filing": prior.name,
 			"prior_row_id": row.prior_row_id,
-			"source_tax_category": row.source_tax_category,
+			**({"source_tax_category": row.source_tax_category} if row.direction == "Sales" else {}),
 		},
 	)
 	if prior.filing_type == "Additional Filing":
 		previous = next((r for r in get_adjustment_rows(prior) if r.name == row.prior_row_id), None)
-		if not previous or (previous.source_doctype, previous.source_name, previous.after_tax_category) != (
+		if not previous or (
+			previous.source_doctype,
+			previous.source_name,
+			(previous.after_tax_category if row.direction == "Sales" else ""),
+		) != (
 			row.source_doctype,
 			row.source_name,
 			row.source_tax_category,
@@ -188,7 +206,7 @@ def get_before(doc, row, entry):
 			frappe.throw(_("Previously filed adjustment does not match the selected source and category."))
 		return {
 			**{name: previous.get("after_" + name) for name in AMOUNTS},
-			"category": previous.after_tax_category,
+			"category": previous.after_tax_category if row.direction == "Sales" else "",
 		}
 	table = prior.sales_entries if row.direction == "Sales" else prior.purchase_entries
 	previous = next((r for r in table if r.name == row.prior_row_id and r.vat_entry == entry.name), None)
