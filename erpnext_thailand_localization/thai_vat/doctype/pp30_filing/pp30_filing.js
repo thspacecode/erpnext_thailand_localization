@@ -61,15 +61,6 @@ frappe.ui.form.on("PP30 Filing", {
 	},
 	refresh(frm) {
 		if (frm.doc.docstatus === 1 && frm.doc.vat_payable > 0) {
-			frm.add_custom_button(
-				__("Payment Journal Entry"),
-				() => {
-					if (frm.doc.payment_journal_entry) {
-						frappe.set_route("Form", "Journal Entry", frm.doc.payment_journal_entry);
-					}
-				},
-				__("View")
-			);
 			if (frappe.model.can_create("Journal Entry")) {
 				frm.add_custom_button(
 					__("Payment Journal Entry"),
