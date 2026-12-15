@@ -527,13 +527,13 @@
    "default": "0",
    "fieldname": "additional_sales_underdeclared",
    "fieldtype": "Check",
-   "label": "1.1 \u0e22\u0e2d\u0e14\u0e02\u0e32\u0e22\u0e41\u0e08\u0e49\u0e07\u0e44\u0e27\u0e49\u0e02\u0e32\u0e14"
+   "label": "1.1 Underdeclared Sales"
   },
   {
    "default": "0",
    "fieldname": "additional_purchases_overdeclared",
    "fieldtype": "Check",
-   "label": "1.2 \u0e22\u0e2d\u0e14\u0e0b\u0e37\u0e49\u0e2d\u0e41\u0e08\u0e49\u0e07\u0e44\u0e27\u0e49\u0e40\u0e01\u0e34\u0e19"
+   "label": "1.2 Overdeclared Purchases"
   },
   {
    "default": "0",
@@ -551,13 +551,13 @@
    "default": "0",
    "fieldname": "additional_purchases_underdeclared",
    "fieldtype": "Check",
-   "label": "6.1 \u0e22\u0e2d\u0e14\u0e0b\u0e37\u0e49\u0e2d\u0e41\u0e08\u0e49\u0e07\u0e44\u0e27\u0e49\u0e02\u0e32\u0e14"
+   "label": "6.1 Underdeclared Purchases"
   },
   {
    "default": "0",
    "fieldname": "additional_sales_overdeclared",
    "fieldtype": "Check",
-   "label": "6.2 \u0e22\u0e2d\u0e14\u0e02\u0e32\u0e22\u0e41\u0e08\u0e49\u0e07\u0e44\u0e27\u0e49\u0e40\u0e01\u0e34\u0e19"
+   "label": "6.2 Overdeclared Sales"
   },
   {
    "fieldname": "additional_form_amounts_section",
@@ -694,7 +694,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 15:57:40.439190",
+ "modified": "2026-12-15 16:00:30.849140",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
