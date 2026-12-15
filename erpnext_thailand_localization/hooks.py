@@ -163,7 +163,12 @@ add_to_apps_screen = [
 # Hook on document methods and events
 
 doc_events = {
+	"PP30 Filing": {
+		"before_cancel": "erpnext_thailand_localization.thai_vat.service.pp30_payment.before_cancel_filing",
+	},
 	"Journal Entry": {
+		"validate": "erpnext_thailand_localization.thai_vat.service.pp30_payment.validate_payment",
+		"before_submit": "erpnext_thailand_localization.thai_vat.service.pp30_payment.validate_payment",
 		"before_cancel": "erpnext_thailand_localization.thai_vat.service.journal_entry.before_cancel",
 	},
 	"Address": {
