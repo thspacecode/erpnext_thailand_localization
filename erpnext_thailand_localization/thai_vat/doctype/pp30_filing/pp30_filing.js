@@ -96,9 +96,9 @@ frappe.ui.form.on("PP30 Filing", {
 					};
 				}
 				return {
+					query: `${pp30_selection}.get_addition_entries`,
 					filters: {
 						company: doc.company,
-						docstatus: 1,
 						...(doc.combined_filing
 							? {}
 							: { company_tax_address: doc.company_tax_address }),

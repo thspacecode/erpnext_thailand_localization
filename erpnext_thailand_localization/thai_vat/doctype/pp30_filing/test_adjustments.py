@@ -296,3 +296,33 @@ class TestPP30Adjustments(TestCase):
 			)
 			self.assertEqual(search.call_args.kwargs["filters"]["name"], ["in", ["PURCHASE"]])
 			self.assertEqual(get_removal_entries("Purchase VAT Entry", "", "name", 0, 20, {}), [])
+
+	def test_get_addition_entries(self):
+		"""Exclude submitted regular and adjustment sources before applying pagination."""
+		from unittest.mock import MagicMock
+
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.selection import get_addition_entries
+
+		# Arrange: Keep real exclusion subqueries; isolate permission-aware entry search.
+		query = MagicMock()
+		query.where.return_value.run.return_value = [("UNFILED",)]
+		with patch("frappe.has_permission"), patch("frappe.qb.get_query", return_value=query) as search:
+			self.assertEqual(
+				get_addition_entries(
+					"Sales VAT Entry",
+					"VAT",
+					"name",
+					10,
+					20,
+					{"company": "Company", "company_tax_address": "Office"},
+				),
+				[("UNFILED",)],
+			)
+			self.assertFalse(search.call_args.kwargs["ignore_permissions"])
+			self.assertEqual(search.call_args.kwargs["offset"], 10)
+			self.assertEqual(search.call_args.kwargs["filters"]["company_tax_address"], "Office")
+			exclusion = str(query.where.call_args.args[0])
+			self.assertIn("PP30 Sales Entry", exclusion)
+			self.assertIn("PP30 Adjustment", exclusion)
+			self.assertIn('"docstatus"=1', exclusion)
+			self.assertEqual(get_addition_entries("Sales VAT Entry", "", "name", 0, 20, {}), [])
