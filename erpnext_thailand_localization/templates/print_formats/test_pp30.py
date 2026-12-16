@@ -110,7 +110,7 @@ class TestPP30Print(unittest.TestCase):
 		self.assertEqual(soup.select_one('[data-field="vat_payable"]').get_text(" ", strip=True), "432 10")
 		self.assertEqual(len(soup.select("[data-field]")), 12)
 		self.assertIn("บริษัท &lt;ทดสอบ&gt;", html)
-		self.assertIn("pp30.svg?v=4", html)
+		self.assertIn("pp30.svg?v=5", html)
 		self.assertIn("อาคารทดสอบ", html)
 		self.assertIn("001/2", html)
 		self.assertIn("สีลม", html)
@@ -185,7 +185,7 @@ class TestPP30Print(unittest.TestCase):
 				title.append(glyph["data-text"])
 		self.assertEqual("".join(title), "ภ.พ.30")
 		self.assertNotIn("#ff0000", str(soup))
-		self.assertEqual(soup.select('g[clip-path="url(#clip_17)"] > path'), [])
+		self.assertNotIn("ล้างข้อมูล", "".join(glyph["data-text"] for glyph in soup.select("use[data-text]")))
 
 
 class TestPP30Address(unittest.TestCase):
