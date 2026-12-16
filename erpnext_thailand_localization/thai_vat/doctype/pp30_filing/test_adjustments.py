@@ -177,7 +177,7 @@ class TestPP30Adjustments(TestCase):
 			patch("frappe.get_all", return_value=["ADD1"]),
 			patch("frappe.db.exists", return_value="ADD1"),
 		):
-			with self.assertRaisesRegex(frappe.ValidationError, "already corrected"):
+			with self.assertRaisesRegex(frappe.ValidationError, "already included in a submitted adjustment"):
 				get_removal_amounts(doc, row, self.make_entry())
 
 	def test_get_adjustment_prior_row(self):
@@ -252,12 +252,33 @@ class TestPP30Adjustments(TestCase):
 			patch.object(type(doc), "check_permission"),
 			patch("frappe.get_all", return_value=[]),
 		):
-			validate_row(doc, row, set())
+			seen = set()
+			validate_row(doc, row, seen)
 			self.assertEqual((row.tax_base_delta, row.vat_delta), (-12500, -700))
 			self.assertEqual(
 				(row.taxable_base_delta, row.zero_rated_base_delta, row.exempt_base_delta),
 				(-10000, -500, -2000),
 			)
+
+			# Act: One whole-entry removal populates every applicable summary box.
+			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+				calculate_additional_form,
+				calculate_adjustment_summary,
+			)
+
+			doc.filing_type = "Additional Filing"
+			calculate_adjustment_summary(doc)
+			calculate_additional_form(doc)
+			self.assertEqual((doc.zero_rated_sales, doc.exempt_sales), (500, 2000))
+			self.assertEqual(doc.sales_overdeclared_amount, 10000)
+			self.assertEqual((doc.purchase_amount, doc.input_vat), (10000, 700))
+			self.assertEqual((doc.sales_amount, doc.taxable_sales), (2500, 0))
+			# Assert: Neither another removal nor an Add in the other table can repeat it.
+			duplicate = doc.append("sales_vat_adjustment", dict(action="Add Sales VAT", source_name="VAT"))
+			with self.assertRaisesRegex(frappe.ValidationError, "whole VAT Entry only once"):
+				validate_row(doc, duplicate, seen)
+			with self.assertRaisesRegex(frappe.ValidationError, "whole VAT Entry only once"):
+				validate_row(doc, row, seen)
 
 	def test_source_guards(self):
 		"""Reject invalid source scope before deriving any signed amounts."""

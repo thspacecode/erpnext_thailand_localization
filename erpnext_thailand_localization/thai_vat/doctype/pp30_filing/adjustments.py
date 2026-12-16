@@ -179,7 +179,7 @@ def assert_unused(doc, filters):
 		"PP30 Adjustment", filters={**filters, "parenttype": "PP30 Filing"}, pluck="parent"
 	)
 	if parents and frappe.db.exists("PP30 Filing", {"name": ["in", parents], "docstatus": 1}):
-		frappe.throw(_("This baseline is already corrected. Select the latest submitted adjustment."))
+		frappe.throw(_("This VAT Entry is already included in a submitted adjustment."))
 
 
 def set_adjustment_source(row):
