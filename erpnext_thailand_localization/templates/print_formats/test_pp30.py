@@ -130,6 +130,22 @@ class TestPP30Print(unittest.TestCase):
 		names = [text for text in soup.select("text") if text.get_text() == "บริษัท <ทดสอบ>"]
 		self.assertEqual([(text["x"], text["y"]) for text in names], [("97", "134"), ("113", "167")])
 
+	def test_render_additional_reason_amounts(self):
+		"""Keep the four reason amounts inside the narrow baht and satang cells."""
+		# Arrange and act: Render the additional-filing reason amounts.
+		soup = BeautifulSoup(self.render_form(filing_type="Additional Filing"), "html.parser")
+		# Assert: Leave space before the PDF divider at 309.236 and border at 322.815.
+		for field, y in [
+			("sales_underdeclared_amount", "312"),
+			("purchases_overdeclared_amount", "325"),
+			("purchases_underdeclared_amount", "414"),
+			("sales_overdeclared_amount", "428"),
+		]:
+			with self.subTest(field=field):
+				baht, satang = soup.select(f'[data-field="{field}"] text')
+				self.assertEqual((baht["x"], satang["x"]), ("307", "321"))
+				self.assertEqual((baht["y"], satang["y"]), (y, y))
+
 	def test_render_pdf_margins(self):
 		"""Pass explicit zero margins to Frappe's PDF option extractor."""
 		from frappe.utils.pdf import get_print_format_styles
