@@ -95,3 +95,35 @@ def get_entries(
 	)
 	query = query.where(entry.name.notin(filed))
 	return query.run(as_dict=as_dict)
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def get_removal_entries(
+	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
+) -> list:
+	"""Search readable VAT sources present in the selected original regular filing."""
+	if doctype not in ("Sales VAT Entry", "Purchase VAT Entry"):
+		frappe.throw(_("Select a Sales or Purchase VAT Entry."))
+	if not filters.get("original_filing"):
+		return []
+	prior = frappe.get_doc("PP30 Filing", filters["original_filing"])
+	prior.check_permission("read")
+	if prior.docstatus != 1 or prior.filing_type != "Regular Filing":
+		frappe.throw(_("Original Filing must be a submitted regular filing."))
+	table = prior.sales_entries if doctype == "Sales VAT Entry" else prior.purchase_entries
+	names = [row.vat_entry for row in table]
+	if not names:
+		return []
+	return [
+		[name]
+		for name in frappe.get_list(
+			doctype,
+			filters={"name": ["in", names], "docstatus": 1},
+			or_filters={"name": ["like", f"%{txt}%"]},
+			pluck="name",
+			order_by="name",
+			start=start,
+			page_length=page_len,
+		)
+	]

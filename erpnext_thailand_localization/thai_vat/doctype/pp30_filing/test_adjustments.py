@@ -63,7 +63,7 @@ class TestPP30Adjustments(TestCase):
 		row = doc.append(
 			"sales_vat_adjustment",
 			dict(
-				action="Add",
+				action="Add Sales VAT",
 				direction="Sales",
 				source_doctype="Sales VAT Entry",
 				source_name="VAT",
@@ -86,7 +86,7 @@ class TestPP30Adjustments(TestCase):
 			with self.assertRaisesRegex(frappe.ValidationError, "whole VAT Entry only once"):
 				validate_row(doc, row, seen)
 			row.action = "Change"
-			with self.assertRaisesRegex(frappe.ValidationError, "Change adjustments are not supported"):
+			with self.assertRaisesRegex(frappe.ValidationError, "Change is not supported"):
 				validate_row(doc, row, set())
 
 	def test_add_purchase_credit_note(self):
@@ -97,7 +97,12 @@ class TestPP30Adjustments(TestCase):
 		entry.tax_amount = -700
 		row = doc.append(
 			"purchase_vat_adjustment",
-			dict(action="Add", direction="Purchase", source_doctype="Purchase VAT Entry", source_name="VAT"),
+			dict(
+				action="Add Purchase VAT",
+				direction="Purchase",
+				source_doctype="Purchase VAT Entry",
+				source_name="VAT",
+			),
 		)
 		with (
 			patch("frappe.get_doc", return_value=entry),
@@ -115,9 +120,9 @@ class TestPP30Adjustments(TestCase):
 		prior = self.make_filing(name="REG", filing_type="Regular Filing", docstatus=1)
 		prior.append("purchase_entries", dict(name="ROW", vat_entry="VAT", claimable_vat=350))
 		row = doc.append(
-			"purchase_vat_adjustment",
+			"sales_vat_adjustment",
 			dict(
-				action="Remove",
+				action="Remove Purchase VAT",
 				direction="Purchase",
 				source_doctype="Purchase VAT Entry",
 				source_name="VAT",
@@ -138,60 +143,17 @@ class TestPP30Adjustments(TestCase):
 				(row.tax_base_delta, row.vat_delta, row.claimable_vat_delta), (-12500, -700, -350)
 			)
 			row.prior_row_id = "OTHER"
-			with self.assertRaisesRegex(frappe.ValidationError, "does not match the selected source"):
-				validate_row(doc, row, set())
-
-	def test_remove_additional_entry(self):
-		"""Remove a prior whole Add, but never remove a Remove or legacy Change."""
-		doc = self.make_filing()
-		prior = self.make_filing(name="ADD1", filing_type="Additional Filing", docstatus=1)
-		prior.additional_filing_number = 1
-		previous = prior.append(
-			"sales_vat_adjustment",
-			dict(
-				name="ROW",
-				action="Add",
-				direction="Sales",
-				source_doctype="Sales VAT Entry",
-				source_name="VAT",
-				tax_base_delta=12000,
-				vat_delta=700,
-				taxable_base_delta=10000,
-				exempt_base_delta=2000,
-			),
-		)
-		row = doc.append(
-			"sales_vat_adjustment",
-			dict(
-				action="Remove",
-				direction="Sales",
-				source_doctype="Sales VAT Entry",
-				source_name="VAT",
-				prior_filing="ADD1",
-				prior_row_id="ROW",
-			),
-		)
-		entry = self.make_entry()
-		with (
-			patch(
-				"frappe.get_doc", side_effect=lambda dt, name, **kw: prior if dt == "PP30 Filing" else entry
-			),
-			patch.object(type(doc), "check_permission"),
-			patch("frappe.get_all", return_value=[]),
-		):
 			validate_row(doc, row, set())
-			self.assertEqual((row.tax_base_delta, row.vat_delta), (-12000, -700))
-			self.assertEqual((row.taxable_base_delta, row.exempt_base_delta), (-10000, -2000))
-			previous.action = "Remove"
-			with self.assertRaisesRegex(frappe.ValidationError, "Only a whole-entry Add"):
-				get_removal_amounts(doc, row, entry)
+			self.assertEqual(row.prior_row_id, "ROW")
 
 	def test_add_guards(self):
 		"""Reject already filed entries and conflicting prior-row references."""
 		doc = self.make_filing()
 		row = doc.append(
 			"sales_vat_adjustment",
-			dict(action="Add", direction="Sales", source_doctype="Sales VAT Entry", source_name="VAT"),
+			dict(
+				action="Add Sales VAT", direction="Sales", source_doctype="Sales VAT Entry", source_name="VAT"
+			),
 		)
 		with (
 			patch("frappe.get_doc", return_value=self.make_entry()),
@@ -207,7 +169,8 @@ class TestPP30Adjustments(TestCase):
 		"""Block removal of an occurrence already consumed by a submitted filing."""
 		doc = self.make_filing()
 		prior = self.make_filing(name="REG", docstatus=1, filing_type="Regular Filing")
-		row = frappe._dict(prior_filing="REG", prior_row_id="ROW")
+		prior.append("sales_entries", dict(name="ROW", vat_entry="VAT"))
+		row = frappe._dict(direction="Sales", source_name="VAT")
 		with (
 			patch("frappe.get_doc", return_value=prior),
 			patch.object(type(doc), "check_permission"),
@@ -217,8 +180,8 @@ class TestPP30Adjustments(TestCase):
 			with self.assertRaisesRegex(frappe.ValidationError, "already corrected"):
 				get_removal_amounts(doc, row, self.make_entry())
 
-	def test_get_prior_adjustment_rows(self):
-		"""Offer one whole sales row despite its multiple categories."""
+	def test_get_adjustment_prior_row(self):
+		"""Resolve a removal source against the parent's original filing."""
 		doc = self.make_filing()
 		prior = self.make_filing(name="REG", docstatus=1, filing_type="Regular Filing")
 		prior.append("sales_entries", dict(name="ROW", vat_entry="VAT"))
@@ -229,7 +192,11 @@ class TestPP30Adjustments(TestCase):
 			),
 			patch.object(type(doc), "check_permission"),
 		):
-			self.assertEqual(doc.get_prior_adjustment_rows("REG", "Sales"), [{"id": "ROW", "source": "VAT"}])
+			self.assertEqual(
+				doc.get_adjustment_prior_row("Remove Sales VAT", "VAT", "purchase_vat_adjustment"), "ROW"
+			)
+			with self.assertRaisesRegex(frappe.ValidationError, "unique source VAT Entry"):
+				doc.get_adjustment_prior_row("Remove Sales VAT", "OUTSIDE", "purchase_vat_adjustment")
 
 	def test_validate_adjustments(self):
 		"""Keep regular entry tables out of additional filings."""
@@ -238,14 +205,28 @@ class TestPP30Adjustments(TestCase):
 			validate_adjustments(doc)
 
 	def test_get_adjustment_rows(self):
-		"""Derive each row direction from its table and reject conflicting directions."""
+		"""Allow exactly two combined actions per table and derive their source types."""
 		doc = self.make_filing(
-			sales_vat_adjustment=[dict(action="Add")], purchase_vat_adjustment=[dict(action="Add")]
+			sales_vat_adjustment=[dict(action="Add Sales VAT"), dict(action="Remove Purchase VAT")],
+			purchase_vat_adjustment=[dict(action="Add Purchase VAT"), dict(action="Remove Sales VAT")],
 		)
-		self.assertEqual([r.direction for r in get_adjustment_rows(doc)], ["Sales", "Purchase"])
-		doc.sales_vat_adjustment[0].direction = "Purchase"
-		with self.assertRaisesRegex(frappe.ValidationError, "direction must match"):
-			get_adjustment_rows(doc)
+		rows = get_adjustment_rows(doc)
+		self.assertEqual([r.direction for r in rows], ["Sales", "Purchase", "Purchase", "Sales"])
+		self.assertEqual(
+			[r.source_doctype for r in rows],
+			["Sales VAT Entry", "Purchase VAT Entry", "Purchase VAT Entry", "Sales VAT Entry"],
+		)
+		for field, invalid in (
+			("sales_vat_adjustment", "Add Purchase VAT"),
+			("purchase_vat_adjustment", "Add Sales VAT"),
+		):
+			with self.subTest(field=field):
+				row = doc.get(field)[0]
+				old = row.action
+				row.action = invalid
+				with self.assertRaisesRegex(frappe.ValidationError, "allowed VAT action"):
+					get_adjustment_rows(doc)
+				row.action = old
 
 	def test_remove_sales_entry(self):
 		"""Remove each sales category with its original sign in one row."""
@@ -253,9 +234,9 @@ class TestPP30Adjustments(TestCase):
 		prior = self.make_filing(name="REG", filing_type="Regular Filing", docstatus=1)
 		prior.append("sales_entries", dict(name="ROW", vat_entry="VAT"))
 		row = doc.append(
-			"sales_vat_adjustment",
+			"purchase_vat_adjustment",
 			dict(
-				action="Remove",
+				action="Remove Sales VAT",
 				direction="Sales",
 				source_doctype="Sales VAT Entry",
 				source_name="VAT",
@@ -283,7 +264,9 @@ class TestPP30Adjustments(TestCase):
 		doc = self.make_filing()
 		row = doc.append(
 			"sales_vat_adjustment",
-			dict(action="Add", direction="Sales", source_doctype="Sales VAT Entry", source_name="VAT"),
+			dict(
+				action="Add Sales VAT", direction="Sales", source_doctype="Sales VAT Entry", source_name="VAT"
+			),
 		)
 		entry = self.make_entry()
 		entry.docstatus = 2
@@ -294,3 +277,22 @@ class TestPP30Adjustments(TestCase):
 			entry.company = "Other"
 			with self.assertRaisesRegex(frappe.ValidationError, "source must be submitted"):
 				validate_row(doc, row, set())
+
+	def test_get_removal_entries(self):
+		"""Restrict removal search to original sources and retain source read permissions."""
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.selection import get_removal_entries
+
+		prior = self.make_filing(name="REG", docstatus=1, filing_type="Regular Filing")
+		prior.append("purchase_entries", dict(name="ROW", vat_entry="PURCHASE"))
+		prior.append("sales_entries", dict(name="OTHER", vat_entry="SALE"))
+		with (
+			patch("frappe.get_doc", return_value=prior),
+			patch.object(type(prior), "check_permission"),
+			patch("frappe.get_list", return_value=["PURCHASE"]) as search,
+		):
+			self.assertEqual(
+				get_removal_entries("Purchase VAT Entry", "PUR", "name", 0, 20, {"original_filing": "REG"}),
+				[["PURCHASE"]],
+			)
+			self.assertEqual(search.call_args.kwargs["filters"]["name"], ["in", ["PURCHASE"]])
+			self.assertEqual(get_removal_entries("Purchase VAT Entry", "", "name", 0, 20, {}), [])

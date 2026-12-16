@@ -97,11 +97,8 @@ def validate_adjustments(doc):
 
 def validate_row(doc, row, seen):
 	"""Add or remove a whole entry; never accept caller-supplied correction amounts."""
-	if row.get("action") not in ("Add", "Remove"):
-		frappe.throw(_("Select Add or Remove. Change adjustments are not supported."))
-	doctype = "Sales VAT Entry" if row.direction == "Sales" else "Purchase VAT Entry"
-	if row.direction not in ("Sales", "Purchase") or row.source_doctype != doctype:
-		frappe.throw(_("Source DocType must match the adjustment direction."))
+	set_adjustment_source(row)
+	doctype = row.source_doctype
 	key = (doctype, row.source_name)
 	if key in seen:
 		frappe.throw(_("Adjust each whole VAT Entry only once per filing."))
@@ -116,7 +113,7 @@ def validate_row(doc, row, seen):
 	if entry.company_currency != "THB":
 		frappe.throw(_("Adjustment source must use THB."))
 	entry.validate_report_details()
-	if row.action == "Add":
+	if row.action.startswith("Add "):
 		if row.prior_filing or row.prior_row_id:
 			frappe.throw(_("Add must not reference a previously filed row."))
 		if doc.get_other_return(doctype, row.source_name):
@@ -128,43 +125,33 @@ def validate_row(doc, row, seen):
 	set_entry_amounts(row, values)
 
 
-def get_removal_amounts(doc, row, entry):
-	"""Read a whole regular filed occurrence or a whole-entry Add from this filing chain."""
-	if not row.prior_filing or not row.prior_row_id:
-		frappe.throw(_("Select a previously filed row to remove."))
-	prior = frappe.get_doc("PP30 Filing", row.prior_filing)
+def get_original_entry(doc, direction, source_name):
+	"""Find the source occurrence only in the parent-selected original filing."""
+	if not doc.original_filing:
+		frappe.throw(_("Select Original Filing before removing VAT."))
+	prior = frappe.get_doc("PP30 Filing", doc.original_filing)
 	validate_context(doc, prior)
-	if prior.name != doc.original_filing and prior.original_filing != doc.original_filing:
-		frappe.throw(_("Previously filed row must belong to the same Original Filing."))
-	if (
-		prior.filing_type == "Additional Filing"
-		and prior.additional_filing_number >= doc.additional_filing_number
-	):
-		frappe.throw(_("Previously filed row must precede this additional filing."))
-	assert_unused(doc, {"prior_filing": prior.name, "prior_row_id": row.prior_row_id})
-	if prior.filing_type == "Additional Filing":
-		previous = next((r for r in get_adjustment_rows(prior) if r.name == row.prior_row_id), None)
-		if not previous or previous.get("action") != "Add":
-			frappe.throw(_("Only a whole-entry Add can be removed from an additional filing."))
-		if (previous.source_doctype, previous.source_name) != (row.source_doctype, row.source_name):
-			frappe.throw(_("Previously filed row does not match the selected source."))
-		return {
-			"": {name: previous.get(name + "_delta") for name in AMOUNTS},
-			"Taxable": {"tax_base": previous.get("taxable_base_delta")},
-			"Zero Rated": {"tax_base": previous.get("zero_rated_base_delta")},
-			"Exempt": {"tax_base": previous.get("exempt_base_delta")},
-		}
-	table = prior.sales_entries if row.direction == "Sales" else prior.purchase_entries
-	previous = next((r for r in table if r.name == row.prior_row_id and r.vat_entry == entry.name), None)
-	if not previous:
-		frappe.throw(_("Previously filed row does not match the selected source."))
+	if prior.filing_type != "Regular Filing":
+		frappe.throw(_("Original Filing must be a regular filing."))
+	table = prior.sales_entries if direction == "Sales" else prior.purchase_entries
+	matches = [r for r in table if r.vat_entry == source_name]
+	if len(matches) != 1:
+		frappe.throw(_("Select a unique source VAT Entry from Original Filing."))
+	return prior, matches[0]
+
+
+def get_removal_amounts(doc, row, entry):
+	"""Resolve the original filed occurrence from the source, not caller-supplied IDs."""
+	prior, previous = get_original_entry(doc, row.direction, row.source_name)
+	row.prior_filing = prior.name
+	row.prior_row_id = previous.name
+	assert_unused(doc, {"prior_filing": prior.name, "prior_row_id": previous.name})
 	return get_filed_category_amounts(entry, previous, row.direction)
 
 
 def set_entry_amounts(row, values):
 	"""Store signed totals and sales category bases without before/after inputs."""
-	sign = 1 if row.action == "Add" else -1
-	# A prior whole-entry Add stores totals separately from its category breakdown.
+	sign = 1 if row.action.startswith("Add ") else -1
 	totals = (
 		values[""]
 		if "" in values
@@ -195,18 +182,23 @@ def assert_unused(doc, filters):
 		frappe.throw(_("This baseline is already corrected. Select the latest submitted adjustment."))
 
 
+def set_adjustment_source(row):
+	"""Derive source direction and DocType from the single combined action."""
+	actions = {
+		"sales_vat_adjustment": ("Add Sales VAT", "Remove Purchase VAT"),
+		"purchase_vat_adjustment": ("Add Purchase VAT", "Remove Sales VAT"),
+	}
+	if row.get("action") not in actions.get(row.parentfield, ()):
+		frappe.throw(_("Select an allowed VAT action for this adjustment table. Change is not supported."))
+	row.direction = "Sales" if "Sales" in row.action else "Purchase"
+	row.source_doctype = row.direction + " VAT Entry"
+
+
 def get_adjustment_rows(doc):
-	"""Read both tables and enforce the source direction selected by each table."""
+	"""Read both tables and enforce the combined actions allowed in each table."""
 	rows = []
-	for field, direction in (
-		("sales_vat_adjustment", "Sales"),
-		("purchase_vat_adjustment", "Purchase"),
-	):
+	for field in ("sales_vat_adjustment", "purchase_vat_adjustment"):
 		for row in doc.get(field) or []:
-			if row.direction and row.direction != direction:
-				frappe.throw(_("Adjustment direction must match its Sales or Purchase table."))
-			row.direction = direction
-			if not row.source_doctype:
-				row.source_doctype = direction + " VAT Entry"
+			set_adjustment_source(row)
 			rows.append(row)
 	return rows

@@ -282,33 +282,22 @@ class PP30Filing(Document):
 		self.calculate_from_entries()
 
 	@frappe.whitelist()
-	def get_prior_adjustment_rows(self, prior_filing: str, direction: str):
-		"""Return selectable row IDs without exposing filings outside the user's scope."""
+	def get_adjustment_prior_row(self, action: str, source_name: str, parentfield: str):
+		"""Resolve the hidden filed row ID when a removal source is selected."""
 		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
-			get_adjustment_rows,
-			get_filed_category_amounts,
-			validate_context,
+			get_original_entry,
+			set_adjustment_source,
 		)
 
 		self.check_permission("write")
-		prior = frappe.get_doc("PP30 Filing", prior_filing)
-		validate_context(self, prior)
-		if direction not in ("Sales", "Purchase"):
-			frappe.throw(_("Select Sales or Purchase."))
-		if prior.filing_type == "Additional Filing":
-			return [
-				{"id": r.name, "source": r.source_name}
-				for r in get_adjustment_rows(prior)
-				if r.direction == direction and r.get("action") == "Add"
-			]
-		table = prior.sales_entries if direction == "Sales" else prior.purchase_entries
-		rows = []
-		for row in table:
-			get_filed_category_amounts(
-				frappe.get_doc(direction + " VAT Entry", row.vat_entry), row, direction
-			)
-			rows.append({"id": row.name, "source": row.vat_entry})
-		return rows
+		row = frappe._dict(action=action, parentfield=parentfield)
+		set_adjustment_source(row)
+		if not action.startswith("Remove ") or not source_name:
+			return ""
+		entry = frappe.get_doc(row.source_doctype, source_name)
+		entry.check_permission("read")
+		_, previous = get_original_entry(self, row.direction, source_name)
+		return previous.name
 
 	@frappe.whitelist()
 	def get_vat_entries(self):

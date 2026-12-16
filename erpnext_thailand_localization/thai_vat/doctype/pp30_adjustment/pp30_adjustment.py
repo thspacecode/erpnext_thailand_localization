@@ -13,7 +13,7 @@ class PP30Adjustment(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
-		action: DF.Literal["Add", "Remove"]
+		action: DF.Literal["Add Sales VAT", "Remove Purchase VAT", "Add Purchase VAT", "Remove Sales VAT"]
 		after_claimable_vat: DF.Currency
 		after_tax_base: DF.Currency
 		after_tax_category: DF.Literal["Taxable", "Zero Rated", "Exempt"]
