@@ -146,6 +146,17 @@ class TestPP30Print(unittest.TestCase):
 				self.assertEqual((baht["x"], satang["x"]), ("307", "321"))
 				self.assertEqual((baht["y"], satang["y"]), (y, y))
 
+	def test_render_uniform_text_size(self):
+		"""Use fixed 9 px text for all filled values without automatic shrinking."""
+		# Arrange and act: Include address text that previously triggered shrinking.
+		soup = BeautifulSoup(self.render_form(), "html.parser")
+		# Assert: Text inherits 9 px or explicitly sets the same size.
+		self.assertIn("font-size: 9px;", soup.style.string)
+		for text in soup.select(".pp30-form > svg text"):
+			self.assertEqual(text.get("font-size", "9"), "9")
+		for group in soup.select("[data-field]"):
+			self.assertEqual(group["font-size"], "9")
+
 	def test_render_pdf_margins(self):
 		"""Pass explicit zero margins to Frappe's PDF option extractor."""
 		from frappe.utils.pdf import get_print_format_styles
