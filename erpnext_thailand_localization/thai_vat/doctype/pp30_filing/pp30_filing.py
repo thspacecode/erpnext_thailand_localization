@@ -107,6 +107,11 @@ class PP30Filing(Document):
 					_("Carried-forward VAT credit cannot be used for additional filings (PP30 box 10).")
 				)
 			validate_adjustments(self)
+			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+				calculate_adjustment_summary,
+			)
+
+			calculate_adjustment_summary(self)
 			calculate_additional_form(self)
 		else:
 			if (
@@ -280,6 +285,28 @@ class PP30Filing(Document):
 				)
 				selected.add(name)
 		self.calculate_from_entries()
+
+	@frappe.whitelist()
+	def preview_adjustment_summary(self):
+		"""Recalculate complete draft rows without saving the filing."""
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+			calculate_additional_form,
+			calculate_adjustment_summary,
+		)
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
+			validate_row,
+		)
+
+		self.check_permission("write")
+		if self.docstatus != 0 or self.filing_type != "Additional Filing":
+			return
+		seen = set()
+		for field in ("sales_vat_adjustment", "purchase_vat_adjustment"):
+			for row in self.get(field) or []:
+				if row.source_name and row.action:
+					validate_row(self, row, seen)
+		calculate_adjustment_summary(self)
+		calculate_additional_form(self)
 
 	@frappe.whitelist()
 	def get_adjustment_prior_row(self, action: str, source_name: str, parentfield: str):

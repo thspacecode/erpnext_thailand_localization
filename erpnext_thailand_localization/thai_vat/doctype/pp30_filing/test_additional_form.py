@@ -81,8 +81,9 @@ class TestPP30AdditionalForm(TestCase):
 		doc.output_vat = 0
 		doc.sales_underdeclared_amount = 0
 		doc.zero_rated_sales = 100
-		with self.assertRaisesRegex(frappe.ValidationError, "must not exceed box 1"):
-			calculate_additional_form(doc)
+		calculate_additional_form(doc)
+		self.assertEqual(doc.sales_amount, 100)
+		self.assertEqual(doc.taxable_sales, 0)
 		doc.zero_rated_sales = 0
 		doc.carried_forward_credit = 100
 		with self.assertRaisesRegex(frappe.ValidationError, "cannot be used for additional"):
@@ -164,8 +165,8 @@ class TestReasonAmounts(TestCase):
 
 class TestAdditionalOfficialAmounts(TestCase):
 	def test_validate(self):
-		"""Keep user amounts through validation, including explicit zero input VAT."""
-		# Arrange: Evidence differs from the reviewed form; isolate source validation here.
+		"""Replace stale manual summaries with calculated adjustment amounts."""
+		# Arrange: Isolate source validation and use its calculated row amounts.
 		doc = frappe.get_doc(
 			doctype="PP30 Filing",
 			filing_type="Additional Filing",
@@ -174,8 +175,20 @@ class TestAdditionalOfficialAmounts(TestCase):
 			purchases_underdeclared_amount=2000,
 			output_vat=630,
 			input_vat=0,
-			sales_vat_adjustment=[dict(tax_base_delta=10000, vat_delta=700)],
-			purchase_vat_adjustment=[dict(tax_base_delta=2000, claimable_vat_delta=140)],
+			sales_vat_adjustment=[
+				dict(
+					source_name="SALE",
+					direction="Sales",
+					tax_base_delta=10000,
+					taxable_base_delta=10000,
+					vat_delta=700,
+				)
+			],
+			purchase_vat_adjustment=[
+				dict(
+					source_name="PURCHASE", direction="Purchase", tax_base_delta=2000, claimable_vat_delta=140
+				)
+			],
 		)
 		with (
 			patch.object(type(doc), "set_company_details"),
@@ -188,12 +201,74 @@ class TestAdditionalOfficialAmounts(TestCase):
 				"erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments.validate_adjustments"
 			),
 		):
-			# Act: Repeated validation must never replace reviewed values from evidence.
+			# Act: Repeated validation replaces manual values without accumulating totals.
 			doc.validate()
 			doc.validate()
-		self.assertEqual(doc.sales_underdeclared_amount, 9000)
+		self.assertEqual(doc.sales_underdeclared_amount, 10000)
 		self.assertEqual(doc.purchases_underdeclared_amount, 2000)
-		self.assertEqual(doc.output_vat, 630)
-		self.assertEqual(doc.input_vat, 0)
-		self.assertEqual(doc.sales_amount, 9000)
-		self.assertEqual(doc.total_payable, 630)
+		self.assertEqual(doc.output_vat, 700)
+		self.assertEqual(doc.input_vat, 140)
+		self.assertEqual(doc.sales_amount, 10000)
+		self.assertEqual(doc.total_payable, 560)
+
+
+class TestAdjustmentSummary(TestCase):
+	def test_calculate_adjustment_summary(self):
+		"""Map all four actions, split removed sales categories, and clear stale totals."""
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+			calculate_adjustment_summary,
+		)
+
+		# Arrange: Sources were validated upstream. Mixed removed sales have 1000 taxable,
+		# 200 zero rated and 300 exempt. Removed purchase claim is only 35, not 70.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing",
+			filing_type="Additional Filing",
+			sales_vat_adjustment=[
+				dict(
+					source_name="ADD-SALE",
+					direction="Sales",
+					tax_base_delta=2000,
+					taxable_base_delta=2000,
+					vat_delta=140,
+				),
+				dict(
+					source_name="REMOVE-PURCHASE",
+					direction="Purchase",
+					tax_base_delta=-1000,
+					claimable_vat_delta=-35,
+				),
+			],
+			purchase_vat_adjustment=[
+				dict(
+					source_name="ADD-PURCHASE",
+					direction="Purchase",
+					tax_base_delta=3000,
+					claimable_vat_delta=210,
+				),
+				dict(
+					source_name="REMOVE-SALE",
+					direction="Sales",
+					tax_base_delta=-1500,
+					taxable_base_delta=-1000,
+					zero_rated_base_delta=-200,
+					exempt_base_delta=-300,
+					vat_delta=-70,
+				),
+			],
+		)
+		calculate_adjustment_summary(doc)
+		calculate_additional_form(doc)
+		self.assertEqual(doc.sales_underdeclared_amount, 2000)
+		self.assertEqual(doc.purchases_overdeclared_amount, 1000)
+		self.assertEqual((doc.zero_rated_sales, doc.exempt_sales), (200, 300))
+		self.assertEqual((doc.sales_amount, doc.taxable_sales, doc.output_vat), (3500, 3000, 175))
+		self.assertEqual((doc.purchases_underdeclared_amount, doc.sales_overdeclared_amount), (3000, 1000))
+		self.assertEqual((doc.purchase_amount, doc.input_vat), (4000, 280))
+		# Act and assert: Deleting every row clears all summary amounts.
+		doc.sales_vat_adjustment = []
+		doc.purchase_vat_adjustment = []
+		calculate_adjustment_summary(doc)
+		calculate_additional_form(doc)
+		self.assertEqual((doc.sales_amount, doc.purchase_amount, doc.output_vat, doc.input_vat), (0, 0, 0, 0))
+		self.assertEqual((doc.zero_rated_sales, doc.exempt_sales), (0, 0))

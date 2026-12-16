@@ -351,11 +351,21 @@ frappe.ui.form.on("PP30 Adjustment", {
 			prior_filing: "",
 			prior_row_id: "",
 		});
+		await update_adjustment_summary(frm);
+	},
+	sales_vat_adjustment_remove(frm) {
+		return update_adjustment_summary(frm);
+	},
+	purchase_vat_adjustment_remove(frm) {
+		return update_adjustment_summary(frm);
 	},
 	async source_name(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
 		await frappe.model.set_value(cdt, cdn, "prior_row_id", "");
-		if (!row.source_name || !row.action?.startsWith("Remove ")) return;
+		if (!row.source_name || !row.action?.startsWith("Remove ")) {
+			await update_adjustment_summary(frm);
+			return;
+		}
 		const source = row.source_name;
 		const action = row.action;
 		const original = frm.doc.original_filing;
@@ -370,6 +380,16 @@ frappe.ui.form.on("PP30 Adjustment", {
 			frm.doc.original_filing === original
 		) {
 			await frappe.model.set_value(cdt, cdn, "prior_row_id", message);
+			await update_adjustment_summary(frm);
 		}
 	},
 });
+
+async function update_adjustment_summary(frm) {
+	if (frm.doc.docstatus !== 0 || frm.doc.filing_type !== "Additional Filing") return;
+	frm.adjustment_summary_queue = (frm.adjustment_summary_queue || Promise.resolve())
+		.catch(() => {})
+		.then(() => frm.call("preview_adjustment_summary"))
+		.then(() => frm.refresh_fields());
+	return frm.adjustment_summary_queue;
+}

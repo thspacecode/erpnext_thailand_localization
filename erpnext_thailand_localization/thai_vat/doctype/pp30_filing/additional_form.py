@@ -107,6 +107,8 @@ def calculate_reason_amounts(doc):
 				frappe.throw(_("Additional filing reason amounts must be non-negative."))
 			doc.set(field, value)
 			total += value
+		if target == "sales_amount":
+			total += amount(doc.zero_rated_sales) + amount(doc.exempt_sales)
 		doc.set(target, total)
 
 
@@ -128,3 +130,37 @@ def get_reason_amount(doc, reason):
 		"exempt_sales_overdeclared": "exempt_sales",
 	}.get(reason, reason + "_amount")
 	return amount(doc.get(field))
+
+
+def calculate_adjustment_summary(doc):
+	"""Map signed whole-entry corrections into positive additional PP30 components."""
+	for field in (
+		"sales_underdeclared_amount",
+		"purchases_overdeclared_amount",
+		"purchases_underdeclared_amount",
+		"sales_overdeclared_amount",
+		"zero_rated_sales",
+		"exempt_sales",
+		"output_vat",
+		"input_vat",
+	):
+		doc.set(field, Decimal(0))
+	for row in (doc.get("sales_vat_adjustment") or []) + (doc.get("purchase_vat_adjustment") or []):
+		if not row.source_name:
+			continue
+		if row.direction == "Sales":
+			base = amount(row.tax_base_delta)
+			zero = amount(row.zero_rated_base_delta)
+			exempt = amount(row.exempt_base_delta)
+			doc.sales_underdeclared_amount += max(base, Decimal(0))
+			doc.sales_overdeclared_amount += max(-amount(row.taxable_base_delta), Decimal(0))
+			doc.zero_rated_sales += max(-zero, Decimal(0))
+			doc.exempt_sales += max(-exempt, Decimal(0))
+			vat = amount(row.vat_delta)
+		else:
+			base = amount(row.tax_base_delta)
+			doc.purchases_underdeclared_amount += max(base, Decimal(0))
+			doc.purchases_overdeclared_amount += max(-base, Decimal(0))
+			vat = -amount(row.claimable_vat_delta)
+		doc.output_vat += max(vat, Decimal(0))
+		doc.input_vat += max(-vat, Decimal(0))

@@ -213,14 +213,14 @@
    "fieldtype": "Currency",
    "label": "2. Zero-Rated Sales",
    "precision": "2",
-   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
+   "read_only": 1
   },
   {
    "fieldname": "exempt_sales",
    "fieldtype": "Currency",
    "label": "3. Exempt Sales",
    "precision": "2",
-   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
+   "read_only": 1
   },
   {
    "fieldname": "taxable_sales",
@@ -234,7 +234,7 @@
    "fieldtype": "Currency",
    "label": "5. Output VAT",
    "precision": "2",
-   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
+   "read_only": 1
   },
   {
    "fieldname": "purchase_amount",
@@ -248,7 +248,7 @@
    "fieldtype": "Currency",
    "label": "7. Input VAT",
    "precision": "2",
-   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
+   "read_only": 1
   },
   {
    "fieldname": "settlement_section",
@@ -492,7 +492,7 @@
    "label": "Additional Filing Form"
   },
   {
-   "description": "Enter reviewed official amounts on the Sales VAT and Purchase VAT tabs. Saving validates these amounts and calculates totals. Adjustment rows provide supporting evidence and do not overwrite the official amounts.",
+   "description": "Sales and purchase summaries are calculated from VAT Adjustment rows. Surcharge and penalty require accountant review.",
    "fieldname": "additional_form_reasons_section",
    "fieldtype": "Section Break",
    "label": "Additional Filing Form"
@@ -534,7 +534,7 @@
    "fieldtype": "Currency",
    "label": "1.1 Underdeclared Sales",
    "precision": "2",
-   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
+   "read_only": 1
   },
   {
    "default": "0",
@@ -543,7 +543,7 @@
    "fieldtype": "Currency",
    "label": "1.2 Overdeclared Purchases",
    "precision": "2",
-   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
+   "read_only": 1
   },
   {
    "default": "0",
@@ -552,7 +552,7 @@
    "fieldtype": "Currency",
    "label": "6.1 Underdeclared Purchases",
    "precision": "2",
-   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
+   "read_only": 1
   },
   {
    "default": "0",
@@ -561,7 +561,7 @@
    "fieldtype": "Currency",
    "label": "6.2 Overdeclared Sales",
    "precision": "2",
-   "read_only_depends_on": "eval:doc.filing_type != \"Additional Filing\""
+   "read_only": 1
   },
   {
    "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
@@ -610,7 +610,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 16:15:51.988206",
+ "modified": "2026-12-16 10:08:44.342624",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
