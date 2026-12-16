@@ -8,14 +8,16 @@
  "engine": "InnoDB",
  "field_order": [
   "reason_section",
-  "direction",
   "action",
-  "reason",
-  "explanation",
-  "evidence_attachment",
   "source_section",
   "source_doctype",
+  "source_column",
   "source_name",
+  "adjustment_reason_section",
+  "explanation",
+  "direction",
+  "reason",
+  "evidence_attachment",
   "source_tax_category",
   "prior_column",
   "prior_filing",
@@ -62,7 +64,7 @@
   {
    "fieldname": "explanation",
    "fieldtype": "Small Text",
-   "label": "Explanation"
+   "label": "Adjustment Reason"
   },
   {
    "fieldname": "evidence_attachment",
@@ -78,7 +80,7 @@
   {
    "fieldname": "source_doctype",
    "fieldtype": "Link",
-   "label": "Source Doctype",
+   "label": "Source DocType",
    "options": "DocType",
    "read_only": 1,
    "reqd": 1
@@ -259,6 +261,14 @@
    "label": "Exempt Sales Base",
    "options": "THB",
    "read_only": 1
+  },
+  {
+   "fieldname": "source_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "adjustment_reason_section",
+   "fieldtype": "Section Break"
   }
  ],
  "grid_page_length": 50,
@@ -266,7 +276,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-16 09:53:49.312550",
+ "modified": "2026-12-16 10:24:12.787524",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Adjustment",
