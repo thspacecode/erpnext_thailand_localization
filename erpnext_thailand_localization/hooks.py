@@ -173,6 +173,7 @@ doc_events = {
 		"before_submit": "erpnext_thailand_localization.thai_vat.service.pp30_payment.validate_payment",
 		"before_cancel": [
 			"erpnext_thailand_localization.thai_vat.service.journal_entry.before_cancel",
+			"erpnext_thailand_localization.thai_vat.service.pp30_adjustment_accounting.before_cancel_journal_entry",
 			"erpnext_thailand_localization.thai_vat.service.pp30_payment.before_cancel_payment",
 		],
 	},
@@ -296,6 +297,7 @@ before_tests = "erpnext_thailand_localization.migrate.before_tests"
 jinja = {
 	"methods": [
 		"erpnext_thailand_localization.templates.print_formats.pp30.pp30_address",
+		"erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form.get_original_filing_timeliness",
 		"erpnext_thailand_localization.templates.print_formats.withholding_tax_certificate.purchase_withholding_certificate",
 	],
 }

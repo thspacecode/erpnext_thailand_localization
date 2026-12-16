@@ -17,6 +17,9 @@ class PP30Filing(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_adjustment.pp30_adjustment import (
+			PP30Adjustment,
+		)
 		from erpnext_thailand_localization.thai_vat.doctype.pp30_branch.pp30_branch import PP30Branch
 		from erpnext_thailand_localization.thai_vat.doctype.pp30_purchase_entry.pp30_purchase_entry import (
 			PP30PurchaseEntry,
@@ -26,6 +29,9 @@ class PP30Filing(Document):
 		)
 
 		additional_filing_number: DF.Int
+		adjustment_journal_entry: DF.Link | None
+		adjustment_summary: DF.SmallText | None
+		adjustment_without_accounting_entry: DF.Check
 		amended_from: DF.Link | None
 		branch_no: DF.Data
 		branches: DF.Table[PP30Branch]
@@ -40,21 +46,35 @@ class PP30Filing(Document):
 		excess_vat_before_credit: DF.Currency
 		exempt_sales: DF.Currency
 		filing_date: DF.Date | None
+		filing_timeliness: DF.Literal["", "Within Deadline", "After Deadline"]
 		filing_type: DF.Literal["Regular Filing", "Additional Filing"]
 		input_vat: DF.Currency
+		no_accounting_entry_reason: DF.SmallText | None
+		original_filing: DF.Link | None
 		output_vat: DF.Currency
 		payment_journal_entry: DF.Link | None
+		penalty: DF.Currency
 		purchase_amount: DF.Currency
 		purchase_entries: DF.Table[PP30PurchaseEntry]
+		purchase_vat_adjustment: DF.Table[PP30Adjustment]
+		purchases_overdeclared_amount: DF.Currency
+		purchases_underdeclared_amount: DF.Currency
 		reference_no: DF.Data | None
 		remarks: DF.SmallText | None
+		request_refund: DF.Check
 		sales_amount: DF.Currency
 		sales_entries: DF.Table[PP30SalesEntry]
+		sales_overdeclared_amount: DF.Currency
+		sales_underdeclared_amount: DF.Currency
+		sales_vat_adjustment: DF.Table[PP30Adjustment]
+		surcharge: DF.Currency
 		tax_id: DF.Data
 		tax_month: DF.Literal["", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"]
 		tax_year: DF.Int
 		taxable_sales: DF.Currency
 		taxpayer_name: DF.Data
+		total_excess: DF.Currency
+		total_payable: DF.Currency
 		use_branch_totals: DF.Check
 		vat_payable: DF.Currency
 		vat_payable_before_credit: DF.Currency
@@ -64,21 +84,68 @@ class PP30Filing(Document):
 	def validate(self):
 		if self.use_branch_totals:
 			frappe.throw(_("Select VAT Entries instead of manual branch totals."))
+		from erpnext_thailand_localization.thai_vat.service.pp30_adjustment_accounting import (
+			validate_accounting,
+		)
+
+		validate_accounting(self)
 		self.validate_filing_type()
 		self.set_company_details()
 		self.validate_establishments()
 		self.validate_taxpayer()
-		self.calculate_from_entries()
+		if self.filing_type == "Additional Filing":
+			self.filing_timeliness = None
+			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+				calculate_additional_form,
+			)
+			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
+				validate_adjustments,
+			)
+
+			if self.carried_forward_credit:
+				frappe.throw(
+					_("Carried-forward VAT credit cannot be used for additional filings (PP30 box 10).")
+				)
+			validate_adjustments(self)
+			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+				calculate_adjustment_summary,
+			)
+
+			calculate_adjustment_summary(self)
+			calculate_additional_form(self)
+		else:
+			if (
+				self.get("sales_vat_adjustment")
+				or self.get("purchase_vat_adjustment")
+				or self.get("original_filing")
+			):
+				frappe.throw(_("Regular filings cannot contain additional filing adjustments."))
+			self.calculate_from_entries()
+
+	def before_submit(self):
+		from erpnext_thailand_localization.thai_vat.service.pp30_adjustment_accounting import (
+			validate_accounting,
+		)
+
+		validate_accounting(self, require_entry=True)
+		if self.filing_type == "Additional Filing":
+			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+				calculate_additional_form,
+			)
+
+			calculate_additional_form(self, require_complete=True)
 
 	def on_submit(self):
 		from erpnext_thailand_localization.thai_vat.service.pp30_ledger import post_gl_entries
 
-		post_gl_entries(self)
+		if self.filing_type == "Regular Filing":
+			post_gl_entries(self)
 
 	def on_cancel(self):
 		from erpnext.accounts.general_ledger import make_reverse_gl_entries
 
-		make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name)
+		if self.filing_type == "Regular Filing":
+			make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name)
 		self.ignore_linked_doctypes = ("GL Entry", "Payment Ledger Entry")
 
 	def validate_filing_type(self):
@@ -220,10 +287,52 @@ class PP30Filing(Document):
 		self.calculate_from_entries()
 
 	@frappe.whitelist()
+	def preview_adjustment_summary(self):
+		"""Recalculate complete draft rows without saving the filing."""
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+			calculate_additional_form,
+			calculate_adjustment_summary,
+		)
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
+			validate_row,
+		)
+
+		self.check_permission("write")
+		if self.docstatus != 0 or self.filing_type != "Additional Filing":
+			return
+		seen = set()
+		for field in ("sales_vat_adjustment", "purchase_vat_adjustment"):
+			for row in self.get(field) or []:
+				if row.source_name and row.action:
+					validate_row(self, row, seen)
+		calculate_adjustment_summary(self)
+		calculate_additional_form(self)
+
+	@frappe.whitelist()
+	def get_adjustment_prior_row(self, action: str, source_name: str, parentfield: str):
+		"""Resolve the hidden filed row ID when a removal source is selected."""
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.adjustments import (
+			get_original_entry,
+			set_adjustment_source,
+		)
+
+		self.check_permission("write")
+		row = frappe._dict(action=action, parentfield=parentfield)
+		set_adjustment_source(row)
+		if not action.startswith("Remove ") or not source_name:
+			return ""
+		entry = frappe.get_doc(row.source_doctype, source_name)
+		entry.check_permission("read")
+		_, previous = get_original_entry(self, row.direction, source_name)
+		return previous.name
+
+	@frappe.whitelist()
 	def get_vat_entries(self):
 		self.check_permission("write")
 		if self.docstatus != 0:
 			frappe.throw(_("VAT entries can only be loaded into a draft PP30."))
+		if self.filing_type != "Regular Filing":
+			frappe.throw(_("Use Adjustments for additional filings."))
 		self.get_period()
 		if not self.company or not self.company_tax_address:
 			frappe.throw(_("Select Company and Company Tax Address first."))

@@ -95,3 +95,84 @@ def get_entries(
 	)
 	query = query.where(entry.name.notin(filed))
 	return query.run(as_dict=as_dict)
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def get_removal_entries(
+	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
+) -> list:
+	"""Search readable VAT sources present in the selected original regular filing."""
+	if doctype not in ("Sales VAT Entry", "Purchase VAT Entry"):
+		frappe.throw(_("Select a Sales or Purchase VAT Entry."))
+	if not filters.get("original_filing"):
+		return []
+	prior = frappe.get_doc("PP30 Filing", filters["original_filing"])
+	prior.check_permission("read")
+	if prior.docstatus != 1 or prior.filing_type != "Regular Filing":
+		frappe.throw(_("Original Filing must be a submitted regular filing."))
+	table = prior.sales_entries if doctype == "Sales VAT Entry" else prior.purchase_entries
+	names = [row.vat_entry for row in table]
+	if not names:
+		return []
+	return [
+		[name]
+		for name in frappe.get_list(
+			doctype,
+			filters={"name": ["in", names], "docstatus": 1},
+			or_filters={"name": ["like", f"%{txt}%"]},
+			pluck="name",
+			order_by="name",
+			start=start,
+			page_length=page_len,
+		)
+	]
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def get_addition_entries(
+	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict | str
+) -> list:
+	"""Offer readable submitted sources absent from all submitted PP30 filings."""
+	if doctype not in ("Sales VAT Entry", "Purchase VAT Entry"):
+		frappe.throw(_("Select a Sales or Purchase VAT Entry."))
+	frappe.has_permission("PP30 Filing", "create", throw=True)
+	filters = frappe._dict(frappe.parse_json(filters) or {})
+	if not filters.company:
+		return []
+	conditions = {"company": filters.company, "docstatus": 1, "name": ["like", f"%{txt}%"]}
+	if filters.company_tax_address:
+		conditions["company_tax_address"] = filters.company_tax_address
+	entry = frappe.qb.DocType(doctype)
+	child = frappe.qb.DocType("PP30 Sales Entry" if doctype == "Sales VAT Entry" else "PP30 Purchase Entry")
+	filing = frappe.qb.DocType("PP30 Filing")
+	adjustment = frappe.qb.DocType("PP30 Adjustment")
+	filed = (
+		frappe.qb.from_(child)
+		.join(filing)
+		.on(child.parent == filing.name)
+		.select(child.vat_entry)
+		.where((filing.docstatus == 1) & (child.parenttype == "PP30 Filing"))
+	)
+	adjusted = (
+		frappe.qb.from_(adjustment)
+		.join(filing)
+		.on(adjustment.parent == filing.name)
+		.select(adjustment.source_name)
+		.where(
+			(filing.docstatus == 1)
+			& (adjustment.parenttype == "PP30 Filing")
+			& (adjustment.source_doctype == doctype)
+		)
+	)
+	query = frappe.qb.get_query(
+		doctype,
+		fields=["name"],
+		filters=conditions,
+		order_by="name",
+		limit=page_len,
+		offset=start,
+		ignore_permissions=False,
+	)
+	return query.where(entry.name.notin(filed) & entry.name.notin(adjusted)).run()

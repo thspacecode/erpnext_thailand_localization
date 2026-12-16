@@ -6,6 +6,12 @@ from frappe import _
 
 def pp30_address(doc):
 	"""Require the selected tax address's detailed components for PP30 printing."""
+	if doc.get("filing_type") == "Additional Filing":
+		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
+			calculate_additional_form,
+		)
+
+		calculate_additional_form(doc, require_complete=True)
 	if doc.get("combined_filing"):
 		frappe.throw(_("Official combined PP30 printing is not supported."))
 	if doc.get("docstatus") == 1:

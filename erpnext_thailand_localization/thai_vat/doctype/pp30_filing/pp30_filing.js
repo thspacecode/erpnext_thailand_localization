@@ -43,6 +43,19 @@ frappe.ui.form.on("PP30 Filing", {
 			await frm.set_value("branch_no", message.custom_branch_code || "");
 		}
 	},
+	async original_filing(frm) {
+		for (const field of ["sales_vat_adjustment", "purchase_vat_adjustment"]) {
+			for (const row of frm.doc[field] || []) {
+				await frappe.model.set_value(row.doctype, row.name, {
+					prior_filing: "",
+					prior_row_id: "",
+				});
+				if (row.action?.startsWith("Remove ")) {
+					await frappe.model.set_value(row.doctype, row.name, "source_name", "");
+				}
+			}
+		}
+	},
 	get_purchase_vat_entry(frm) {
 		return select_vat_entries(frm, "purchase");
 	},
@@ -50,6 +63,50 @@ frappe.ui.form.on("PP30 Filing", {
 		return select_vat_entries(frm, "sales");
 	},
 	setup(frm) {
+		frm.set_query("adjustment_journal_entry", () => ({
+			filters: { company: frm.doc.company, docstatus: 1 },
+		}));
+		frm.set_query("original_filing", () => ({
+			filters: {
+				company: frm.doc.company,
+				tax_year: frm.doc.tax_year,
+				tax_month: frm.doc.tax_month,
+				company_tax_address: frm.doc.company_tax_address,
+				docstatus: 1,
+				filing_type: "Regular Filing",
+			},
+		}));
+		$(frm.wrapper).on("grid-row-render", (event, grid_row) => {
+			const options = {
+				sales_vat_adjustment: ["Add Sales VAT", "Remove Purchase VAT"],
+				purchase_vat_adjustment: ["Add Purchase VAT", "Remove Sales VAT"],
+			}[grid_row.doc.parentfield];
+			if (!options) return;
+			const action = grid_row.docfields.find((field) => field.fieldname === "action");
+			action.options = options.join("\n");
+			grid_row.set_field_property("action", "options", action.options);
+		});
+		for (const field of ["sales_vat_adjustment", "purchase_vat_adjustment"]) {
+			frm.set_query("source_name", field, (doc, cdt, cdn) => {
+				const row = locals[cdt][cdn];
+				if (row.action?.startsWith("Remove ")) {
+					return {
+						query: `${pp30_selection}.get_removal_entries`,
+						filters: { original_filing: doc.original_filing || "" },
+					};
+				}
+				return {
+					query: `${pp30_selection}.get_addition_entries`,
+					filters: {
+						company: doc.company,
+						...(doc.combined_filing
+							? {}
+							: { company_tax_address: doc.company_tax_address }),
+					},
+				};
+			});
+		}
+
 		frm.set_query("company_tax_address", () => ({
 			query: "frappe.contacts.doctype.address.address.address_query",
 			filters: { link_doctype: "Company", link_name: frm.doc.company, disabled: 0 },
@@ -119,7 +176,7 @@ frappe.ui.form.on("PP30 Filing", {
 				);
 			}
 		}
-		if (!frm.is_new() && frm.doc.docstatus > 0) {
+		if (!frm.is_new() && frm.doc.docstatus > 0 && frm.doc.filing_type === "Regular Filing") {
 			frm.add_custom_button(
 				__("Accounting Ledger"),
 				() => {
@@ -166,7 +223,8 @@ frappe.ui.form.on("PP30 Filing", {
 		}
 		if (
 			frm.doc.docstatus === 0 &&
-			(frm.doc.filing_type !== "Regular Filing" || frm.doc.combined_filing)
+			frm.doc.filing_type === "Regular Filing" &&
+			frm.doc.combined_filing
 		) {
 			frm.add_custom_button(__("Get VAT Entries"), () => {
 				frappe.confirm(__("Replace the current VAT entry selection?"), () => {
@@ -280,4 +338,58 @@ async function select_vat_entries(frm, direction) {
 			selector.dialog.hide();
 		},
 	});
+}
+
+frappe.ui.form.on("PP30 Adjustment", {
+	async action(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		const direction = row.action?.includes("Sales") ? "Sales" : "Purchase";
+		await frappe.model.set_value(cdt, cdn, {
+			direction,
+			source_doctype: direction + " VAT Entry",
+			source_name: "",
+			prior_filing: "",
+			prior_row_id: "",
+		});
+		await update_adjustment_summary(frm);
+	},
+	sales_vat_adjustment_remove(frm) {
+		return update_adjustment_summary(frm);
+	},
+	purchase_vat_adjustment_remove(frm) {
+		return update_adjustment_summary(frm);
+	},
+	async source_name(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		await frappe.model.set_value(cdt, cdn, "prior_row_id", "");
+		if (!row.source_name || !row.action?.startsWith("Remove ")) {
+			await update_adjustment_summary(frm);
+			return;
+		}
+		const source = row.source_name;
+		const action = row.action;
+		const original = frm.doc.original_filing;
+		const { message } = await frm.call("get_adjustment_prior_row", {
+			action,
+			source_name: source,
+			parentfield: row.parentfield,
+		});
+		if (
+			row.source_name === source &&
+			row.action === action &&
+			frm.doc.original_filing === original
+		) {
+			await frappe.model.set_value(cdt, cdn, "prior_row_id", message);
+			await update_adjustment_summary(frm);
+		}
+	},
+});
+
+async function update_adjustment_summary(frm) {
+	if (frm.doc.docstatus !== 0 || frm.doc.filing_type !== "Additional Filing") return;
+	frm.adjustment_summary_queue = (frm.adjustment_summary_queue || Promise.resolve())
+		.catch(() => {})
+		.then(() => frm.call("preview_adjustment_summary"))
+		.then(() => frm.refresh_fields());
+	return frm.adjustment_summary_queue;
 }

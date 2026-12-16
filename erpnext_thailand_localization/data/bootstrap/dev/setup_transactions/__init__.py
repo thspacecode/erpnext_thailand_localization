@@ -60,10 +60,24 @@ class SetupTransactionsDev(SetupTransactions):
 		self.now = now_datetime()
 
 	def make_company_address(self) -> str:
+		detailed = frappe.get_doc(
+			{
+				"doctype": "Detailed Thai Address",
+				"house_number": "1725",
+				"road": "Slough Avenue",
+				"subdistrict": "วัดราชบพิธ",
+				"district": "พระนคร",
+				"province": "กรุงเทพมหานคร",
+				"postal_code": "10200",
+			}
+		).insert()
+		self.record_change("created", detailed.doctype, detailed.name)
 		address: "Address" = CompanyAddressFactory.create(
 			address_title=self.company,
 			is_primary_address=1,
 			custom_branch_code="00000",
+			custom_detailed_thai_address=detailed.name,
+			custom_managed_by_detailed_thai_address=1,
 		)
 		self.record_change("created", address.doctype, address.name)
 		return address.name

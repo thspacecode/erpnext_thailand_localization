@@ -41,7 +41,12 @@ class TestPP30Print(unittest.TestCase):
 			postal_code="10500",
 		)
 		return frappe.render_template(
-			template.read_text(), {"doc": frappe._dict(values), "pp30_address": lambda doc: address}
+			template.read_text(),
+			{
+				"doc": frappe._dict(values),
+				"pp30_address": lambda doc: address,
+				"get_original_filing_timeliness": lambda doc: doc.filing_timeliness,
+			},
 		)
 
 	def test_render_filing_type(self):
@@ -63,6 +68,36 @@ class TestPP30Print(unittest.TestCase):
 		self.assertEqual(number.get_text(), "2")
 		self.assertEqual((number["x"], number["y"]), ("441", "154"))
 
+	def test_render_additional_amounts(self):
+		"""Print official positive boxes, reasons and charges instead of signed deltas."""
+		# Arrange and act: Official amounts use the shared PP30 fields.
+		soup = BeautifulSoup(
+			self.render_form(
+				filing_type="Additional Filing",
+				filing_timeliness="After Deadline",
+				sales_amount=10000,
+				purchases_overdeclared_amount=10000,
+				output_vat=700,
+				vat_payable=700,
+				total_payable=791,
+				surcharge=21,
+				penalty=70,
+			),
+			"html.parser",
+		)
+		# Assert: No regular totals or prohibited box-10 credit leak into the print.
+		self.assertEqual(
+			soup.select_one('[data-field="sales_amount"]').get_text(" ", strip=True), "10,000 00"
+		)
+		self.assertIsNone(soup.select_one('[data-field="carried_forward_credit"]'))
+		self.assertEqual(
+			soup.select_one('[data-field="total_payable"]').get_text(" ", strip=True),
+			"791 00",
+		)
+		self.assertIsNotNone(soup.select_one('[data-check="purchases_overdeclared"]'))
+		self.assertIsNotNone(soup.select_one('[data-check="original_after_deadline"]'))
+		self.assertEqual(len(soup.select("[data-field]")), 19)
+
 	def test_render_amounts(self):
 		"""Place saved totals in rows 1-12 without calculating unrecorded penalties."""
 		# Arrange and act: Render stored totals, including a nonzero satang value.
@@ -75,7 +110,7 @@ class TestPP30Print(unittest.TestCase):
 		self.assertEqual(soup.select_one('[data-field="vat_payable"]').get_text(" ", strip=True), "432 10")
 		self.assertEqual(len(soup.select("[data-field]")), 12)
 		self.assertIn("บริษัท &lt;ทดสอบ&gt;", html)
-		self.assertIn("pp30.svg?v=4", html)
+		self.assertIn("pp30.svg?v=5", html)
 		self.assertIn("อาคารทดสอบ", html)
 		self.assertIn("001/2", html)
 		self.assertIn("สีลม", html)
@@ -94,6 +129,61 @@ class TestPP30Print(unittest.TestCase):
 		self.assertTrue(all(digit["text-anchor"] == "middle" and digit["y"] == "249" for digit in digits))
 		names = [text for text in soup.select("text") if text.get_text() == "บริษัท <ทดสอบ>"]
 		self.assertEqual([(text["x"], text["y"]) for text in names], [("97", "134"), ("113", "167")])
+
+	def test_render_additional_reason_amounts(self):
+		"""Keep the four reason amounts inside the narrow baht and satang cells."""
+		# Arrange and act: Render the additional-filing reason amounts.
+		soup = BeautifulSoup(self.render_form(filing_type="Additional Filing"), "html.parser")
+		# Assert: Leave space before the PDF divider at 309.236 and border at 322.815.
+		for field, y in [
+			("sales_underdeclared_amount", "312"),
+			("purchases_overdeclared_amount", "325"),
+			("purchases_underdeclared_amount", "414"),
+			("sales_overdeclared_amount", "428"),
+		]:
+			with self.subTest(field=field):
+				baht, satang = soup.select(f'[data-field="{field}"] text')
+				self.assertEqual((baht["x"], satang["x"]), ("307", "321"))
+				self.assertEqual((baht["y"], satang["y"]), (y, y))
+
+	def test_render_uniform_text_size(self):
+		"""Use fixed 9 px text for all filled values without automatic shrinking."""
+		# Arrange and act: Include address text that previously triggered shrinking.
+		soup = BeautifulSoup(self.render_form(), "html.parser")
+		# Assert: Text inherits 9 px or explicitly sets the same size.
+		self.assertIn("font-size: 9px;", soup.style.string)
+		for text in soup.select(".pp30-form > svg text"):
+			self.assertEqual(text.get("font-size", "9"), "9")
+		for group in soup.select("[data-field]"):
+			self.assertEqual(group["font-size"], "9")
+
+	def test_render_pdf_margins(self):
+		"""Pass explicit zero margins to Frappe's PDF option extractor."""
+		from frappe.utils.pdf import get_print_format_styles
+
+		# Arrange and act: Use the same CSS extraction as the PDF generator.
+		soup = BeautifulSoup(self.render_form(), "html.parser")
+		styles = {prop.name: prop.value for prop in get_print_format_styles(soup)}
+		# Assert: Unit-bearing values prevent the generator's default 15 mm margin.
+		for side in ("top", "right", "bottom", "left"):
+			self.assertEqual(styles[f"margin-{side}"], "0")
+			self.assertIn(f"margin-{side}: 0mm;", soup.style.string)
+
+	def test_render_address_lines(self):
+		"""Keep road and yaek in their separate printed address blanks."""
+		# Arrange and act: Render the detailed address with both alley and yaek.
+		soup = BeautifulSoup(self.render_form(), "html.parser")
+		# Assert: Each value starts after its own official label.
+		for field, value, x in [
+			("alley", "4", "274"),
+			("yaek", "5", "45"),
+			("road", "เจริญกรุง", "111"),
+			("subdistrict", "สีลม", "229"),
+		]:
+			with self.subTest(field=field):
+				text = soup.select_one(f'[data-address="{field}"] text')
+				self.assertEqual(text.get_text(), value)
+				self.assertEqual(text["x"], x)
 
 	def test_render_establishment_and_period(self):
 		"""Mark the selected month and establishment without assuming refund or filing type."""
@@ -150,7 +240,7 @@ class TestPP30Print(unittest.TestCase):
 				title.append(glyph["data-text"])
 		self.assertEqual("".join(title), "ภ.พ.30")
 		self.assertNotIn("#ff0000", str(soup))
-		self.assertEqual(soup.select('g[clip-path="url(#clip_17)"] > path'), [])
+		self.assertNotIn("ล้างข้อมูล", "".join(glyph["data-text"] for glyph in soup.select("use[data-text]")))
 
 
 class TestPP30Address(unittest.TestCase):
@@ -160,6 +250,42 @@ class TestPP30Address(unittest.TestCase):
 			frappe.ValidationError, "Official combined PP30 printing is not supported"
 		):
 			pp30_address(frappe._dict(combined_filing=1))
+
+	def test_additional_print_address(self):
+		"""Permit additional printing with validated form amounts and a saved address."""
+		# Arrange: A submitted additional filing has a reviewed amount and address snapshot.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing",
+			docstatus=1,
+			filing_type="Additional Filing",
+			filing_timeliness="Within Deadline",
+			sales_amount=10000,
+			sales_underdeclared_amount=10000,
+			output_vat=700,
+			company_tax_address="Office",
+			branches=[
+				dict(
+					company_tax_address="Office",
+					address_snapshot='{"house_number":"10","postal_code":"10500"}',
+				)
+			],
+		)
+		# Act and assert: The old blanket block is gone; incomplete declarations still fail.
+		original = frappe._dict(
+			docstatus=1,
+			filing_type="Regular Filing",
+			filing_timeliness="Within Deadline",
+			check_permission=lambda permission: None,
+		)
+		doc.original_filing = "ORIGINAL"
+		lookup = patch("frappe.get_doc", return_value=original)
+		lookup.start()
+		self.addCleanup(lookup.stop)
+		self.assertEqual(pp30_address(doc).house_number, "10")
+		self.assertEqual(doc.total_payable, 700)
+		original.filing_timeliness = ""
+		with self.assertRaisesRegex(frappe.ValidationError, "Set Filing Timeliness"):
+			pp30_address(doc)
 
 	def test_pp30_address_snapshot(self):
 		"""Print submitted branch components without reading changed address masters."""
