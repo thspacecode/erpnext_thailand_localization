@@ -16,14 +16,18 @@
     font-family: 'PP30 Sarabun';
     src: url('/assets/erpnext_thailand_localization/fonts/Sarabun-Regular.ttf') format('truetype');
 }
-@page { size: A4 portrait; margin: 0; }
+@page { size: A4 portrait; margin: 0mm; }
 html, body { height: auto !important; }
-body:has(.pp30-form) { padding: 0 !important; }
+body:has(.pp30-form) { margin: 0 !important; padding: 0 !important; }
 .print-format {
     width: 210mm;
     min-height: 297mm;
     padding: 0 !important;
-    margin: 0 auto;
+    margin: 0mm;
+    margin-top: 0mm;
+    margin-right: 0mm;
+    margin-bottom: 0mm;
+    margin-left: 0mm;
     box-shadow: none;
 }
 .pp30-form {
@@ -61,9 +65,10 @@ body:has(.pp30-form) { padding: 0 !important; }
 {{ text(51, 198.5, 85, address.village) }}
 {{ text(159, 198.5, 35, address.house_number) }}
 {{ text(216, 198.5, 13, address.moo_number) }}
-{{ text(271, 198.5, 60, (address.alley or '') ~ (' แยก' ~ address.yaek if address.yaek else '')) }}
-{{ text(43, 215, 133, address.road) }}
-{{ text(222, 215, 109, address.subdistrict) }}
+<g data-address="alley">{{ text(274, 198.5, 57, address.alley) }}</g>
+<g data-address="yaek">{{ text(45, 215, 42, address.yaek) }}</g>
+<g data-address="road">{{ text(111, 215, 70, address.road) }}</g>
+<g data-address="subdistrict">{{ text(229, 215, 102, address.subdistrict) }}</g>
 {{ text(65, 231.5, 123, address.district) }}
 {{ text(217, 231.5, 114, address.province) }}
 <g data-address="postal_code">{{ digits(address.postal_code, [82.887, 95.125, 107.364, 119.602, 131.841], 249) }}</g>

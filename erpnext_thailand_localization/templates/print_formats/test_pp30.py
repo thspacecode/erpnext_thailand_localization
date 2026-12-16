@@ -130,6 +130,34 @@ class TestPP30Print(unittest.TestCase):
 		names = [text for text in soup.select("text") if text.get_text() == "บริษัท <ทดสอบ>"]
 		self.assertEqual([(text["x"], text["y"]) for text in names], [("97", "134"), ("113", "167")])
 
+	def test_render_pdf_margins(self):
+		"""Pass explicit zero margins to Frappe's PDF option extractor."""
+		from frappe.utils.pdf import get_print_format_styles
+
+		# Arrange and act: Use the same CSS extraction as the PDF generator.
+		soup = BeautifulSoup(self.render_form(), "html.parser")
+		styles = {prop.name: prop.value for prop in get_print_format_styles(soup)}
+		# Assert: Unit-bearing values prevent the generator's default 15 mm margin.
+		for side in ("top", "right", "bottom", "left"):
+			self.assertEqual(styles[f"margin-{side}"], "0")
+			self.assertIn(f"margin-{side}: 0mm;", soup.style.string)
+
+	def test_render_address_lines(self):
+		"""Keep road and yaek in their separate printed address blanks."""
+		# Arrange and act: Render the detailed address with both alley and yaek.
+		soup = BeautifulSoup(self.render_form(), "html.parser")
+		# Assert: Each value starts after its own official label.
+		for field, value, x in [
+			("alley", "4", "274"),
+			("yaek", "5", "45"),
+			("road", "เจริญกรุง", "111"),
+			("subdistrict", "สีลม", "229"),
+		]:
+			with self.subTest(field=field):
+				text = soup.select_one(f'[data-address="{field}"] text')
+				self.assertEqual(text.get_text(), value)
+				self.assertEqual(text["x"], x)
+
 	def test_render_establishment_and_period(self):
 		"""Mark the selected month and establishment without assuming refund or filing type."""
 		# Arrange and act: Headquarters and branch use different establishment boxes.
