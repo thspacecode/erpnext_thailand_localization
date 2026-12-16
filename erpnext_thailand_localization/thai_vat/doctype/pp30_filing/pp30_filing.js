@@ -76,15 +76,17 @@ frappe.ui.form.on("PP30 Filing", {
 				filing_type: "Regular Filing",
 			},
 		}));
-		for (const [field, options] of [
-			["sales_vat_adjustment", ["Add Sales VAT", "Remove Purchase VAT"]],
-			["purchase_vat_adjustment", ["Add Purchase VAT", "Remove Sales VAT"]],
-		]) {
-			frm.fields_dict[field].grid.update_docfield_property(
-				"action",
-				"options",
-				options.join("\n")
-			);
+		$(frm.wrapper).on("grid-row-render", (event, grid_row) => {
+			const options = {
+				sales_vat_adjustment: ["Add Sales VAT", "Remove Purchase VAT"],
+				purchase_vat_adjustment: ["Add Purchase VAT", "Remove Sales VAT"],
+			}[grid_row.doc.parentfield];
+			if (!options) return;
+			const action = grid_row.docfields.find((field) => field.fieldname === "action");
+			action.options = options.join("\n");
+			grid_row.set_field_property("action", "options", action.options);
+		});
+		for (const field of ["sales_vat_adjustment", "purchase_vat_adjustment"]) {
 			frm.set_query("source_name", field, (doc, cdt, cdn) => {
 				const row = locals[cdt][cdn];
 				if (row.action?.startsWith("Remove ")) {
