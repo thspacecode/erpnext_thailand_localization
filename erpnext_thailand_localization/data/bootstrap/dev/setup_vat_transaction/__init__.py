@@ -22,6 +22,7 @@ class SetupVatTransaction(SetupTransaction):
 	def make_invoice_transactions(self):
 		"""Import varied invoice scenarios from adjacent CSV assets."""
 		replacements = {
+			"current_month": self.get_month_date(0).strftime("%Y-%m"),
 			"two_months_ago": self.get_month_date(-2).strftime("%Y-%m"),
 			"previous_month": self.get_month_date(-1).strftime("%Y-%m"),
 		}

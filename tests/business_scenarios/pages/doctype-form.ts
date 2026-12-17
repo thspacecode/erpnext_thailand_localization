@@ -72,7 +72,10 @@ export class DoctypeForm {
 					const fields =
 						desk.cur_frm.fields_dict[grid.getAttribute("data-fieldname")!].grid
 							.docfields;
-					const found = fields.find((field) => field.label === label);
+					const found = fields.find(
+						(field) => field.label === label &&
+							!["Section Break", "Column Break", "Tab Break"].includes(field.fieldtype)
+					);
 					if (!found) throw new Error(`No child field labelled ${label}`);
 					return found.fieldname;
 			  }, field.label))
@@ -169,7 +172,13 @@ export class DoctypeForm {
 			"input:visible, select:visible, textarea:visible"
 		);
 		if (await input.count()) {
-			await expect(input.first()).toHaveValue(display);
+			if (typeof value === "number") {
+				await expect.poll(async () =>
+					Number((await input.first().inputValue()).replace(/,/g, ""))
+				).toBe(value);
+			} else {
+				await expect(input.first()).toHaveValue(display);
+			}
 		} else if (typeof value === "number") {
 			await expect
 				.poll(async () =>

@@ -354,6 +354,12 @@ async function select_vat_entries(frm, direction) {
 }
 
 frappe.ui.form.on("PP30 Adjustment", {
+	sales_vat_adjustment_add(frm, cdt, cdn) {
+		return initialize_adjustment(cdt, cdn, "Sales");
+	},
+	purchase_vat_adjustment_add(frm, cdt, cdn) {
+		return initialize_adjustment(cdt, cdn, "Purchase");
+	},
 	async action(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
 		const direction = row.action?.includes("Sales") ? "Sales" : "Purchase";
@@ -405,4 +411,12 @@ async function update_adjustment_summary(frm) {
 		.then(() => frm.call("preview_adjustment_summary"))
 		.then(() => frm.refresh_fields());
 	return frm.adjustment_summary_queue;
+}
+
+async function initialize_adjustment(cdt, cdn, direction) {
+	await frappe.model.set_value(cdt, cdn, {
+		action: `Add ${direction} VAT`,
+		direction,
+		source_doctype: `${direction} VAT Entry`,
+	});
 }

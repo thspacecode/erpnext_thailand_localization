@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { defineParameterType } from "playwright-bdd";
+import { defineParameterType, type DataTable } from "playwright-bdd";
 import { When, Then } from "../fixtures";
 import type { Field } from "../pages/doctype-form";
 
@@ -253,5 +253,131 @@ When(
 	async ({ bddForm }, field: Field) => {
 		await (await bddForm.control(field)).locator(".control-value a").click();
 		await bddForm.settle();
+	}
+);
+
+When("I click {string}", async ({ page, bddForm }, label: string) => {
+	await page.getByRole("button", { name: label, exact: true }).click();
+	await bddForm.settle();
+});
+
+When(
+	"I select {string} in select field {formField}",
+	async ({ bddForm }, value: string, field: Field) => {
+		await (await bddForm.input(field)).selectOption({ label: value });
+		await bddForm.settle();
+	}
+);
+
+When(
+	"I select {string} in link field {formField} in the dialog",
+	async ({ page, bddForm }, value: string, field: Field) => {
+		await bddForm.select(field, value, page.getByRole("dialog"));
+	}
+);
+
+When("I submit {string}", async ({ page, bddForm }, doctype: string) => {
+	expect((await bddForm.document()).doctype).toBe(doctype);
+	await page.getByRole("button", { name: "Submit", exact: true }).click();
+	await page.getByRole("dialog").getByRole("button", { name: "Yes", exact: true }).click();
+	await bddForm.settle();
+});
+
+When(
+	"I open remembered {string} document {string}",
+	async ({ desk, bddForm }, doctype: string, alias: string) => {
+		await desk.goToDoc(doctype, bddForm.rememberedName(alias));
+		await bddForm.settle();
+	}
+);
+
+Then(
+	"the entry selector contains exactly these remembered documents:",
+	async ({ page, bddForm }, table: DataTable) => {
+		const expected = table.hashes().map(({ Alias }) => bddForm.rememberedName(Alias)).sort();
+		await expect.poll(async () => {
+			return page.getByRole("dialog").locator(".list-item-container").evaluateAll(
+				(rows) => rows.map((row) => row.getAttribute("data-item-name")!.trim()).sort()
+			);
+		}).toEqual(expected);
+	}
+);
+
+When("I select all entries in the entry selector", async ({ page }) => {
+	await page.getByRole("dialog").locator('.list-item--head input[type="checkbox"]').check();
+});
+
+When(
+	"I enter {string} in field {formField} of the row for remembered document {string} in {formField}",
+	async ({ bddForm }, value: string, field: Field, alias: string, table: Field) => {
+		const row = (await bddForm.control(table)).locator(".grid-body .grid-row").filter({
+			hasText: bddForm.rememberedName(alias),
+		});
+		await bddForm.enter(field, value, row);
+	}
+);
+
+Then("the entry selector has no records", async ({ page, bddForm }) => {
+	const dialog = page.getByRole("dialog");
+	await expect(dialog).toBeVisible();
+	await bddForm.settle();
+	await expect(dialog.locator(".list-item--head")).toBeVisible();
+	await expect(dialog.locator(".list-item-container")).toHaveCount(0);
+});
+
+When("I close the entry selector", async ({ page }) => {
+	const dialog = page.getByRole("dialog");
+	await dialog.getByRole("button", { name: "Close", exact: true }).click();
+	await expect(dialog).toBeHidden();
+});
+
+When("I enter {string} in field {formField}", async ({ bddForm }, value: string, field: Field) => {
+	await bddForm.enter(field, value);
+});
+
+When(
+	"I select remembered document {string} in link field {formField}",
+	async ({ bddForm }, alias: string, field: Field) => {
+		await bddForm.select(field, bddForm.rememberedName(alias));
+	}
+);
+
+When(
+	"I select remembered document {string} in field {formField} of row {int} in {formField}",
+	async ({ bddForm }, alias: string, field: Field, index: number, table: Field) => {
+		await bddForm.select(field, bddForm.rememberedName(alias), await bddForm.row(table, index));
+	}
+);
+
+When(
+	"I select {string} in select field {formField} of row {int} in {formField}",
+	async ({ bddForm }, value: string, field: Field, index: number, table: Field) => {
+		const row = await bddForm.row(table, index);
+		await row.locator(`[data-fieldname="${await bddForm.resolveName(field, row)}"]`).first().click();
+		await (await bddForm.input(field, row)).selectOption({ label: value });
+		await bddForm.settle();
+	}
+);
+
+When("I expand the {string} section", async ({ page }, label: string) => {
+	const heading = page.locator(".section-head:visible").filter({ hasText: label });
+	await heading.click();
+});
+
+Then(
+	"the entry selector contains these remembered documents:",
+	async ({ page, bddForm }, table: DataTable) => {
+		for (const { Alias } of table.hashes()) {
+			await expect(page.getByRole("dialog").locator(`.list-item-container[data-item-name="${bddForm.rememberedName(Alias)}"]`)).toBeVisible();
+		}
+	}
+);
+
+When(
+	"I select these remembered documents in the entry selector:",
+	async ({ page, bddForm }, table: DataTable) => {
+		for (const { Alias } of table.hashes()) {
+			await page.getByRole("dialog").locator(`input[type="checkbox"][data-item-name="${bddForm.rememberedName(Alias)}"]`).check();
+		}
 	}
 );

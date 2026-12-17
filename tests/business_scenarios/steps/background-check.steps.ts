@@ -59,3 +59,23 @@ Then(
 		expect((await response.json()).data).toEqual([]);
 	}
 );
+
+Given("the site has only Company {string}", async ({ request }, company: string) => {
+	const response = await request.get("/api/resource/Company");
+	expect(response.ok()).toBeTruthy();
+	expect((await response.json()).data).toEqual([{ name: company }]);
+});
+
+Given(
+	"Company {string} has only primary address {string}",
+	async ({ request }, company: string, address: string) => {
+		const response = await request.get("/api/resource/Address", {
+			params: { filters: JSON.stringify({
+				is_primary_address: 1, disabled: 0,
+				"links.link_doctype": "Company", "links.link_name": company,
+			}) },
+		});
+		expect(response.ok()).toBeTruthy();
+		expect((await response.json()).data).toEqual([{ name: address }]);
+	}
+);
