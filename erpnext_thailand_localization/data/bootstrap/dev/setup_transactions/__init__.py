@@ -7,7 +7,6 @@ from frappe.utils.file_manager import save_file
 from erpnext_thailand_localization.data.abc import Report
 from erpnext_thailand_localization.data.bootstrap.abc.setup_transactions import SetupTransactions
 from erpnext_thailand_localization.tests.factories import (
-	CompanyAddressFactory,
 	PurchaseInvoiceFactory,
 	SalesInvoiceFactory,
 )
@@ -31,7 +30,6 @@ if TYPE_CHECKING:
 	from erpnext.accounts.doctype.payment_entry.payment_entry import PaymentEntry
 	from erpnext.accounts.doctype.purchase_invoice.purchase_invoice import PurchaseInvoice
 	from erpnext.accounts.doctype.sales_invoice.sales_invoice import SalesInvoice
-	from frappe.contacts.doctype.address.address import Address
 	from frappe.utils import DateTimeLikeObject
 
 	from erpnext_thailand_localization.thai_wht.doctype.purchase_wht_entry.purchase_wht_entry import (
@@ -58,29 +56,6 @@ class SetupTransactionsDev(SetupTransactions):
 	def __init__(self):
 		super().__init__(company="Dunder Mifflin")
 		self.now = now_datetime()
-
-	def make_company_address(self) -> str:
-		detailed = frappe.get_doc(
-			{
-				"doctype": "Detailed Thai Address",
-				"house_number": "1725",
-				"road": "Slough Avenue",
-				"subdistrict": "วัดราชบพิธ",
-				"district": "พระนคร",
-				"province": "กรุงเทพมหานคร",
-				"postal_code": "10200",
-			}
-		).insert()
-		self.record_change("created", detailed.doctype, detailed.name)
-		address: "Address" = CompanyAddressFactory.create(
-			address_title=self.company,
-			is_primary_address=1,
-			custom_branch_code="00000",
-			custom_detailed_thai_address=detailed.name,
-			custom_managed_by_detailed_thai_address=1,
-		)
-		self.record_change("created", address.doctype, address.name)
-		return address.name
 
 	def make_sales_invoice(self) -> list["SalesInvoice"]:
 		two_months_ago = self.get_month_date(-2)

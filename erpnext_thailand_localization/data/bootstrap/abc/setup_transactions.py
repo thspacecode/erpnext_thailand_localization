@@ -1,6 +1,7 @@
 from abc import abstractmethod
 
 import frappe
+from frappe.contacts.doctype.address.address import get_default_address
 from frappe.utils import getdate
 
 from erpnext_thailand_localization.data.abc import BaseImporter, Report
@@ -12,7 +13,7 @@ class SetupTransactions(BaseImporter):
 		self.company = company
 
 	def make(self) -> Report:
-		self.company_address = self.make_company_address()
+		self.company_address = get_default_address("Company", self.company)
 
 		sales_invoices = self.make_sales_invoice()
 		for invoice in sales_invoices:
@@ -45,10 +46,6 @@ class SetupTransactions(BaseImporter):
 		)
 
 		return self.report
-
-	@abstractmethod
-	def make_company_address(self):
-		raise NotImplementedError
 
 	@abstractmethod
 	def make_sales_invoice(self):

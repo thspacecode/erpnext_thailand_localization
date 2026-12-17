@@ -7,9 +7,9 @@ class SetupMasterData(BaseImporter):
 	def make(self):
 		self.make_customer()
 		self.make_supplier()
-		self.set_thai_localization_settings()
 		self.make_item()
 		self.make_party_addresses()
+		self.set_company_detailed_address()
 		return self.report
 
 	@abstractmethod
@@ -21,13 +21,13 @@ class SetupMasterData(BaseImporter):
 		raise NotImplementedError
 
 	@abstractmethod
-	def set_thai_localization_settings(self):
-		raise NotImplementedError
-
-	@abstractmethod
 	def make_item(self):
 		raise NotImplementedError
 
 	@abstractmethod
 	def make_party_addresses(self):
+		raise NotImplementedError
+
+	@abstractmethod
+	def set_company_detailed_address(self):
 		raise NotImplementedError

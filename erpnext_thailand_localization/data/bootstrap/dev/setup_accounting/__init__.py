@@ -7,7 +7,7 @@ class SetupAccountingDev(SetupAccounting):
 	def __init__(self):
 		super().__init__(company="Dunder Mifflin", company_abbr="DM")
 
-	def make_account(self) -> None:
+	def insert_missing_accounts(self) -> None:
 		self.make_from_csv(
 			"Account",
 			"Account.csv",
@@ -18,28 +18,32 @@ class SetupAccountingDev(SetupAccounting):
 			},
 		)
 
-	def update_company(self) -> None:
+	def create_tax_template(self) -> None:
 		self.delete_tax_templates()
+		self.sales_template = self.make_vat_template("Sales", "Output VAT - DM")
+		self.purchase_template = self.make_vat_template("Purchase", "Input VAT - DM")
+		self.undue_sales_template = self.make_vat_template("Sales", "Undue Output VAT - DM", undue=True)
+		self.undue_purchase_template = self.make_vat_template("Purchase", "Undue Input VAT - DM", undue=True)
+
+	def update_company(self) -> None:
 		company = frappe.get_doc("Company", self.company)
-		sales_template = self.make_vat_template("Sales", "Output VAT - DM")
-		purchase_template = self.make_vat_template("Purchase", "Input VAT - DM")
-		undue_sales_template = self.make_vat_template("Sales", "Undue Output VAT - DM", undue=True)
-		undue_purchase_template = self.make_vat_template("Purchase", "Undue Input VAT - DM", undue=True)
 		company.update(
 			{
 				"tax_id": "0105555000001",
 				"custom_enable_vat": 1,
 				"custom_vat_payable_account": "VAT Payable - DM",
 				"custom_vat_credit_carried_forward_account": "VAT Credit Carried Forward - DM",
-				"custom_sales_vat_templates": [{"tax_template": sales_template.name}],
-				"custom_purchase_vat_templates": [{"tax_template": purchase_template.name}],
+				"custom_sales_vat_templates": [{"tax_template": self.sales_template.name}],
+				"custom_purchase_vat_templates": [{"tax_template": self.purchase_template.name}],
 				"custom_enable_undue_sales_vat": 1,
 				"custom_enable_undue_purchase_vat": 1,
 				"custom_undue_sales_value_added_tax_account": "Undue Output VAT - DM",
 				"custom_undue_purchase_value_added_tax_account": "Undue Input VAT - DM",
-				"custom_undue_sales_value_added_tax_templates": [{"tax_template": undue_sales_template.name}],
+				"custom_undue_sales_value_added_tax_templates": [
+					{"tax_template": self.undue_sales_template.name}
+				],
 				"custom_undue_purchase_value_added_tax_templates": [
-					{"tax_template": undue_purchase_template.name}
+					{"tax_template": self.undue_purchase_template.name}
 				],
 				"custom_enable_combined_vat_filing": 0,
 				"custom_sales_value_added_tax_account": "Output VAT - DM",

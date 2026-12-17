@@ -5,10 +5,6 @@ from erpnext_thailand_localization.data.bootstrap.abc.setup_site import SetupSit
 
 
 class SetupSiteDev(SetupSite):
-	def hotfix_standard_price(self) -> None:
-		"""Pre-seed ERPNext defaults required before its setup wizard runs."""
-		self.make_from_csv("Price List", "Price List.csv", mode="upsert")
-
 	def complete_setup_wizard(self) -> None:
 		from frappe.desk.page.setup_wizard.setup_wizard import setup_complete
 

@@ -6,6 +6,9 @@ from erpnext_thailand_localization.data.abc.helper.report import merge_report
 from erpnext_thailand_localization.data.bootstrap.dev.setup_accounting import SetupAccountingDev
 from erpnext_thailand_localization.data.bootstrap.dev.setup_master_data import SetupMasterDataDev
 from erpnext_thailand_localization.data.bootstrap.dev.setup_site import SetupSiteDev
+from erpnext_thailand_localization.data.bootstrap.dev.setup_thai_localization_settings import (
+	SetupThaiLocalizationSettingsDev,
+)
 from erpnext_thailand_localization.data.bootstrap.dev.setup_transactions import SetupTransactionsDev
 from erpnext_thailand_localization.data.bootstrap.dev.setup_vat import SetupVATDev
 
@@ -24,6 +27,7 @@ def execute():
 			SetupSiteDev().make(),
 			SetupAccountingDev().make(),
 			SetupMasterDataDev().make(),
+			SetupThaiLocalizationSettingsDev().make(),
 			SetupTransactionsDev().make(),
 			SetupVATDev().make(),
 		]

@@ -12,12 +12,17 @@ class SetupAccounting(BaseImporter):
 		self.company_abbr = company_abbr
 
 	def make(self):
-		self.make_account()
+		self.insert_missing_account()
+		self.create_tax_template()
 		self.update_company()
 		return self.report
 
 	@abstractmethod
-	def make_account(self):
+	def insert_missing_accounts(self):
+		raise NotImplementedError
+
+	@abstractmethod
+	def create_tax_template(self):
 		raise NotImplementedError
 
 	@abstractmethod
