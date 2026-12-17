@@ -287,6 +287,14 @@ class PP30Filing(Document):
 		self.calculate_from_entries()
 
 	@frappe.whitelist()
+	def preview_entry_summary(self):
+		"""Refresh draft regular-filing totals without saving the filing."""
+		self.check_permission("write")
+		if self.docstatus != 0 or self.filing_type != "Regular Filing":
+			return
+		self.calculate_from_entries()
+
+	@frappe.whitelist()
 	def preview_adjustment_summary(self):
 		"""Recalculate complete draft rows without saving the filing."""
 		from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
@@ -424,7 +432,9 @@ class PP30Filing(Document):
 				for detail in entry.vat_details:
 					base, tax = self.signed_money(detail.tax_base), self.signed_money(detail.tax_amount)
 					if doctype == "Purchase VAT Entry":
-						target.purchase_amount = (target.get("purchase_amount") or Decimal("0.00")) + base
+						target.purchase_amount = (target.get("purchase_amount") or Decimal("0.00")) + (
+							base * Decimal(str(row.allocation_percentage)) / 100
+						).quantize(Decimal("0.01"))
 					else:
 						target.sales_amount = (target.get("sales_amount") or Decimal("0.00")) + base
 						target.output_vat = (target.get("output_vat") or Decimal("0.00")) + tax
@@ -461,6 +471,7 @@ class PP30Filing(Document):
 				frappe.throw(_("Claimable VAT must be between zero and the VAT Entry amount."))
 			percentage = claim / total * 100 if total else Decimal(100)
 			row.allocation_percentage = percentage
+		row.allocation_percentage = percentage
 		row.claimable_vat = get_claimable_vat(frappe._dict(tax_amount=total), percentage / 100)
 
 	def set_branch_totals(self, branch_amounts=None):

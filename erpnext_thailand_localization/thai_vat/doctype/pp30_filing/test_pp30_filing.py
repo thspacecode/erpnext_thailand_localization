@@ -168,17 +168,31 @@ class TestPP30Filing(TestCase):
 			self.assertEqual(doc.zero_rated_sales, Decimal("200.00"))
 			self.assertEqual(doc.exempt_sales, Decimal("100.00"))
 			self.assertEqual(doc.input_vat, Decimal("35.00"))
+			self.assertEqual(doc.purchase_amount, Decimal("500.00"))
 			self.assertEqual(doc.vat_payable, Decimal("28.00"))
 			# Allocate each purchase separately: only 60% of 35 is claimable.
 			doc.purchase_entries[0].allocation_percentage = 60
 			doc.calculate_from_entries()
 			self.assertEqual(doc.input_vat, Decimal("21.00"))
+			self.assertEqual(doc.purchase_amount, Decimal("300.00"))
 			self.assertEqual(doc.vat_payable, Decimal("42.00"))
 			doc.purchase_entries[0].allocation_percentage = 0
 			doc.calculate_from_entries()
 			self.assertEqual(doc.input_vat, 0)
+			self.assertEqual(doc.purchase_amount, 0)
 			self.assertEqual(doc.vat_payable, Decimal("63.00"))
 			self.assertEqual(set_branch_totals.call_args.args[0]["Office"].sales_amount, Decimal("1200.00"))
+			# A 50% claim scales both the purchase base and VAT before save.
+			purchase.vat_details[0].tax_base = 1800
+			purchase.vat_details[0].tax_amount = 70
+			doc.purchase_entries[0].allocation_percentage = 50
+			doc.filing_type = "Regular Filing"
+			with patch.object(doc, "check_permission"):
+				doc.preview_entry_summary()
+			self.assertEqual(doc.purchase_amount, Decimal("900.00"))
+			self.assertEqual(doc.input_vat, Decimal("35.00"))
+			self.assertEqual(doc.purchase_entries[0].claimable_vat, Decimal("35.00"))
+			self.assertEqual(set_branch_totals.call_args.args[0]["Office"].purchase_amount, Decimal("900.00"))
 			sale.company_tax_address = "Other Office"
 			with self.assertRaisesRegex(frappe.ValidationError, "match the PP30 Company and establishment"):
 				doc.calculate_from_entries()
@@ -367,6 +381,31 @@ class TestPP30Filing(TestCase):
 				doc.set_company_details()
 			self.assertEqual(doc.taxpayer_name, "Updated Company")
 			self.assertEqual(doc.company_address_display, "Original Road")
+
+	def test_preview_entry_summary(self):
+		"""Recalculate only editable regular filings without saving them."""
+		from unittest.mock import patch
+
+		# Arrange: Preview uses the same calculation as validation.
+		doc = frappe.get_doc(doctype="PP30 Filing", filing_type="Regular Filing")
+		with (
+			patch.object(doc, "check_permission") as permission,
+			patch.object(doc, "calculate_from_entries") as calculate,
+			patch.object(doc, "save") as save,
+		):
+			# Act and assert: Drafts refresh, but submitted and additional filings do not.
+			doc.preview_entry_summary()
+			permission.assert_called_once_with("write")
+			calculate.assert_called_once_with()
+			save.assert_not_called()
+			calculate.reset_mock()
+			doc.docstatus = 1
+			doc.preview_entry_summary()
+			calculate.assert_not_called()
+			doc.docstatus = 0
+			doc.filing_type = "Additional Filing"
+			doc.preview_entry_summary()
+			calculate.assert_not_called()
 
 	def test_set_purchase_allocation(self):
 		"""Keep a user-edited claim amount and percentage linked on save."""

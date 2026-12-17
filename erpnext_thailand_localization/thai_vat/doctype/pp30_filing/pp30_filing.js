@@ -236,6 +236,9 @@ frappe.ui.form.on("PP30 Filing", {
 });
 
 frappe.ui.form.on("PP30 Purchase Entry", {
+	purchase_entries_remove(frm) {
+		return update_entry_summary(frm);
+	},
 	vat_entry(frm, cdt, cdn) {
 		return update_purchase_allocation(frm, cdt, cdn, "allocation_percentage");
 	},
@@ -278,6 +281,16 @@ async function update_purchase_allocation(frm, cdt, cdn, changed_field) {
 	} finally {
 		delete frm.purchase_allocation_updates[cdn];
 	}
+	await update_entry_summary(frm);
+}
+
+async function update_entry_summary(frm) {
+	if (frm.doc.docstatus !== 0 || frm.doc.filing_type !== "Regular Filing") return;
+	frm.entry_summary_queue = (frm.entry_summary_queue || Promise.resolve())
+		.catch(() => {})
+		.then(() => frm.call("preview_entry_summary"))
+		.then(() => frm.refresh_fields());
+	return frm.entry_summary_queue;
 }
 
 async function select_vat_entries(frm, direction) {
