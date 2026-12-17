@@ -9,8 +9,8 @@ from erpnext_thailand_localization.data.bootstrap.dev.setup_site import SetupSit
 from erpnext_thailand_localization.data.bootstrap.dev.setup_thai_localization_settings import (
 	SetupThaiLocalizationSettingsDev,
 )
-from erpnext_thailand_localization.data.bootstrap.dev.setup_transactions import SetupTransactionsDev
-from erpnext_thailand_localization.data.bootstrap.dev.setup_vat import SetupVATDev
+from erpnext_thailand_localization.data.bootstrap.dev.setup_vat_transaction import SetupVatTransaction
+from erpnext_thailand_localization.data.bootstrap.dev.setup_wht_transaction import SetupWhtTransaction
 
 
 def execute():
@@ -28,8 +28,8 @@ def execute():
 			SetupAccountingDev().make(),
 			SetupMasterDataDev().make(),
 			SetupThaiLocalizationSettingsDev().make(),
-			SetupTransactionsDev().make(),
-			SetupVATDev().make(),
+			SetupWhtTransaction().make(),
+			SetupVatTransaction().make(),
 		]
 	)
 	mark_bootstrap_dev_as_done()

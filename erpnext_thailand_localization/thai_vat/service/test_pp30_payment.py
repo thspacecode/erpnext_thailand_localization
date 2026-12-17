@@ -1,13 +1,12 @@
-from unittest import TestCase
-
 import frappe
 from erpnext.accounts.general_ledger import make_gl_entries
 from frappe.utils import nowdate
 
+from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 from erpnext_thailand_localization.thai_vat.service import pp30_payment
 
 
-class TestPP30Payment(TestCase):
+class TestPP30Payment(ERPNextThaiTestSuite):
 	def setUp(self):
 		"""Use existing development masters; create only temporary filing and ledger records."""
 		self.company = frappe.get_doc("Company", "Dunder Mifflin")
@@ -152,3 +151,62 @@ class TestPP30Payment(TestCase):
 		self.filing.payment_journal_entry = None
 		with self.assertRaisesRegex(frappe.ValidationError, "Use Create Payment"):
 			self.filing.save()
+
+	def test_get_liability_voucher(self):
+		"""Pay an additional filing from its submitted adjustment, not the original return."""
+		# Arrange: The fixture bypasses filing validation. The journal and its GL are real.
+		journal = (
+			frappe.get_doc(
+				doctype="Journal Entry",
+				company=self.company.name,
+				posting_date=nowdate(),
+				accounts=[
+					dict(
+						account=self.company.default_expense_account,
+						debit_in_account_currency=5000,
+						cost_center=self.company.cost_center,
+					),
+					dict(
+						account=self.payable,
+						credit_in_account_currency=5000,
+						party_type="Supplier",
+						party="Revenue Department",
+					),
+				],
+			)
+			.insert()
+			.submit()
+		)
+		frappe.db.set_value(
+			"PP30 Filing",
+			self.filing.name,
+			{
+				"filing_type": "Additional Filing",
+				"adjustment_journal_entry": journal.name,
+			},
+		)
+		self.filing.reload()
+		# Act: Select the adjustment voucher and submit its linked payment.
+		self.assertEqual(
+			pp30_payment.get_liability_voucher(self.filing),
+			{
+				"voucher_type": "Journal Entry",
+				"voucher_no": journal.name,
+			},
+		)
+		payment = self.make_payment()
+		payment.submit()
+		# Assert: The adjustment Supplier receives the full payment.
+		self.assertEqual(payment.accounts[0].account, self.payable)
+		self.assertEqual(payment.accounts[0].party, "Revenue Department")
+		self.assertEqual(payment.accounts[0].debit_in_account_currency, 5000)
+		payment.cancel()
+		# Assert: An unsubmitted adjustment cannot supply a payable ledger.
+		frappe.db.set_value("Journal Entry", journal.name, "docstatus", 0)
+		with self.assertRaisesRegex(frappe.ValidationError, "must be submitted and belong"):
+			pp30_payment.get_liability_voucher(self.filing)
+		frappe.db.set_value("Journal Entry", journal.name, "docstatus", 1)
+		frappe.db.set_value("PP30 Filing", self.filing.name, "adjustment_journal_entry", None)
+		self.filing.reload()
+		with self.assertRaisesRegex(frappe.ValidationError, "requires a submitted Adjustment"):
+			pp30_payment.get_liability_voucher(self.filing)

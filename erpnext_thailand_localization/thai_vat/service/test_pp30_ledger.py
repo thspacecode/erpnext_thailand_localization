@@ -45,6 +45,7 @@ class TestPP30Ledger(ERPNextThaiTestSuite):
 			sales_entries=[dict(vat_entry="SALE")],
 			purchase_entries=[dict(vat_entry="PURCHASE", allocation_percentage=60)],
 		)
+		filing.filing_type = "Regular Filing"
 		filing.name = "TEST-PP30-LEDGER"
 		filing.docstatus = 1
 		filing.db_insert()

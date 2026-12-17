@@ -10,6 +10,7 @@ class SetupMasterData(BaseImporter):
 		self.make_item()
 		self.make_party_addresses()
 		self.set_company_detailed_address()
+		self.set_item_tax_exempt()
 		return self.report
 
 	@abstractmethod

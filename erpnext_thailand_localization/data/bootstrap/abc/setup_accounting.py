@@ -12,7 +12,7 @@ class SetupAccounting(BaseImporter):
 		self.company_abbr = company_abbr
 
 	def make(self):
-		self.insert_missing_account()
+		self.insert_missing_accounts()
 		self.create_tax_template()
 		self.update_company()
 		return self.report

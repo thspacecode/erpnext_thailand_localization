@@ -11,3 +11,5 @@ VAT Credit Carried Forward - DM,VAT Credit Carried Forward,Dunder Mifflin,{{ ass
 Undue Input VAT - DM,Undue Input VAT,Dunder Mifflin,{{ asset_root }},0,Tax
 Undue Output VAT - DM,Undue Output VAT,Dunder Mifflin,{{ liability_root }},0,Tax
 Development Bank - DM,Development Bank,Dunder Mifflin,{{ asset_root }},0,Bank
+Non-claimable VAT Deductible Expense - DM,Non-claimable VAT Deductible Expense,Dunder Mifflin,{{ expense_root }},0,Expense Account
+Non-claimable VAT Non-deductible Expense - DM,Non-claimable VAT Non-deductible Expense,Dunder Mifflin,{{ expense_root }},0,Expense Account

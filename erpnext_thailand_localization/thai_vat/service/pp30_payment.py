@@ -5,11 +5,24 @@ from frappe.utils import getdate, nowdate
 from erpnext_thailand_localization.thai_vat.service.reverse_vat import amount
 
 
+def get_liability_voucher(filing):
+	"""Use the submitted adjustment journal for an additional filing's liability."""
+	if filing.filing_type != "Additional Filing":
+		return {"voucher_type": "PP30 Filing", "voucher_no": filing.name}
+	if not filing.adjustment_journal_entry:
+		frappe.throw(_("Additional filing payment requires a submitted Adjustment Journal Entry."))
+	journal = frappe.get_doc("Journal Entry", filing.adjustment_journal_entry, for_update=True)
+	journal.check_permission("read")
+	if journal.docstatus != 1 or journal.company != filing.company:
+		frappe.throw(_("Adjustment Journal Entry must be submitted and belong to the PP30 Company."))
+	return {"voucher_type": "Journal Entry", "voucher_no": journal.name}
+
+
 def get_payable(filing):
 	"""Read the actual liability account posted by this filing, not current settings."""
 	rows = frappe.get_all(
 		"GL Entry",
-		filters={"voucher_type": "PP30 Filing", "voucher_no": filing.name, "is_cancelled": 0},
+		filters={**get_liability_voucher(filing), "is_cancelled": 0},
 		fields=["account", "debit", "credit"],
 	)
 	source_accounts = {
@@ -91,8 +104,7 @@ def get_posted_party(filing):
 	party = frappe.db.get_value(
 		"GL Entry",
 		{
-			"voucher_type": "PP30 Filing",
-			"voucher_no": filing.name,
+			**get_liability_voucher(filing),
 			"account": get_payable(filing),
 			"is_cancelled": 0,
 			"party_type": "Supplier",

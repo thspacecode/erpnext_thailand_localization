@@ -24,6 +24,18 @@ class SetupSiteDev(SetupSite):
 			}
 		)
 
+		if now_datetime().month <= 2:
+			previous_year = current_year - 1
+			self.insert_record(
+				"Fiscal Year",
+				{
+					"year": str(previous_year),
+					"year_start_date": f"{previous_year}-01-01",
+					"year_end_date": f"{previous_year}-12-31",
+					"companies": [{"company": "Dunder Mifflin"}],
+				},
+			)
+
 	def complete_module_onboarding(self) -> None:
 		for name in frappe.get_all(
 			"Module Onboarding",

@@ -38,3 +38,9 @@ class SetupMasterDataDev(SetupMasterData):
 			custom_managed_by_detailed_thai_address=1,
 		)
 		self.record_change("created", address.doctype, address.name)
+
+	def set_item_tax_exempt(self) -> None:
+		item = frappe.get_doc("Item", "DELIVERY-SERVICE")
+		item.append("taxes", {"item_tax_template": "VAT Exempt - DM"})
+		item.save()
+		self.record_change("updated", item.doctype, item.name)

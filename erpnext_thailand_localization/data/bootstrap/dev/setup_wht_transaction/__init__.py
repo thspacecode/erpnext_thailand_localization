@@ -1,11 +1,12 @@
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING
 
 import frappe
-from frappe.utils import add_days, add_months, flt, get_first_day, getdate, now_datetime
+from erpnext.controllers.accounts_controller import get_taxes_and_charges
+from frappe.utils import add_days, add_months, flt, get_first_day, getdate
 from frappe.utils.file_manager import save_file
 
 from erpnext_thailand_localization.data.abc import Report
-from erpnext_thailand_localization.data.bootstrap.abc.setup_transactions import SetupTransactions
+from erpnext_thailand_localization.data.bootstrap.abc.setup_transaction import InvoiceItem, SetupTransaction
 from erpnext_thailand_localization.tests.factories import (
 	PurchaseInvoiceFactory,
 	SalesInvoiceFactory,
@@ -15,9 +16,6 @@ from erpnext_thailand_localization.thai_wht.doctype.purchase_wht_entry.purchase_
 )
 from erpnext_thailand_localization.thai_wht.doctype.sales_wht_entry.sales_wht_entry import (
 	make_sales_withholding_tax_entry,
-)
-from erpnext_thailand_localization.thai_wht.override_whitelist_method.get_payment_entry import (
-	get_payment_entry,
 )
 from erpnext_thailand_localization.thai_wht.service.pnd_filing import (
 	add_purchase_withholding_tax_entry_to_filing,
@@ -40,22 +38,45 @@ if TYPE_CHECKING:
 	)
 	from erpnext_thailand_localization.thai_wht.model.pnd_filing import PNDFiling
 
-	type Invoice = SalesInvoice | PurchaseInvoice
 
-
-class InvoiceItem(TypedDict):
-	item_code: str
-	qty: float
-	rate: float
-	price_list_rate: float
-
-
-class SetupTransactionsDev(SetupTransactions):
-	"""Set up transactions for development. Avoid using these transactions in test cases."""
+class SetupWhtTransaction(SetupTransaction):
+	"""Create development WHT transactions once on a fresh site."""
 
 	def __init__(self):
 		super().__init__(company="Dunder Mifflin")
-		self.now = now_datetime()
+
+	def make(self) -> Report:
+		sales_invoices = self.make_sales_invoice()
+		for invoice in sales_invoices:
+			# Keep Vance Refrigeration as an unpaid sales invoice scenario.
+			if invoice.customer == "Vance Refrigeration":
+				continue
+			payment_entry = self.make_payment_entry(invoice, invoice.posting_date)
+			self.make_sales_withholding_tax_entry(invoice, payment_entry)
+
+		purchase_invoices = self.make_purchase_invoice()
+		purchase_entries = {}
+		for invoice in purchase_invoices:
+			# Keep one Aaron Grandy purchase invoice unpaid for payment-entry development.
+			if invoice.bill_no == "AG-LEGAL-CONSULTING-UNPAID-001":
+				continue
+			payment_entry = self.make_payment_entry(invoice, invoice.posting_date)
+			purchase_entries[invoice.bill_no] = self.make_purchase_withholding_tax_entry(payment_entry)
+
+		two_months_ago = self.get_month_date(-2)
+		period_key = getdate(two_months_ago).strftime("%Y-%m")
+		self.make_pnd_filing(
+			"PND3 Filing",
+			two_months_ago,
+			[purchase_entries[f"AG-LEGAL-CONSULTING-{period_key}"]],
+		)
+		self.make_pnd_filing(
+			"PND53 Filing",
+			two_months_ago,
+			[purchase_entries[f"HPC-DELIVERY-SERVICE-{period_key}"]],
+		)
+
+		return self.report
 
 	def make_sales_invoice(self) -> list["SalesInvoice"]:
 		two_months_ago = self.get_month_date(-2)
@@ -154,6 +175,8 @@ class SetupTransactionsDev(SetupTransactions):
 		items: list[InvoiceItem],
 	) -> "SalesInvoice":
 		invoice = SalesInvoiceFactory.create(
+			taxes_and_charges="Thai VAT Regular - DM",
+			taxes=get_taxes_and_charges("Sales Taxes and Charges Template", "Thai VAT Regular - DM"),
 			customer=customer,
 			po_no=po_no,
 			set_posting_time=1,
@@ -186,26 +209,6 @@ class SetupTransactionsDev(SetupTransactions):
 		)
 		self.record_change("created", invoice.doctype, invoice.name)
 		return invoice
-
-	def make_payment_entry(
-		self,
-		invoice: "Invoice",
-		posting_date: "DateTimeLikeObject",
-	) -> "PaymentEntry":
-		payment_entry = get_payment_entry(
-			invoice.doctype,
-			invoice.name,
-			bank_account=self.get_company_account("default_cash_account", "Asset", "Cash"),
-			reference_date=posting_date,
-		)
-		payment_entry.set_posting_time = 1
-		payment_entry.posting_date = posting_date
-		payment_entry.reference_no = f"MOCK-{invoice.name}"
-		payment_entry.reference_date = posting_date
-		payment_entry.insert()
-		payment_entry.submit()
-		self.record_change("created", payment_entry.doctype, payment_entry.name)
-		return payment_entry
 
 	def make_purchase_withholding_tax_entry(self, payment_entry: "PaymentEntry") -> "PurchaseWHTEntry":
 		doc = make_purchase_withholding_tax_entry(payment_entry.name)
@@ -278,15 +281,3 @@ class SetupTransactionsDev(SetupTransactions):
 		filing.submit()
 		self.record_change("created", filing.doctype, filing.name)
 		return filing
-
-	def get_month_date(self, month_offset: int) -> "DateTimeLikeObject":
-		return add_days(get_first_day(add_months(self.now, month_offset)), 14)
-
-	@staticmethod
-	def invoice_item(item_code: str, rate: float) -> InvoiceItem:
-		return {
-			"item_code": item_code,
-			"qty": 1,
-			"rate": rate,
-			"price_list_rate": rate,
-		}
