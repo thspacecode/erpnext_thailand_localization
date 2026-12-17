@@ -60,3 +60,5 @@ jspm_packages/
 
 # Aider AI Chat
 .aider*
+
+/tests/.features-gen/
