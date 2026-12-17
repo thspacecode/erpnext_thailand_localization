@@ -118,7 +118,11 @@ export class DoctypeForm {
 		}
 		const input = await this.input(field, scope);
 		await input.fill(value);
-		await input.press("Tab");
+		if (scope && (await scope.getAttribute("class"))?.includes("grid-row")) {
+			await this.page.locator(".page-title:visible").click();
+		} else {
+			await input.press("Tab");
+		}
 		await this.settle();
 	}
 

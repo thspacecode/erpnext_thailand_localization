@@ -210,3 +210,48 @@ When("I add a row to {formField}", async ({ bddForm }, table: Field) => {
 	await (await bddForm.control(table)).locator(".grid-add-row").click();
 	await bddForm.settle();
 });
+
+When(
+	"I enter a unique value in field {formField} and remember it as {string}",
+	async ({ bddForm }, field: Field, alias: string) => {
+		const value = `BDD-${crypto.randomUUID()}`;
+		await bddForm.enter(field, value);
+		bddForm.remembered.set(alias, value);
+	}
+);
+
+When(
+	"I enter a unique value in field {formField} in the dialog and remember it as {string}",
+	async ({ page, bddForm }, field: Field, alias: string) => {
+		const value = `BDD-${crypto.randomUUID()}`;
+		await bddForm.enter(field, value, page.getByRole("dialog"));
+		bddForm.remembered.set(alias, value);
+	}
+);
+
+When(
+	"I enter today's date in field {formField} in the dialog",
+	async ({ page, bddForm }, field: Field) => {
+		const date = await page.evaluate((date) => {
+			const desk = window as unknown as {
+				frappe: { datetime: { str_to_user(date: string): string } };
+			};
+			return desk.frappe.datetime.str_to_user(date);
+		}, await bddForm.today());
+		await bddForm.enter(field, date, page.getByRole("dialog"));
+	}
+);
+
+When("I click {string} in the dialog", async ({ page, bddForm }, label: string) => {
+	await page.getByRole("dialog").getByRole("button", { name: label, exact: true }).click();
+	await expect(page.getByRole("dialog")).toBeHidden();
+	await bddForm.settle();
+});
+
+When(
+	"I open the document in link field {formField}",
+	async ({ bddForm }, field: Field) => {
+		await (await bddForm.control(field)).locator(".control-value a").click();
+		await bddForm.settle();
+	}
+);
