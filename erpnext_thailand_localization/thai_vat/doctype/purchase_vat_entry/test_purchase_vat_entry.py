@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import frappe
 
-from erpnext_thailand_localization.controllers.t_vat_entry_controller import VATEntryControllerTest
+from erpnext_thailand_localization.thai_vat.controllers.t_vat_entry_controller import VATEntryControllerTest
 
 
 class TestPurchaseVATEntry(VATEntryControllerTest.TestCase):
@@ -114,3 +114,20 @@ class TestPurchaseVATPostingDate(unittest.TestCase):
 				entry.validate_posting_date()
 			entry.undue_vat_account = "Undue VAT"
 			entry.validate_posting_date()
+
+
+class TestPurchaseVATEntrySourceLink(unittest.TestCase):
+	def test_on_submit(self):
+		"""Link an ordinary purchase register even when it needs no conversion GL."""
+		from erpnext_thailand_localization.thai_vat.doctype.purchase_vat_entry.purchase_vat_entry import (
+			PurchaseVATEntry,
+		)
+
+		# Arrange: Mock persistence; this checks lifecycle dispatch, not stored links.
+		entry = PurchaseVATEntry({"doctype": "Purchase VAT Entry"})
+		with patch(
+			"erpnext_thailand_localization.thai_vat.doctype.purchase_vat_entry.purchase_vat_entry.vat_source.link_purchase_vat_entry"
+		) as link:
+			# Act and assert: The non-conversion path must still link its source.
+			entry.on_submit()
+			link.assert_called_once_with(entry)

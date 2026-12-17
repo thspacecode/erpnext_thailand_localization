@@ -30,7 +30,7 @@ override_doctype_dashboards = {
 	"Payment Entry": "erpnext_thailand_localization.thai_wht.payment_entry_dashboard.get_dashboard_data",
 }
 
-app_include_js = ["/assets/erpnext_thailand_localization/js/pnd_filing.js", "vat_entry.bundle.js"]
+app_include_js = "erpnext_thailand_localization.bundle.js"
 
 add_to_apps_screen = [
 	{
@@ -40,45 +40,16 @@ add_to_apps_screen = [
 	}
 ]
 
-doc_events = {
-	"PP30 Filing": {
-		"before_update_after_submit": "erpnext_thailand_localization.thai_vat.service.pp30_payment.validate_payment_link",
-		"before_cancel": "erpnext_thailand_localization.thai_vat.service.pp30_payment.before_cancel_filing",
-	},
-	"Journal Entry": {
-		"on_trash": "erpnext_thailand_localization.thai_vat.service.pp30_payment.on_trash_payment",
-		"validate": "erpnext_thailand_localization.thai_vat.service.pp30_payment.validate_payment",
-		"before_submit": "erpnext_thailand_localization.thai_vat.service.pp30_payment.validate_payment",
-		"before_cancel": [
-			"erpnext_thailand_localization.thai_vat.service.journal_entry.before_cancel",
-			"erpnext_thailand_localization.thai_vat.service.pp30_adjustment_accounting.before_cancel_journal_entry",
-			"erpnext_thailand_localization.thai_vat.service.pp30_payment.before_cancel_payment",
-		],
-	},
-	"Address": {
-		"before_validate": "erpnext_thailand_localization.doc_events.address.sync_detailed_thai_address",
-		"validate": "erpnext_thailand_localization.thai_wht.address.validate_address",
-	},
-	"Sales Invoice": {
-		"validate": "erpnext_thailand_localization.doc_events.invoice.validate_undue_vat_items",
-		"on_submit": "erpnext_thailand_localization.doc_events.vat_entry.on_submit",
-		"before_cancel": "erpnext_thailand_localization.doc_events.vat_entry.before_cancel",
-	},
-	"Purchase Invoice": {
-		"on_submit": "erpnext_thailand_localization.doc_events.vat_entry.on_submit",
-		"before_cancel": "erpnext_thailand_localization.doc_events.vat_entry.before_cancel",
-	},
-	"Payment Entry": {
-		"on_submit": "erpnext_thailand_localization.doc_events.vat_entry.on_submit",
-		"before_cancel": "erpnext_thailand_localization.doc_events.vat_entry.before_cancel",
-	},
-	"Purchase VAT Entry": {
-		"on_submit": "erpnext_thailand_localization.doc_events.vat_entry.link_purchase_vat_entry",
-		"on_cancel": "erpnext_thailand_localization.doc_events.vat_entry.clear_purchase_invoice_tax_details",
-	},
-}
-
 extend_doctype_class = {
+	"Address": [
+		"erpnext_thailand_localization.erpnext_thailand_localization.extend.address.address.AddressMixin"
+	],
+	"Sales Invoice": [
+		"erpnext_thailand_localization.thai_vat.extend.sales_invoice.sales_invoice.SalesInvoiceVATMixin"
+	],
+	"Journal Entry": [
+		"erpnext_thailand_localization.thai_vat.extend.journal_entry.journal_entry.JournalEntryVATMixin"
+	],
 	"Purchase Invoice": [
 		"erpnext_thailand_localization.thai_vat.extend.purchase_invoice.purchase_invoice.PurchaseInvoiceVATMixin",
 	],
@@ -226,14 +197,6 @@ before_tests = "erpnext_thailand_localization.migrate.before_tests"
 # 	"monthly": [
 # 		"erpnext_thailand_localization.tasks.monthly"
 # 	],
-# }
-
-# Extend DocType Class
-# ------------------------------
-#
-# Specify custom mixins to extend the standard doctype controller.
-# extend_doctype_class = {
-# 	"Task": "erpnext_thailand_localization.custom.task.CustomTaskMixin"
 # }
 
 # exempt linked doctypes from being automatically cancelled

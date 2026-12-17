@@ -6,7 +6,7 @@ from erpnext.accounts.general_ledger import make_gl_entries, make_reverse_gl_ent
 from frappe import _
 from frappe.utils import flt
 
-from erpnext_thailand_localization.controllers.vat_entry_controller import VATEntryController
+from erpnext_thailand_localization.thai_vat.controllers.vat_entry_controller import VATEntryController
 from erpnext_thailand_localization.thai_vat.service.vat_entry import group_rows
 
 
@@ -66,7 +66,7 @@ class SalesVATEntry(VATEntryController):
 		payment = frappe.get_doc("Payment Entry", self.voucher_no)
 		if not self.auto_generated or not payment.custom_is_tax_invoice or self.party != payment.party:
 			frappe.throw(_("Sales VAT conversion requires a generated customer tax-invoice payment source."))
-		from erpnext_thailand_localization.doc_events.vat_entry import payment_rows
+		from erpnext_thailand_localization.thai_vat.service.vat_source import payment_rows
 
 		groups = group_rows(payment_rows(payment))
 		expected = sorted(

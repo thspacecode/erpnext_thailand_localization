@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 		PaymentEntryDeduction,
 	)
 
-	from erpnext_thailand_localization.controllers.wht_entry_controller import (
+	from erpnext_thailand_localization.thai_wht.controllers.wht_entry_controller import (
 		WHTEntryController,
 	)
 

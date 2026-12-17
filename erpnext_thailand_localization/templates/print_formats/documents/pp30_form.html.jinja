@@ -13,8 +13,8 @@
 {%- endmacro %}
 <style>
 @font-face {
-    font-family: 'PP30 Sarabun';
-    src: url('/assets/erpnext_thailand_localization/fonts/Sarabun-Regular.ttf') format('truetype');
+    font-family: 'Noto Sans Thai';
+    src: url("{{ frappe.utils.get_url('/assets/erpnext_thailand_localization/fonts/noto-sans-thai/NotoSansThai-Regular.woff2') }}") format('woff2');
 }
 @page { size: A4 portrait; margin: 0mm; }
 html, body { height: auto !important; }
@@ -47,7 +47,7 @@ body:has(.pp30-form) { margin: 0 !important; padding: 0 !important; }
     height: 100%;
     max-width: none;
 }
-.pp30-form > svg { font-family: 'PP30 Sarabun', sans-serif; font-size: 9px; }
+.pp30-form > svg { font-family: 'Noto Sans Thai', sans-serif; font-size: 9px; }
 @media print {
     html, body, .print-format-gutter { margin: 0 !important; padding: 0 !important; }
 }

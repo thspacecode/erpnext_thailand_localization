@@ -10,7 +10,7 @@ from erpnext_thailand_localization.thai_wht.service.journal_entry import (
 )
 
 if TYPE_CHECKING:
-	from erpnext_thailand_localization.thai_wht.model.pnd_filing import PNDFiling
+	from erpnext_thailand_localization.thai_wht.controller.pnd_filing import PNDFiling
 
 
 class TestPNDJournalEntry(ERPNextThaiTestSuite):

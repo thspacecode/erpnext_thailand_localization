@@ -6,6 +6,7 @@
 
 | Name | Type | Insert After | Perm Level |
 | --- | --- | --- | --- |
+| custom_branch_code | Data | column_break0 | 0 |
 | custom_detailed_thai_address | Link | custom_managed_by_detailed_thai_address | 0 |
 | custom_managed_by_detailed_thai_address | Check | address_type | 0 |
 

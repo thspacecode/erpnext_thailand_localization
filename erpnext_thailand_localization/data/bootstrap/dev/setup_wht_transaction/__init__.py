@@ -30,13 +30,13 @@ if TYPE_CHECKING:
 	from erpnext.accounts.doctype.sales_invoice.sales_invoice import SalesInvoice
 	from frappe.utils import DateTimeLikeObject
 
+	from erpnext_thailand_localization.thai_wht.controller.pnd_filing import PNDFiling
 	from erpnext_thailand_localization.thai_wht.doctype.purchase_wht_entry.purchase_wht_entry import (
 		PurchaseWHTEntry,
 	)
 	from erpnext_thailand_localization.thai_wht.doctype.sales_wht_entry.sales_wht_entry import (
 		SalesWHTEntry,
 	)
-	from erpnext_thailand_localization.thai_wht.model.pnd_filing import PNDFiling
 
 
 class SetupWhtTransaction(SetupTransaction):

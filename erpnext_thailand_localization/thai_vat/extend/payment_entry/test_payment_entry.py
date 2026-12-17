@@ -3,10 +3,10 @@ from unittest.mock import patch
 import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 
-from erpnext_thailand_localization.doc_events.vat_entry import on_submit
 from erpnext_thailand_localization.tests.factories import SalesInvoiceFactory
 from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 from erpnext_thailand_localization.thai_vat.service.vat_entry import find_entries
+from erpnext_thailand_localization.thai_vat.service.vat_source import on_submit
 
 
 class TestPaymentEntryVAT(ERPNextThaiTestSuite):

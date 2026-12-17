@@ -3,10 +3,10 @@
 
 from typing import TYPE_CHECKING
 
-from erpnext_thailand_localization.controllers.t_wht_entry_controller import (
+from erpnext_thailand_localization.tests.factories import SalesWHTEntryFactory
+from erpnext_thailand_localization.thai_wht.controllers.t_wht_entry_controller import (
 	WHTEntryControllerTest,
 )
-from erpnext_thailand_localization.tests.factories import SalesWHTEntryFactory
 
 if TYPE_CHECKING:
 	from erpnext_thailand_localization.thai_wht.doctype.sales_wht_entry.sales_wht_entry import (

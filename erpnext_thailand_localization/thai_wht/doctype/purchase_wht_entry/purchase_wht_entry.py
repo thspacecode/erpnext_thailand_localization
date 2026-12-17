@@ -7,7 +7,7 @@ from typing import Any
 import frappe
 from frappe import _
 
-from erpnext_thailand_localization.controllers.wht_entry_controller import (
+from erpnext_thailand_localization.thai_wht.controllers.wht_entry_controller import (
 	WHTEntryController,
 )
 from erpnext_thailand_localization.thai_wht.service.payment_entry import (

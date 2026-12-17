@@ -8,7 +8,7 @@ from frappe.utils import flt, today
 if TYPE_CHECKING:
 	from erpnext.accounts.doctype.journal_entry.journal_entry import JournalEntry
 
-	from erpnext_thailand_localization.thai_wht.model.pnd_filing import PNDFiling
+	from erpnext_thailand_localization.thai_wht.controller.pnd_filing import PNDFiling
 
 
 def add_pnd_filing_to_journal_entry(

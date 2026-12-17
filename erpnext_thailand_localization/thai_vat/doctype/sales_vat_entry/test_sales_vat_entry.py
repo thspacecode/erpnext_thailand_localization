@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import frappe
 
-from erpnext_thailand_localization.controllers.t_vat_entry_controller import VATEntryControllerTest
+from erpnext_thailand_localization.thai_vat.controllers.t_vat_entry_controller import VATEntryControllerTest
 
 
 class TestSalesVATEntry(VATEntryControllerTest.TestCase):

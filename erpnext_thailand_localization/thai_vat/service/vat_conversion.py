@@ -3,7 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
-from erpnext_thailand_localization.doc_events.invoice import validate_undue_vat_items
+from erpnext_thailand_localization.thai_vat.service.invoice import validate_undue_vat_items
 
 
 def get_undue_vat_conversion_entry(

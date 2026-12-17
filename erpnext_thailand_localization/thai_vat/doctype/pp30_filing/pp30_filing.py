@@ -1,14 +1,21 @@
 # Copyright (c) 2026, SpaceCode Co., Ltd. and contributors
 # For license information, please see license.txt
-
 from decimal import Decimal, InvalidOperation
 
 import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from erpnext_thailand_localization.thai_vat.service import pp30_payment
+
 
 class PP30Filing(Document):
+	def before_update_after_submit(self):
+		pp30_payment.validate_payment_link(self)
+
+	def before_cancel(self):
+		pp30_payment.before_cancel_filing(self)
+
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
 

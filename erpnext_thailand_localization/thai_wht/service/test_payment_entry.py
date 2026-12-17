@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 	from erpnext.buying.doctype.purchase_order.purchase_order import PurchaseOrder
 	from erpnext.selling.doctype.sales_order.sales_order import SalesOrder
 
-	from erpnext_thailand_localization.controllers.wht_entry_controller import (
+	from erpnext_thailand_localization.thai_wht.controllers.wht_entry_controller import (
 		WHTEntryController,
 	)
 	from erpnext_thailand_localization.thai_wht.doctype.purchase_wht_entry.purchase_wht_entry import (

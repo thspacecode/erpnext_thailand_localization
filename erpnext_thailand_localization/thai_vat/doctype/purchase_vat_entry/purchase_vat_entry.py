@@ -1,12 +1,12 @@
 # Copyright (c) 2026, SpaceCode Co., Ltd. and contributors
 # For license information, please see license.txt
-
 import frappe
 from erpnext.accounts.general_ledger import make_gl_entries, make_reverse_gl_entries
 from frappe import _
 from frappe.utils import flt, getdate
 
-from erpnext_thailand_localization.controllers.vat_entry_controller import VATEntryController
+from erpnext_thailand_localization.thai_vat.controllers.vat_entry_controller import VATEntryController
+from erpnext_thailand_localization.thai_vat.service import vat_source
 from erpnext_thailand_localization.thai_vat.service.purchase_vat import get_purchase_vat_rows
 from erpnext_thailand_localization.thai_vat.service.vat_entry import group_rows
 
@@ -150,6 +150,7 @@ class PurchaseVATEntry(VATEntryController):
 	def on_submit(self):
 		"""Post conversion only; ordinary register entries do not create another ledger."""
 		if not self.undue_vat_account:
+			vat_source.link_purchase_vat_entry(self)
 			return
 		entries = []
 		for account, debit in ((self.account, self.tax_amount), (self.undue_vat_account, -self.tax_amount)):
@@ -176,9 +177,11 @@ class PurchaseVATEntry(VATEntryController):
 				)
 			)
 		make_gl_entries(entries, merge_entries=False)
+		vat_source.link_purchase_vat_entry(self)
 
 	def on_cancel(self):
 		"""Reverse persisted GL, not current Company account settings."""
 		if self.undue_vat_account:
 			make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name)
 			self.ignore_linked_doctypes = ("GL Entry", "Payment Ledger Entry")
+		vat_source.clear_purchase_invoice_tax_details(self)

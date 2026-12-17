@@ -1,6 +1,6 @@
 import frappe
 
-from erpnext_thailand_localization.doc_events.address import get_address_values
+from erpnext_thailand_localization.service.address import get_address_values
 from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 
 

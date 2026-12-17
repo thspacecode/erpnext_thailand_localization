@@ -5,11 +5,20 @@ from frappe import _
 from frappe.utils import getdate
 
 from erpnext_thailand_localization.mixins.document_mixin import DocumentMixin
+from erpnext_thailand_localization.thai_vat.service import vat_source
 from erpnext_thailand_localization.thai_vat.service.purchase_vat import get_purchase_vat_rows
 from erpnext_thailand_localization.thai_vat.service.vat_entry import create_entries
 
 
 class PurchaseInvoiceVATMixin(DocumentMixin):
+	def on_submit(self):
+		super().on_submit()
+		vat_source.on_submit(self)
+
+	def before_cancel(self):
+		super().before_cancel()
+		vat_source.before_cancel(self)
+
 	def onload(self):
 		super().onload()
 		self.set_vat_flags()
