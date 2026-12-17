@@ -1,4 +1,3 @@
-from unittest import TestCase
 from unittest.mock import patch
 
 import frappe
@@ -7,7 +6,7 @@ from erpnext_thailand_localization.tests.factories import PurchaseInvoiceFactory
 from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 
 
-class TestPurchaseInvoiceVATMixin(TestCase):
+class TestPurchaseInvoiceVATMixin(ERPNextThaiTestSuite):
 	def test_create_purchase_vat_entry(self):
 		"""Reject the manual action before any mutation when an app disables undue VAT."""
 		# Arrange: An unsaved invoice is enough to test the early feature guard.
@@ -20,70 +19,65 @@ class TestPurchaseInvoiceVATMixin(TestCase):
 
 	def test_set_vat_flags(self):
 		"""Hide the undue action without unlocking existing recognized tax details."""
-		# Arrange: Mock persisted Company/account and register lookups only.
+		# Arrange: Use the real bootstrap settings and an invoice with no VAT register.
 		invoice = PurchaseInvoiceFactory.build(
-			docstatus=1, taxes_and_charges="Undue VAT", taxes=[dict(account_head="Undue VAT")]
+			name="TEST-VAT-FLAGS",
+			docstatus=1,
+			taxes_and_charges="Thai Undue VAT - DM",
+			taxes=[dict(account_head="Undue Input VAT - DM")],
 		)
-		company = frappe._dict(
-			custom_undue_purchase_value_added_tax_account="Undue VAT",
-			custom_undue_purchase_value_added_tax_templates=[frappe._dict(tax_template="Undue VAT")],
-		)
-		with (
-			patch("frappe.get_cached_doc", return_value=company),
-			patch("frappe.db.exists", return_value=False),
-			patch("frappe.get_hooks") as hooks,
-		):
-			# Act and assert: Missing or false hooks allow the action; any true hook hides it.
+		# Simulate other apps' hook values without changing installed apps.
+		get_hooks = frappe.get_hooks
+		hook_values = []
+
+		def configured_hooks(name, *args, **kwargs):
+			"""Replace only the feature hook; preserve database query hooks."""
+			if name == "disable_purchase_undue_vat":
+				return hook_values
+			return get_hooks(name, *args, **kwargs)
+
+		with patch("frappe.get_hooks", side_effect=configured_hooks):
 			for values in ([], [False], [True], [False, True], [True, False]):
 				with self.subTest(hooks=values):
-					hooks.return_value = values
+					hook_values = values
 					invoice.set_vat_flags()
 					self.assertEqual(invoice.get_onload("can_create_tax_invoice"), not any(values))
 					self.assertFalse(invoice.get_onload("has_purchase_vat_entry"))
 			# An undue account alone cannot enable unlisted or absent templates.
-			hooks.return_value = []
+			hook_values = []
 			for template in ("Other", None):
 				with self.subTest(template=template):
 					invoice.taxes_and_charges = template
 					invoice.set_vat_flags()
 					self.assertFalse(invoice.get_onload("can_create_tax_invoice"))
-			invoice.taxes_and_charges = "Undue VAT"
-			company.custom_undue_purchase_value_added_tax_templates = []
-			invoice.set_vat_flags()
-			self.assertFalse(invoice.get_onload("can_create_tax_invoice"))
-
-		with (
-			patch("frappe.get_cached_doc", return_value=company),
-			patch("frappe.db.exists", return_value=True),
-			patch("frappe.get_hooks", return_value=[True]),
+		invoice.taxes_and_charges = "Thai Undue VAT - DM"
+		with self.change_settings(
+			"Company", docname=invoice.company, custom_undue_purchase_value_added_tax_templates=[]
 		):
 			invoice.set_vat_flags()
-			self.assertTrue(invoice.get_onload("has_purchase_vat_entry"))
 			self.assertFalse(invoice.get_onload("can_create_tax_invoice"))
 
 	def test_validate_vat_invoice_details(self):
 		"""Require supplier bill fields for normal VAT, but not undue or unrelated templates."""
-		# Arrange: Mock only Company configuration; exercise the real custom validation.
+		# Arrange: Read configured templates from the bootstrap Company.
 		invoice = PurchaseInvoiceFactory.build(
-			taxes_and_charges="Regular VAT", custom_vat_posting_date="2026-12-01"
+			taxes_and_charges="Thai VAT Regular - DM", custom_vat_posting_date="2026-12-01"
 		)
-		company = frappe._dict(custom_purchase_vat_templates=[frappe._dict(tax_template="Regular VAT")])
-		with patch("frappe.get_cached_doc", return_value=company):
-			# Act and assert: A complete invoice passes; each missing bill field blocks submission.
-			invoice.validate_vat_invoice_details()
-			for field in ("bill_no", "bill_date"):
-				with self.subTest(field=field):
-					previous = invoice.get(field)
-					invoice.set(field, None)
-					with self.assertRaisesRegex(frappe.ValidationError, "required before submission"):
-						invoice.validate_vat_invoice_details()
-					invoice.set(field, previous)
-			# Arrange: Neither overdue recognition nor unrelated templates need bill details yet.
-			invoice.bill_no = invoice.bill_date = invoice.custom_vat_posting_date = None
-			for template in ("Undue VAT", "Other", None):
-				with self.subTest(template=template):
-					invoice.taxes_and_charges = template
+		# Act and assert: Complete details pass; each missing bill field blocks submission.
+		invoice.validate_vat_invoice_details()
+		for field in ("bill_no", "bill_date"):
+			with self.subTest(field=field):
+				previous = invoice.get(field)
+				invoice.set(field, None)
+				with self.assertRaisesRegex(frappe.ValidationError, "required before submission"):
 					invoice.validate_vat_invoice_details()
+				invoice.set(field, previous)
+		# Undue recognition and unrelated templates do not require bill details yet.
+		invoice.bill_no = invoice.bill_date = invoice.custom_vat_posting_date = None
+		for template in ("Thai Undue VAT - DM", "Other", None):
+			with self.subTest(template=template):
+				invoice.taxes_and_charges = template
+				invoice.validate_vat_invoice_details()
 
 
 class TestPurchaseInvoiceVATLifecycle(ERPNextThaiTestSuite):
@@ -119,6 +113,9 @@ class TestPurchaseInvoiceVATLifecycle(ERPNextThaiTestSuite):
 		invoice.reload()
 		entry = frappe.get_doc("Purchase VAT Entry", invoice.custom_purchase_vat_entry)
 		self.assertEqual(entry.docstatus, 1)
+		invoice.set_vat_flags()
+		self.assertTrue(invoice.get_onload("has_purchase_vat_entry"))
+		self.assertFalse(invoice.get_onload("can_create_tax_invoice"))
 		self.assertEqual(entry.posting_date, invoice.posting_date)
 		# Assert: Cancelling the register clears both the link and all supplier bill details.
 		entry.cancel()
@@ -172,9 +169,9 @@ class TestPurchaseInvoiceVATLifecycle(ERPNextThaiTestSuite):
 		invoice.insert()
 		invoice.submit()
 		# Act and assert: Removing membership blocks both the button and the server action.
-		company = frappe.get_cached_doc("Company", invoice.company).as_dict()
-		company.custom_undue_purchase_value_added_tax_templates = []
-		with patch("frappe.get_cached_doc", return_value=company):
+		with self.change_settings(
+			"Company", docname=invoice.company, custom_undue_purchase_value_added_tax_templates=[]
+		):
 			invoice.set_vat_flags()
 			self.assertFalse(invoice.get_onload("can_create_tax_invoice"))
 			with self.assertRaisesRegex(
