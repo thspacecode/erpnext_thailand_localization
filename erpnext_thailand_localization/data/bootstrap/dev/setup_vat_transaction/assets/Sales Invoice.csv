@@ -11,3 +11,4 @@ idx,company,customer,po_no,posting_date,set_posting_time,currency,conversion_rat
 8,Dunder Mifflin,Mr. Deckert,DM-VAT-{{ previous_month }}-EXEMPT,{{ previous_month }}-14,1,THB,1,Thai VAT Regular - DM,Development sales VAT: EXEMPT.,DELIVERY-SERVICE,3,1800,1800
 9,Dunder Mifflin,Lackawanna County,DM-VAT-{{ previous_month }}-OMITTED,{{ previous_month }}-19,1,THB,1,Thai VAT Regular - DM,Development sales VAT: OMITTED.,LEGAL-CONSULTING-SERVICE,2,7250,7250
 10,Dunder Mifflin,Vance Refrigeration,DM-VAT-{{ previous_month }}-PAYMENT,{{ previous_month }}-26,1,THB,1,Thai Undue VAT - DM,Development sales VAT: PAYMENT.,WAREHOUSE-RENT,1,22500,22500
+11,Dunder Mifflin,Lackawanna County,DM-VAT-{{ current_month }}-ADDITIONAL,{{ current_month }}-01,1,THB,1,Thai VAT Regular - DM,Prior-period sales discovered after regular filing.,AUDIT-FEE,1,18000,18000
