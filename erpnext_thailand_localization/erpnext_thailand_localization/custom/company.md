@@ -18,6 +18,7 @@
 | custom_enable_undue_purchase_vat | Check | custom_purchase_vat_templates | 0 |
 | custom_enable_undue_sales_vat | Check | custom_sales_vat_templates | 0 |
 | custom_enable_vat | Check | custom_undue_value_added_tax_section | 0 |
+| custom_non_deductible_purchase_vat_account | Link | custom_vat_payable_account | 0 |
 | custom_purchase_value_added_tax_account | Link | custom_undue_value_added_tax_column | 0 |
 | custom_purchase_vat_templates | Table | custom_purchase_value_added_tax_account | 0 |
 | custom_purchase_withholding_tax_pnd3_account | Link | custom_enable_purchase_withholding_tax | 0 |
@@ -36,7 +37,7 @@
 | custom_undue_sales_value_added_tax_templates | Table | custom_undue_sales_value_added_tax_account | 0 |
 | custom_undue_value_added_tax_column | Column Break | custom_undue_sales_value_added_tax_templates | 0 |
 | custom_undue_value_added_tax_section | Section Break | custom_purchase_withholding_tax_pnd53_account | 0 |
-| custom_vat_credit_carried_forward_account | Link | custom_vat_payable_account | 0 |
+| custom_vat_credit_carried_forward_account | Link | custom_non_deductible_purchase_vat_account | 0 |
 | custom_vat_payable_account | Link | custom_enable_vat | 0 |
 | custom_vat_settings_section | Section Break | custom_vat_credit_carried_forward_account | 0 |
 | custom_withholding_tax_settings_section | Section Break | custom_thai_withholding_tax_category | 0 |
