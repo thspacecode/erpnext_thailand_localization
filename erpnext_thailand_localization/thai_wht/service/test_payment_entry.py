@@ -71,7 +71,16 @@ def create_payment_entry_from_reference(
 		payment_entry.set_amounts()
 	payment_entry.insert()
 	if submit:
-		payment_entry.submit()
+		get_hooks = frappe.get_hooks
+
+		def manual_wht_hooks(name, *args, **kwargs):
+			"""Keep manual-mapping tests independent of automatic draft creation."""
+			if name == "disable_auto_wht_entry":
+				return [True]
+			return get_hooks(name, *args, **kwargs)
+
+		with patch("frappe.get_hooks", side_effect=manual_wht_hooks):
+			payment_entry.submit()
 	return payment_entry
 
 

@@ -40,6 +40,7 @@ add_to_apps_screen = [
 	}
 ]
 
+# Set disable_auto_wht_entry = True in an installed app to keep WHT creation manual.
 extend_doctype_class = {
 	"Address": [
 		"erpnext_thailand_localization.erpnext_thailand_localization.extend.address.address.AddressMixin"
@@ -55,6 +56,7 @@ extend_doctype_class = {
 	],
 	"Payment Entry": [
 		"erpnext_thailand_localization.thai_vat.extend.payment_entry.payment_entry.PaymentEntryVATMixin",
+		"erpnext_thailand_localization.thai_wht.extend.payment_entry.payment_entry.PaymentEntryWHTMixin",
 	],
 }
 
