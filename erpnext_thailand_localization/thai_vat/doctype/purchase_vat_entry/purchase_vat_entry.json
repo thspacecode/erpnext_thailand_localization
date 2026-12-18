@@ -8,6 +8,8 @@
  "engine": "InnoDB",
  "field_order": [
   "details_tab",
+  "allocation_section",
+  "allocate_purchase_vat",
   "source_section",
   "voucher_type",
   "source_column",
@@ -38,9 +40,8 @@
   "tax_amount",
   "amounts_section",
   "account",
-  "company_currency",
-  "allocate_purchase_vat",
   "pending_allocation_account",
+  "company_currency",
   "amounts_column",
   "undue_vat_account",
   "conversion_cost_center",
@@ -139,6 +140,7 @@
    "label": "Branch Code"
   },
   {
+   "collapsible": 1,
    "fieldname": "amounts_section",
    "fieldtype": "Section Break",
    "label": "Accounts Details"
@@ -317,7 +319,6 @@
   {
    "allow_on_submit": 1,
    "default": "0",
-   "description": "Hold purchase VAT in the pending allocation account until PP30 allocates it.",
    "fieldname": "allocate_purchase_vat",
    "fieldtype": "Check",
    "label": "Allocate Purchase VAT",
@@ -330,6 +331,11 @@
    "label": "Pending Allocation Account",
    "options": "Account",
    "read_only": 1
+  },
+  {
+   "fieldname": "allocation_section",
+   "fieldtype": "Section Break",
+   "label": "Allocation"
   }
  ],
  "grid_page_length": 50,
@@ -337,7 +343,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-18 15:29:26.604610",
+ "modified": "2026-12-18 15:45:50.865588",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Purchase VAT Entry",
