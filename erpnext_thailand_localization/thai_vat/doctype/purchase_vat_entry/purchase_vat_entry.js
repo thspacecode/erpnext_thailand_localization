@@ -153,6 +153,7 @@ function show_non_deductible_dialog(frm) {
 				default: 0,
 				onchange: () => update_preview(),
 			},
+			{ fieldname: "accounting_preview_section", fieldtype: "Section Break" },
 			{ fieldname: "accounting_preview", fieldtype: "HTML" },
 		],
 		primary_action_label: __("Confirm"),
@@ -200,19 +201,18 @@ function show_non_deductible_dialog(frm) {
 			const rows = message.accounts
 				.map(
 					(row) => `<tr>
-				<td>${escape(row.account)}</td><td>${escape(row.cost_center || "")}</td>
+				<td>${escape(row.account)}</td>
 				<td class="text-right">${money(row.debit)}</td>
 				<td class="text-right">${money(row.credit)}</td></tr>`
 				)
 				.join("");
 			const debit = message.accounts.reduce((sum, row) => sum + Number(row.debit), 0);
 			const credit = message.accounts.reduce((sum, row) => sum + Number(row.credit), 0);
-			wrapper.html(`<h5>${escape(__("Accounting Preview"))}</h5>
-				<div class="table-responsive"><table class="table table-bordered">
-				<thead><tr><th>${escape(__("Account"))}</th><th>${escape(__("Cost Center"))}</th>
+			wrapper.html(`<div class="table-responsive"><table class="table table-bordered">
+				<thead><tr><th>${escape(__("Account"))}</th>
 				<th class="text-right">${escape(__("Debit"))}</th>
 				<th class="text-right">${escape(__("Credit"))}</th></tr></thead>
-				<tbody>${rows}</tbody><tfoot><tr><th colspan="2">${escape(__("Total"))}</th>
+				<tbody>${rows}</tbody><tfoot><tr><td></td>
 				<th class="text-right">${money(debit)}</th><th class="text-right">${money(credit)}</th>
 				</tr></tfoot></table></div>`);
 			ready = true;
