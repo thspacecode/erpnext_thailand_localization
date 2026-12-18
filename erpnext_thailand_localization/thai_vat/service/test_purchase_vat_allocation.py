@@ -74,6 +74,7 @@ class TestPurchaseVATAllocation(ERPNextThaiTestSuite):
 		template = frappe.get_doc("Purchase Taxes and Charges Template", template)
 		return PurchaseInvoiceFactory.create(
 			submit=True,
+			bill_no=frappe.generate_hash(length=20),
 			supplier="Hammermill Paper Company",
 			supplier_address="Hammermill Paper Company-Billing",
 			billing_address="Dunder Mifflin-Billing",
@@ -81,6 +82,28 @@ class TestPurchaseVATAllocation(ERPNextThaiTestSuite):
 			taxes=[row.as_dict() for row in template.taxes],
 			items=[dict(item_code="LEGAL-CONSULTING-SERVICE", qty=1, rate=1000, price_list_rate=1000)],
 		)
+
+	def test_supplier_tax_invoice_uniqueness(self):
+		"""Use the stored supplier address to reject duplicate invoices across companies."""
+		# Arrange: A real submitted invoice creates the address snapshot automatically.
+		invoice = self.make_invoice(self.template.name)
+		invoice.reload()
+		entry = frappe.get_doc("Purchase VAT Entry", invoice.custom_purchase_vat_entry)
+		self.assertEqual(entry.supplier_tax_address, invoice.supplier_address)
+		candidate = frappe.get_doc(entry.as_dict())
+		candidate.name = "NEW-CANDIDATE"
+		candidate.company = "Other Company"
+		# Act and assert: This method checks persisted duplicates, not Company links.
+		with self.assertRaisesRegex(frappe.ValidationError, "already exists for this Supplier"):
+			candidate.validate_unique_tax_invoice()
+		candidate.supplier_tax_address = "Other Address"
+		candidate.validate_unique_tax_invoice()
+		candidate.supplier_tax_address = entry.supplier_tax_address
+		candidate.tax_invoice_number = "Other Number"
+		candidate.validate_unique_tax_invoice()
+		candidate.tax_invoice_number = entry.tax_invoice_number
+		entry.cancel()
+		candidate.validate_unique_tax_invoice()
 
 	def test_pending_template(self):
 		"""Recognize pending VAT directly from the configured invoice tax template."""

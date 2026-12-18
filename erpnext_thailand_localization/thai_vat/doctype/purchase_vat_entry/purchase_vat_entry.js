@@ -5,6 +5,10 @@ frappe.ui.form.on("Purchase VAT Entry", {
 	setup(frm) {
 		frm.script_manager.make(erpnext_thailand_localization.VATEntryController);
 		frm.cscript.setup();
+		frm.set_query("supplier_tax_address", () => ({
+			query: "frappe.contacts.doctype.address.address.address_query",
+			filters: { link_doctype: "Supplier", link_name: frm.doc.party, disabled: 0 },
+		}));
 	},
 	async refresh(frm) {
 		frm.set_df_property(

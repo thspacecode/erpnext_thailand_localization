@@ -131,3 +131,56 @@ class TestPurchaseVATEntrySourceLink(unittest.TestCase):
 			# Act and assert: The non-conversion path must still link its source.
 			entry.on_submit()
 			link.assert_called_once_with(entry)
+
+
+class TestPurchaseVATTaxInvoice(unittest.TestCase):
+	def test_validate_unique_tax_invoice(self):
+		"""Check supplier, address and invoice across companies, excluding cancelled entries."""
+		# Arrange: Test the query scope without relying on document permissions.
+		entry = frappe.get_doc(
+			doctype="Purchase VAT Entry",
+			company="Company A",
+			party="Supplier",
+			supplier_tax_address="Supplier-Billing",
+			tax_invoice_number="BILL-1",
+		)
+		with patch("frappe.get_doc") as lock, patch("frappe.db.get_value", return_value=None) as exists:
+			# Act and assert: A valid key locks the shared supplier, not a Company.
+			entry.validate_unique_tax_invoice()
+			lock.assert_called_once_with("Supplier", "Supplier", for_update=True)
+			filters = exists.call_args.args[1]
+			self.assertNotIn("company", filters)
+			self.assertEqual(filters["party"], "Supplier")
+			self.assertEqual(filters["supplier_tax_address"], "Supplier-Billing")
+			self.assertEqual(filters["tax_invoice_number"], "BILL-1")
+			self.assertEqual(filters["docstatus"], ["!=", 2])
+			exists.return_value = True
+			entry.company = "Company B"
+			with self.assertRaisesRegex(frappe.ValidationError, "already exists for this Supplier"):
+				entry.validate_unique_tax_invoice()
+			# Cancelled tombstones do not block cancellation or later amendments.
+			entry.docstatus = 2
+			entry.validate_unique_tax_invoice()
+
+	def test_validate_supplier_tax_address(self):
+		"""Copy the source invoice address and reject an address for another supplier."""
+		entry = frappe.get_doc(
+			doctype="Purchase VAT Entry",
+			voucher_type="Purchase Invoice",
+			voucher_no="PI-1",
+			party="Supplier",
+		)
+		invoice = frappe._dict(supplier="Supplier", supplier_address="Supplier-Billing")
+		address = frappe.get_doc(
+			doctype="Address", links=[dict(link_doctype="Supplier", link_name="Supplier")]
+		)
+		with (
+			patch("frappe.get_doc", side_effect=[invoice, address, invoice, address]),
+			patch.object(address, "check_permission"),
+		):
+			# Act and assert: The persisted address is a source snapshot.
+			entry.validate_supplier_tax_address()
+			self.assertEqual(entry.supplier_tax_address, "Supplier-Billing")
+			address.links[0].link_name = "Other Supplier"
+			with self.assertRaisesRegex(frappe.ValidationError, "must belong to the selected Supplier"):
+				entry.validate_supplier_tax_address()
