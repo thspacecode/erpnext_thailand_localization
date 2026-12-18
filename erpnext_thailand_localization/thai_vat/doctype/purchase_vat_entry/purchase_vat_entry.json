@@ -25,6 +25,7 @@
   "naming_series",
   "party_section",
   "party",
+  "supplier_tax_address",
   "party_name",
   "party_column",
   "tax_id",
@@ -339,6 +340,12 @@
    "label": "Pending Allocation Journal Entry",
    "options": "Journal Entry",
    "read_only": 1
+  },
+  {
+   "fieldname": "supplier_tax_address",
+   "fieldtype": "Link",
+   "label": "Supplier Tax Address",
+   "options": "Address"
   }
  ],
  "grid_page_length": 50,
@@ -346,7 +353,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-18 13:23:19.548008",
+ "modified": "2026-12-18 16:08:08.513127",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Purchase VAT Entry",

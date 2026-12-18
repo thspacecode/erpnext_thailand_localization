@@ -40,6 +40,7 @@ class PurchaseVATEntry(VATEntryController):
 		pending_allocation_account: DF.Link | None
 		posting_date: DF.Date
 		remarks: DF.SmallText | None
+		supplier_tax_address: DF.Link | None
 		tax_amount: DF.Currency
 		tax_base: DF.Currency
 		tax_id: DF.Data | None
@@ -56,11 +57,59 @@ class PurchaseVATEntry(VATEntryController):
 
 	def validate(self):
 		super().validate()
+		self.validate_supplier_tax_address()
+		self.validate_unique_tax_invoice()
 		self.validate_posting_date()
 		self.validate_conversion()
 		from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import validate_entry
 
 		validate_entry(self)
+
+	def validate_supplier_tax_address(self):
+		"""Snapshot the invoice tax address and require it to belong to the supplier."""
+		previous = self.get_doc_before_save()
+		if self.voucher_type == "Purchase Invoice":
+			invoice = frappe.get_doc("Purchase Invoice", self.voucher_no)
+			if invoice.supplier != self.party:
+				frappe.throw(_("Supplier must match the source Purchase Invoice."))
+			if not previous or not previous.supplier_tax_address:
+				if self.supplier_tax_address and self.supplier_tax_address != invoice.supplier_address:
+					frappe.throw(_("Supplier Tax Address must match the source Purchase Invoice."))
+				self.supplier_tax_address = invoice.supplier_address
+		if previous and previous.supplier_tax_address != self.supplier_tax_address:
+			if previous.supplier_tax_address and (previous.auto_generated or previous.docstatus == 1):
+				frappe.throw(_("Cancel and amend the Purchase VAT Entry to change Supplier Tax Address."))
+		if not self.supplier_tax_address:
+			return
+		address = frappe.get_doc("Address", self.supplier_tax_address)
+		address.check_permission("read")
+		if not any(row.link_doctype == "Supplier" and row.link_name == self.party for row in address.links):
+			frappe.throw(_("Supplier Tax Address must belong to the selected Supplier."))
+
+	def validate_unique_tax_invoice(self):
+		"""Serialize supplier checks and reject active duplicate invoices across companies."""
+		if self.docstatus == 2 or not all((self.party, self.supplier_tax_address, self.tax_invoice_number)):
+			return
+		frappe.get_doc("Supplier", self.party, for_update=True)
+		if frappe.db.get_value(
+			"Purchase VAT Entry",
+			{
+				"party": self.party,
+				"supplier_tax_address": self.supplier_tax_address,
+				"tax_invoice_number": self.tax_invoice_number,
+				"docstatus": ["!=", 2],
+				"name": ["!=", self.name or ""],
+			},
+			"name",
+			for_update=True,
+		):
+			frappe.throw(_("Tax Invoice Number already exists for this Supplier and Supplier Tax Address."))
+
+	def before_submit(self):
+		super().before_submit()
+		if not self.supplier_tax_address:
+			frappe.throw(_("Select a Supplier Tax Address before submitting."))
+		self.validate_unique_tax_invoice()
 
 	def onload(self):
 		company = frappe.get_cached_doc("Company", self.company) if self.company else None
