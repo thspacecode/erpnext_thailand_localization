@@ -12,6 +12,24 @@ frappe.ui.form.on("Sales WHT Entry", {
 
 	refresh(frm) {
 		frm.trigger("add_get_items_from_payment_entry_button");
+		for (const fieldname of [
+			"certificate_number",
+			"certificate_date",
+			"certificate_attachment",
+		]) {
+			frm.set_df_property(
+				fieldname,
+				"read_only",
+				frm.doc.docstatus === 1 && Boolean(frm.doc[fieldname])
+			);
+		}
+		if (frm.doc.docstatus === 1 && frm.doc.certificate_status === "Certificate Pending") {
+			frm.dashboard.set_headline_alert(
+				__(
+					"Certificate Pending. Add the certificate number, date, and attachment. Saved certificate details cannot be changed. Cancel and amend to correct them."
+				)
+			);
+		}
 	},
 
 	items_remove(frm) {
