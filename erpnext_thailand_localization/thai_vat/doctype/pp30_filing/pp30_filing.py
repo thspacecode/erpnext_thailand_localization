@@ -406,6 +406,7 @@ class PP30Filing(Document):
 					"company": self.company,
 					"company_tax_address": ["in", establishments],
 					"docstatus": 1,
+					**({"non_deductible": 0} if doctype == "Purchase VAT Entry" else {}),
 				},
 				fields=["name"],
 				order_by="tax_invoice_date, name",
@@ -474,6 +475,8 @@ class PP30Filing(Document):
 				if self.get_other_return(doctype, entry.name):
 					frappe.throw(_("VAT Entry is already used by another submitted PP30."))
 				if doctype == "Purchase VAT Entry":
+					if entry.get("non_deductible"):
+						frappe.throw(_("Non-deductible VAT cannot be selected in PP30."))
 					self.set_purchase_allocation(row, entry)
 				target = branch_amounts[entry.company_tax_address]
 				if doctype == "Purchase VAT Entry":

@@ -17,6 +17,8 @@ def get_journal_vat(source):
 		entry = frappe.get_doc("Purchase VAT Entry", source.custom_adjustment_reference_document)
 		if entry.allocate_purchase_vat and is_conversion_journal(source, entry):
 			frappe.throw(_("Pending allocation conversion journals cannot create another VAT Entry."))
+	if source.get("custom_non_deductible_purchase_vat"):
+		frappe.throw(_("Non-deductible VAT journals cannot create another VAT Entry."))
 	company = frappe.get_cached_doc("Company", source.company)
 	accounts = {row.account for row in source.accounts}
 	matches = [

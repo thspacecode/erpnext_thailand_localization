@@ -68,6 +68,8 @@ def get_entries(
 		"docstatus": 1,
 		"name": ["like", f"%{txt}%"],
 	}
+	if doctype == "Purchase VAT Entry":
+		conditions["non_deductible"] = 0
 	if filters.get("invoice_range"):
 		conditions["tax_invoice_date"] = ["between", filters.invoice_range]
 	if filters.get("party"):

@@ -139,6 +139,8 @@ def convert_to_pending_allocation(source_name: str, posting_date: str | None = N
 	entry.check_permission("submit")
 	if entry.docstatus != 1:
 		frappe.throw(_("Select a submitted Purchase VAT Entry."))
+	if entry.non_deductible:
+		frappe.throw(_("Non-deductible VAT cannot be converted to pending allocation."))
 	if entry.allocate_purchase_vat:
 		frappe.throw(_("Purchase VAT Entry is already pending allocation."))
 	if is_filed(entry.name):

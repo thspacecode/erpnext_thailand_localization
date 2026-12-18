@@ -13,6 +13,7 @@ frappe.ui.form.on("Purchase VAT Entry", {
 			Boolean(frm.doc.auto_generated) || frm.doc.docstatus !== 0
 		);
 		frm.remove_custom_button(__("Convert to Pending Allocation"), __("Actions"));
+		frm.remove_custom_button(__("Mark as Non-Deductible"), __("Actions"));
 		const company = frm.doc.company;
 		let enabled = false;
 		if (company) {
@@ -35,6 +36,7 @@ frappe.ui.form.on("Purchase VAT Entry", {
 			frm.doc.docstatus === 1 &&
 			enabled &&
 			!frm.doc.allocate_purchase_vat &&
+			!frm.doc.non_deductible &&
 			!frm.doc.__onload?.is_filed &&
 			frm.doc.voucher_type === "Purchase Invoice" &&
 			frappe.model.can_write("Purchase VAT Entry") &&
@@ -69,6 +71,57 @@ frappe.ui.form.on("Purchase VAT Entry", {
 						},
 						__("Convert to Pending Allocation"),
 						__("Convert")
+					);
+				},
+				__("Actions")
+			);
+		}
+
+		if (
+			frm.doc.docstatus === 1 &&
+			!frm.doc.allocate_purchase_vat &&
+			!frm.doc.non_deductible &&
+			!frm.doc.__onload?.is_filed &&
+			frm.doc.voucher_type === "Purchase Invoice" &&
+			frappe.model.can_write("Purchase VAT Entry") &&
+			frappe.model.can_create("Journal Entry") &&
+			frappe.model.can_submit("Journal Entry")
+		) {
+			frm.add_custom_button(
+				__("Mark as Non-Deductible"),
+				() => {
+					if (frm.is_dirty()) {
+						frappe.msgprint(
+							__("Save the Purchase VAT Entry before marking it as non-deductible.")
+						);
+						return;
+					}
+					frappe.prompt(
+						[
+							{
+								fieldname: "posting_date",
+								fieldtype: "Date",
+								label: __("Posting Date"),
+								reqd: 1,
+								default: frappe.datetime.get_today(),
+							},
+							{
+								fieldname: "expense_allowed",
+								fieldtype: "Check",
+								label: __("Expense Allowed"),
+								default: 0,
+							},
+						],
+						async (values) => {
+							await frappe.call({
+								method: "erpnext_thailand_localization.thai_vat.service.non_deductible_vat.mark_non_deductible",
+								args: { source_name: frm.doc.name, ...values },
+								freeze: true,
+							});
+							await frm.reload_doc();
+						},
+						__("Mark as Non-Deductible"),
+						__("Confirm")
 					);
 				},
 				__("Actions")

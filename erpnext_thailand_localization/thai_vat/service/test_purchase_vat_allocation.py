@@ -382,7 +382,7 @@ class TestPurchaseVATAllocation(ERPNextThaiTestSuite):
 			get_journal_vat(frappe.get_doc("Journal Entry", name))
 		entry.reload()
 		entry.allocate_purchase_vat = 0
-		with self.assertRaisesRegex(frappe.ValidationError, "Use Convert to Pending Allocation"):
+		with self.assertRaisesRegex(frappe.ValidationError, "Use the VAT actions"):
 			entry.save()
 
 	def test_conversion_permissions(self):

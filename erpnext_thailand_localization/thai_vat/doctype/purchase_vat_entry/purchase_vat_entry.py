@@ -33,7 +33,9 @@ class PurchaseVATEntry(VATEntryController):
 		company_currency: DF.Link | None
 		company_tax_address: DF.Link | None
 		conversion_cost_center: DF.Link | None
+		expense_allowed: DF.Check
 		naming_series: DF.Literal["PVAT-.YYYY.-.#####"]
+		non_deductible: DF.Check
 		party: DF.Link
 		party_name: DF.Data | None
 		pending_allocation_account: DF.Link | None
@@ -55,6 +57,8 @@ class PurchaseVATEntry(VATEntryController):
 
 	def validate(self):
 		super().validate()
+		if self.is_new() and (self.non_deductible or self.expense_allowed):
+			frappe.throw(_("Use Mark as Non-Deductible on a submitted Purchase VAT Entry."))
 		self.validate_posting_date()
 		self.validate_conversion()
 		from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import validate_entry
@@ -76,11 +80,13 @@ class PurchaseVATEntry(VATEntryController):
 		if previous and any(
 			self.get(field) != previous.get(field)
 			for field in (
+				"non_deductible",
+				"expense_allowed",
 				"allocate_purchase_vat",
 				"pending_allocation_account",
 			)
 		):
-			frappe.throw(_("Use Convert to Pending Allocation to change allocation details."))
+			frappe.throw(_("Use the VAT actions to change allocation or non-deductible details."))
 
 	def validate_account(self):
 		if self.allocate_purchase_vat and self.account == self.pending_allocation_account:
