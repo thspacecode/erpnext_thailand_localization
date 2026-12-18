@@ -39,6 +39,9 @@
   "amounts_section",
   "account",
   "company_currency",
+  "allocate_purchase_vat",
+  "pending_allocation_account",
+  "allocation_journal_entry",
   "amounts_column",
   "undue_vat_account",
   "conversion_cost_center",
@@ -311,6 +314,31 @@
    "in_standard_filter": 1,
    "label": "Posting Date",
    "reqd": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "0",
+   "description": "Hold purchase VAT in the pending allocation account until PP30 allocates it.",
+   "fieldname": "allocate_purchase_vat",
+   "fieldtype": "Check",
+   "label": "Allocate Purchase VAT",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "pending_allocation_account",
+   "fieldtype": "Link",
+   "label": "Pending Allocation Account",
+   "options": "Account",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "allocation_journal_entry",
+   "fieldtype": "Link",
+   "label": "Pending Allocation Journal Entry",
+   "options": "Journal Entry",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -318,7 +346,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 20:28:55.846265",
+ "modified": "2026-12-18 13:23:19.548008",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Purchase VAT Entry",

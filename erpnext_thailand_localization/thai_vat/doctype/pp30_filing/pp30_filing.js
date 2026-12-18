@@ -71,6 +71,7 @@ frappe.ui.form.on("PP30 Filing", {
 		await frm.set_value(values);
 	},
 	async company(frm) {
+		await update_allocation_visibility(frm);
 		if (frm.doc.docstatus !== 0 || !frm.doc.company) return;
 		const company = frm.doc.company;
 		const { message } = await frappe.call({
@@ -171,6 +172,7 @@ frappe.ui.form.on("PP30 Filing", {
 		}));
 	},
 	refresh(frm) {
+		update_allocation_visibility(frm);
 		frm.trigger("add_completion_actions");
 		if (frm.doc.filing_status) {
 			const colors = {
@@ -484,4 +486,23 @@ async function initialize_adjustment(cdt, cdn, direction) {
 		direction,
 		source_doctype: `${direction} VAT Entry`,
 	});
+}
+
+async function update_allocation_visibility(frm) {
+	const grid = frm.fields_dict.purchase_entries.grid;
+	const company = frm.doc.company;
+	for (const field of ["allocation_percentage", "claimable_vat"]) {
+		grid.toggle_display(field, false);
+	}
+	if (!company) return;
+	const { message } = await frappe.db.get_value(
+		"Company",
+		company,
+		"custom_enable_purchase_vat_pending_allocation"
+	);
+	if (frm.doc.company !== company) return;
+	const enabled = Boolean(message?.custom_enable_purchase_vat_pending_allocation);
+	for (const field of ["allocation_percentage", "claimable_vat"]) {
+		grid.toggle_display(field, enabled);
+	}
 }

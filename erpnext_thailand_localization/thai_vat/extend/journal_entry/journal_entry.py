@@ -4,6 +4,7 @@ from erpnext_thailand_localization.thai_vat.service import (
 	pp30_adjustment_accounting,
 	pp30_payment,
 	pp30_status,
+	purchase_vat_allocation,
 )
 
 
@@ -29,6 +30,7 @@ class JournalEntryVATMixin(DocumentMixin):
 		journal_entry.before_cancel(self)
 		pp30_adjustment_accounting.before_cancel_journal_entry(self)
 		pp30_payment.before_cancel_payment(self)
+		purchase_vat_allocation.before_cancel_journal_entry(self)
 
 	def on_trash(self):
 		super().on_trash()

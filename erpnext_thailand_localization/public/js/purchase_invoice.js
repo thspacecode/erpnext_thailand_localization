@@ -8,6 +8,12 @@ frappe.ui.form.on("Purchase Invoice", {
 			title: __("Purchase VAT Entry"),
 			fields: [
 				{
+					fieldname: "allocate_purchase_vat",
+					label: __("Allocate Purchase VAT"),
+					fieldtype: "Check",
+					hidden: !frm.doc.__onload?.enable_purchase_vat_pending_allocation,
+				},
+				{
 					fieldname: "tax_invoice_number",
 					label: __("Tax Invoice No"),
 					default: frm.doc.bill_no,

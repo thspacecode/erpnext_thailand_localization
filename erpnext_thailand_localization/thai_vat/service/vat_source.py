@@ -51,9 +51,17 @@ def invoice_rows(invoice):
 	company = frappe.get_cached_doc("Company", invoice.company)
 	direction = "sales" if invoice.doctype == "Sales Invoice" else "purchase"
 	templates = {row.tax_template for row in company.get(f"custom_{direction}_vat_templates") or []}
+	if direction == "purchase":
+		from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import get_templates
+
+		templates |= get_templates(company)
 	if not invoice.get("taxes_and_charges") or invoice.taxes_and_charges not in templates:
 		return []
 	account = company.get(f"custom_{direction}_value_added_tax_account")
+	if direction == "purchase" and invoice.taxes_and_charges in get_templates(company):
+		from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import get_pending_account
+
+		account = get_pending_account(company)
 	taxes = [row for row in invoice.taxes if row.account_head == account]
 	if not taxes:
 		return []
@@ -207,6 +215,17 @@ def on_submit(doc, method=None):
 			}
 			for row in rows
 		]
+		if doc.doctype == "Purchase Invoice":
+			from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import (
+				get_pending_account,
+				get_templates,
+			)
+
+			company = frappe.get_cached_doc("Company", doc.company)
+			if doc.taxes_and_charges in get_templates(company):
+				header.update(
+					allocate_purchase_vat=True, pending_allocation_account=get_pending_account(company)
+				)
 		entries = create_entries(doc.doctype, doc.name, details, **header)
 		if doc.doctype == "Purchase Invoice" and entries:
 			doc.custom_purchase_vat_entry = entries[0].name

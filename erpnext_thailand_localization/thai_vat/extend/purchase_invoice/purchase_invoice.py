@@ -26,11 +26,18 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 	def before_submit(self):
 		super().before_submit()
 		self.validate_vat_invoice_details()
+		from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import validate_invoice
+
+		validate_invoice(self)
 
 	def validate_vat_invoice_details(self):
 		"""Require supplier tax details only when submitting a normal VAT template."""
 		company = frappe.get_cached_doc("Company", self.company)
-		templates = {row.tax_template for row in company.get("custom_purchase_vat_templates") or []}
+		from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import get_templates
+
+		templates = {
+			row.tax_template for row in company.get("custom_purchase_vat_templates") or []
+		} | get_templates(company)
 		if self.taxes_and_charges in templates and not all(
 			self.get(field) for field in ("bill_no", "bill_date")
 		):
@@ -40,6 +47,10 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 		"""Set tax invoice action and field-lock flags for submitted invoices."""
 		if self.docstatus == 1:
 			company = frappe.get_cached_doc("Company", self.company)
+			self.set_onload(
+				"enable_purchase_vat_pending_allocation",
+				bool(company.get("custom_enable_purchase_vat_pending_allocation")),
+			)
 			account = company.get("custom_undue_purchase_value_added_tax_account")
 			templates = {
 				row.tax_template
@@ -78,7 +89,11 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 
 	@frappe.whitelist()
 	def create_purchase_vat_entry(
-		self, tax_invoice_number: str, tax_invoice_date: str | date, tax_posting_date: str | date
+		self,
+		tax_invoice_number: str,
+		tax_invoice_date: str | date,
+		tax_posting_date: str | date,
+		allocate_purchase_vat: bool = False,
 	):
 		"""Recognize undue purchase VAT only through the explicit tax invoice action."""
 		if any(frappe.get_hooks("disable_purchase_undue_vat")):
@@ -126,6 +141,12 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 		branch_code = None
 		if invoice.get("supplier_address"):
 			branch_code = frappe.get_cached_value("Address", invoice.supplier_address, "custom_branch_code")
+		from frappe.utils import cint
+
+		from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import get_pending_account
+
+		allocate_purchase_vat = bool(cint(allocate_purchase_vat))
+		pending = get_pending_account(company) if allocate_purchase_vat else None
 		entries = create_entries(
 			invoice.doctype,
 			invoice.name,
@@ -146,6 +167,8 @@ class PurchaseInvoiceVATMixin(DocumentMixin):
 			tax_invoice_date=invoice.bill_date,
 			posting_date=invoice.custom_vat_posting_date,
 			undue_vat_account=account,
+			allocate_purchase_vat=allocate_purchase_vat,
+			pending_allocation_account=pending,
 			conversion_cost_center=taxes[0].get("cost_center") or invoice.get("cost_center"),
 		)
 		if not entries:
