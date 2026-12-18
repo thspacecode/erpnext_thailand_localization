@@ -153,6 +153,10 @@ class PP30Filing(Document):
 
 		if self.filing_type == "Regular Filing":
 			make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name)
+		elif self.adjustment_journal_entry:
+			journal = frappe.get_doc("Journal Entry", self.adjustment_journal_entry, for_update=True)
+			if journal.docstatus == 1:
+				journal.cancel()
 		self.ignore_linked_doctypes = ("GL Entry", "Payment Ledger Entry")
 
 	def validate_filing_type(self):
