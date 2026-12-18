@@ -15,6 +15,8 @@ def get_pending_account(company):
 	if not pending or pending in (
 		company.custom_purchase_value_added_tax_account,
 		company.custom_undue_purchase_value_added_tax_account,
+		company.get("custom_sales_value_added_tax_account"),
+		company.get("custom_undue_sales_value_added_tax_account"),
 		company.get("custom_vat_credit_carried_forward_account"),
 		company.get("custom_vat_payable_account"),
 	):

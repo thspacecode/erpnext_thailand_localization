@@ -227,6 +227,20 @@ class TestPurchaseVATAllocation(ERPNextThaiTestSuite):
 		with self.assertRaisesRegex(frappe.ValidationError, "Set a separate"):
 			get_pending_account(self.company)
 
+	def test_get_pending_account_sales_conflict(self):
+		"""Keep pending purchase VAT separate from both sales VAT ledgers."""
+		# Arrange: The pending account is a valid Tax asset ledger.
+		self.assertEqual(get_pending_account(self.company), self.pending)
+		sales_account = self.company.custom_sales_value_added_tax_account
+		# Act and assert: Account type checks alone cannot detect a shared ledger.
+		self.company.custom_sales_value_added_tax_account = self.pending
+		with self.assertRaisesRegex(frappe.ValidationError, "Set a separate"):
+			get_pending_account(self.company)
+		self.company.custom_sales_value_added_tax_account = sales_account
+		self.company.custom_undue_sales_value_added_tax_account = self.pending
+		with self.assertRaisesRegex(frappe.ValidationError, "Set a separate"):
+			get_pending_account(self.company)
+
 	def test_allocation_boundaries(self):
 		"""Keep 100% claimable by default and permit a zero claim without losing expense VAT."""
 		# Arrange: An expense pending invoice has VAT of 70.
