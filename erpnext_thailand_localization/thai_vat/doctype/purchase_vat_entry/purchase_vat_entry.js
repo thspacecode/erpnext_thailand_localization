@@ -12,7 +12,7 @@ frappe.ui.form.on("Purchase VAT Entry", {
 			"read_only",
 			Boolean(frm.doc.auto_generated) || frm.doc.docstatus !== 0
 		);
-		frm.remove_custom_button(__("Convert to Pending Allocation"));
+		frm.remove_custom_button(__("Convert to Pending Allocation"), __("Actions"));
 		const company = frm.doc.company;
 		let enabled = false;
 		if (company) {
@@ -45,31 +45,38 @@ frappe.ui.form.on("Purchase VAT Entry", {
 			frappe.model.can_create("Journal Entry") &&
 			frappe.model.can_submit("Journal Entry")
 		) {
-			frm.add_custom_button(__("Convert to Pending Allocation"), async () => {
-				if (frm.is_dirty()) {
-					frappe.msgprint(__("Save the Purchase VAT Entry before conversion."));
-					return;
-				}
-				frappe.prompt(
-					{
-						fieldname: "posting_date",
-						fieldtype: "Date",
-						label: __("Conversion Posting Date"),
-						reqd: 1,
-						default: frappe.datetime.get_today(),
-					},
-					async (values) => {
-						await frappe.call({
-							method: "erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation.convert_to_pending_allocation",
-							args: { source_name: frm.doc.name, posting_date: values.posting_date },
-							freeze: true,
-						});
-						await frm.reload_doc();
-					},
-					__("Convert to Pending Allocation"),
-					__("Convert")
-				);
-			});
+			frm.add_custom_button(
+				__("Convert to Pending Allocation"),
+				async () => {
+					if (frm.is_dirty()) {
+						frappe.msgprint(__("Save the Purchase VAT Entry before conversion."));
+						return;
+					}
+					frappe.prompt(
+						{
+							fieldname: "posting_date",
+							fieldtype: "Date",
+							label: __("Conversion Posting Date"),
+							reqd: 1,
+							default: frappe.datetime.get_today(),
+						},
+						async (values) => {
+							await frappe.call({
+								method: "erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation.convert_to_pending_allocation",
+								args: {
+									source_name: frm.doc.name,
+									posting_date: values.posting_date,
+								},
+								freeze: true,
+							});
+							await frm.reload_doc();
+						},
+						__("Convert to Pending Allocation"),
+						__("Convert")
+					);
+				},
+				__("Actions")
+			);
 		}
 
 		frm.add_custom_button(
