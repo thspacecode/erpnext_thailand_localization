@@ -1,6 +1,3 @@
 [pre_model_sync]
 
 [post_model_sync]
-
-erpnext_thailand_localization.patches.v16.set_pp30_filing_titles
-erpnext_thailand_localization.patches.v16.set_pp30_filing_status
