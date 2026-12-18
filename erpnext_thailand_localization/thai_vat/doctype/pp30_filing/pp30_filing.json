@@ -2,7 +2,7 @@
  "actions": [],
  "allow_bulk_edit": 1,
  "allow_rename": 1,
- "autoname": "format:PP30-{YYYY}-{#####}",
+ "autoname": "hash",
  "creation": "2026-11-13 09:23:02.698162",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -10,6 +10,7 @@
   "details_tab",
   "filing_detail_section",
   "filing_date",
+  "filing_title",
   "filing_detail_column",
   "filing_timeliness",
   "taxpayer_section",
@@ -604,6 +605,13 @@
    "fieldname": "vat_refund_section",
    "fieldtype": "Section Break",
    "label": "VAT Refund"
+  },
+  {
+   "fieldname": "filing_title",
+   "fieldtype": "Data",
+   "label": "Filing Title",
+   "no_copy": 1,
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -611,11 +619,11 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-18 09:34:58.732233",
+ "modified": "2026-12-18 09:50:51.840699",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
- "naming_rule": "Expression (old style)",
+ "naming_rule": "Expression",
  "owner": "Administrator",
  "permissions": [
   {
@@ -664,8 +672,10 @@
  ],
  "row_format": "Dynamic",
  "rows_threshold_for_grid_search": 20,
+ "show_title_field_in_link": 1,
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
+ "title_field": "filing_title",
  "track_changes": 1
 }
