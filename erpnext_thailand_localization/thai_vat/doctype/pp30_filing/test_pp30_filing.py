@@ -6,12 +6,15 @@ import frappe
 
 
 class TestPP30Filing(TestCase):
-	def test_set_filing_title(self):
-		"""Use the tax period and filing number without changing the internal ID."""
+	@patch("frappe.get_cached_value", return_value="XX")
+	def test_set_filing_title(self, get_cached_value):
+		"""Include company, padded branch and tax period without changing the ID."""
 		# Arrange: A draft uses a stable internal ID and a Buddhist Era tax year.
 		doc = frappe.get_doc(
 			doctype="PP30 Filing",
 			name="random-id",
+			company="Example",
+			branch_no="0",
 			tax_year=2569,
 			tax_month="01",
 			filing_type="Regular Filing",
@@ -19,14 +22,16 @@ class TestPP30Filing(TestCase):
 		)
 		# Act and assert: Regular filings always display zero.
 		doc.set_filing_title()
-		self.assertEqual(doc.filing_title, "PP30-256901-0")
+		self.assertEqual(doc.filing_title, "PP30-XX00000-256901-0")
+		get_cached_value.assert_called_with("Company", "Example", "abbr")
 		self.assertEqual(doc.name, "random-id")
 		# Act and assert: Editing the draft updates its title, not its ID.
 		doc.filing_type = "Additional Filing"
 		doc.additional_filing_number = 1
 		doc.tax_month = "02"
+		doc.branch_no = "12"
 		doc.set_filing_title()
-		self.assertEqual(doc.filing_title, "PP30-256902-1")
+		self.assertEqual(doc.filing_title, "PP30-XX00012-256902-1")
 		self.assertEqual(doc.name, "random-id")
 
 	def test_validate_duplicate_filing(self):

@@ -99,10 +99,10 @@ class PP30Filing(Document):
 
 		validate_accounting(self)
 		self.validate_filing_type()
-		self.set_filing_title()
 		self.set_company_details()
 		self.validate_establishments()
 		self.validate_taxpayer()
+		self.set_filing_title()
 		if self.filing_type == "Additional Filing":
 			self.filing_timeliness = None
 			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
@@ -161,7 +161,11 @@ class PP30Filing(Document):
 
 	def set_filing_title(self):
 		number = cint(self.additional_filing_number) if self.filing_type == "Additional Filing" else 0
-		self.filing_title = f"PP30-{cint(self.tax_year):04d}{cint(self.tax_month):02d}-{number}"
+		abbr = frappe.get_cached_value("Company", self.company, "abbr")
+		self.filing_title = (
+			f"PP30-{abbr}{str(self.branch_no).zfill(5)}-"
+			f"{cint(self.tax_year):04d}{cint(self.tax_month):02d}-{number}"
+		)
 
 	def validate_duplicate_filing(self):
 		company = frappe.qb.DocType("Company")
