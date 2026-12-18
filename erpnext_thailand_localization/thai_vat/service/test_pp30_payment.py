@@ -93,6 +93,7 @@ class TestPP30Payment(ERPNextThaiTestSuite):
 		payment.accounts[1].credit_in_account_currency = 5000
 		payment.save().submit()
 		self.filing.reload()
+		self.assertEqual(self.filing.filing_status, "Complete (Paid)")
 		with self.assertRaisesRegex(frappe.ValidationError, "Cancel the submitted PP30 payment"):
 			pp30_payment.before_cancel_filing(self.filing)
 		rows = frappe.get_all(
@@ -104,6 +105,8 @@ class TestPP30Payment(ERPNextThaiTestSuite):
 		self.assertEqual(rows[0].party_type, "Supplier")
 		self.assertEqual(rows[0].debit, 5000)
 		payment.cancel()
+		self.filing.reload()
+		self.assertEqual(self.filing.filing_status, "Submitted")
 		pp30_payment.before_cancel_filing(self.filing)
 		replacement = self.make_payment()
 		self.assertNotEqual(replacement.name, payment.name)

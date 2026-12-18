@@ -81,6 +81,11 @@
   "branches",
   "more_info_tab",
   "payment_section",
+  "filing_status",
+  "completion_date",
+  "completion_note",
+  "no_payment_confirmed_on",
+  "no_payment_confirmed_by",
   "payment_journal_entry",
   "notes_section",
   "remarks",
@@ -613,6 +618,50 @@
    "label": "Filing Title",
    "no_copy": 1,
    "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "Draft",
+   "fieldname": "filing_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Filing Status",
+   "no_copy": 1,
+   "options": "Draft\nSubmitted\nComplete (Paid)\nComplete (No-Payment)\nCancelled",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "completion_date",
+   "fieldtype": "Date",
+   "label": "Completion Confirmation Date",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "completion_note",
+   "fieldtype": "Small Text",
+   "label": "Completion Reference / Note",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "no_payment_confirmed_on",
+   "fieldtype": "Datetime",
+   "label": "No-Payment Confirmed On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "no_payment_confirmed_by",
+   "fieldtype": "Link",
+   "label": "No-Payment Confirmed By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -620,7 +669,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-18 10:06:05.010964",
+ "modified": "2026-12-18 10:18:02.971225",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",

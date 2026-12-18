@@ -7,12 +7,13 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint
 
-from erpnext_thailand_localization.thai_vat.service import pp30_payment
+from erpnext_thailand_localization.thai_vat.service import pp30_payment, pp30_status
 
 
 class PP30Filing(Document):
 	def before_update_after_submit(self):
 		pp30_payment.validate_payment_link(self)
+		pp30_status.validate_completion_fields(self)
 
 	def before_cancel(self):
 		pp30_payment.before_cancel_filing(self)
@@ -91,6 +92,8 @@ class PP30Filing(Document):
 	# end: auto-generated types
 
 	def validate(self):
+		pp30_status.validate_completion_fields(self)
+		self.filing_status = pp30_status.get_status(self)
 		if self.use_branch_totals:
 			frappe.throw(_("Select VAT Entries instead of manual branch totals."))
 		from erpnext_thailand_localization.thai_vat.service.pp30_adjustment_accounting import (
@@ -147,6 +150,7 @@ class PP30Filing(Document):
 			calculate_additional_form(self, require_complete=True)
 
 	def on_submit(self):
+		pp30_status.update_status(self)
 		from erpnext_thailand_localization.thai_vat.service.pp30_ledger import post_gl_entries
 
 		if self.filing_type == "Regular Filing":
@@ -162,6 +166,7 @@ class PP30Filing(Document):
 			if journal.docstatus == 1:
 				journal.cancel()
 		self.ignore_linked_doctypes = ("GL Entry", "Payment Ledger Entry")
+		pp30_status.update_status(self)
 
 	def set_filing_title(self):
 		number = cint(self.additional_filing_number) if self.filing_type == "Additional Filing" else 0

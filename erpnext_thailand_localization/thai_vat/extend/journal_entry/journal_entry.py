@@ -3,6 +3,7 @@ from erpnext_thailand_localization.thai_vat.service import (
 	journal_entry,
 	pp30_adjustment_accounting,
 	pp30_payment,
+	pp30_status,
 )
 
 
@@ -14,6 +15,14 @@ class JournalEntryVATMixin(DocumentMixin):
 	def before_submit(self):
 		super().before_submit()
 		pp30_payment.validate_payment(self)
+
+	def on_submit(self):
+		super().on_submit()
+		pp30_status.update_payment_status(self)
+
+	def on_cancel(self):
+		super().on_cancel()
+		pp30_status.update_payment_status(self)
 
 	def before_cancel(self):
 		super().before_cancel()
