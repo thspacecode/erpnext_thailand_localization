@@ -5,13 +5,15 @@ from decimal import Decimal, InvalidOperation
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import cint
 
-from erpnext_thailand_localization.thai_vat.service import pp30_payment
+from erpnext_thailand_localization.thai_vat.service import pp30_payment, pp30_status
 
 
 class PP30Filing(Document):
 	def before_update_after_submit(self):
 		pp30_payment.validate_payment_link(self)
+		pp30_status.validate_completion_fields(self)
 
 	def before_cancel(self):
 		pp30_payment.before_cancel_filing(self)
@@ -54,6 +56,7 @@ class PP30Filing(Document):
 		exempt_sales: DF.Currency
 		filing_date: DF.Date | None
 		filing_timeliness: DF.Literal["", "Within Deadline", "After Deadline"]
+		filing_title: DF.Data | None
 		filing_type: DF.Literal["Regular Filing", "Additional Filing"]
 		input_vat: DF.Currency
 		no_accounting_entry_reason: DF.SmallText | None
@@ -89,6 +92,8 @@ class PP30Filing(Document):
 	# end: auto-generated types
 
 	def validate(self):
+		pp30_status.validate_completion_fields(self)
+		self.filing_status = pp30_status.get_status(self)
 		if self.use_branch_totals:
 			frappe.throw(_("Select VAT Entries instead of manual branch totals."))
 		from erpnext_thailand_localization.thai_vat.service.pp30_adjustment_accounting import (
@@ -100,6 +105,7 @@ class PP30Filing(Document):
 		self.set_company_details()
 		self.validate_establishments()
 		self.validate_taxpayer()
+		self.set_filing_title()
 		if self.filing_type == "Additional Filing":
 			self.filing_timeliness = None
 			from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form import (
@@ -130,6 +136,7 @@ class PP30Filing(Document):
 			self.calculate_from_entries()
 
 	def before_submit(self):
+		self.validate_duplicate_filing()
 		from erpnext_thailand_localization.thai_vat.service.pp30_adjustment_accounting import (
 			validate_accounting,
 		)
@@ -143,6 +150,7 @@ class PP30Filing(Document):
 			calculate_additional_form(self, require_complete=True)
 
 	def on_submit(self):
+		pp30_status.update_status(self)
 		from erpnext_thailand_localization.thai_vat.service.pp30_ledger import post_gl_entries
 
 		if self.filing_type == "Regular Filing":
@@ -158,6 +166,36 @@ class PP30Filing(Document):
 			if journal.docstatus == 1:
 				journal.cancel()
 		self.ignore_linked_doctypes = ("GL Entry", "Payment Ledger Entry")
+		pp30_status.update_status(self)
+
+	def set_filing_title(self):
+		number = cint(self.additional_filing_number) if self.filing_type == "Additional Filing" else 0
+		abbr = frappe.get_cached_value("Company", self.company, "abbr")
+		self.filing_title = (
+			f"PP30-{abbr}{str(self.branch_no).zfill(5)}-"
+			f"{cint(self.tax_year):04d}{cint(self.tax_month):02d}-{number}"
+		)
+
+	def validate_duplicate_filing(self):
+		company = frappe.qb.DocType("Company")
+		frappe.qb.from_(company).select(company.name).where(company.name == self.company).for_update().run()
+		filters = {
+			"name": ("!=", self.name),
+			"docstatus": 1,
+			"company": self.company,
+			"tax_year": self.tax_year,
+			"tax_month": self.tax_month,
+			"additional_filing_number": self.additional_filing_number,
+			"combined_filing": cint(self.combined_filing),
+		}
+		if not self.combined_filing:
+			filters["company_tax_address"] = self.company_tax_address
+		if frappe.db.get_value("PP30 Filing", filters, "name", for_update=True):
+			frappe.throw(
+				_(
+					"A submitted PP30 filing already exists for this taxpayer, scope, period and filing number."
+				)
+			)
 
 	def validate_filing_type(self):
 		if self.filing_type == "Additional Filing":

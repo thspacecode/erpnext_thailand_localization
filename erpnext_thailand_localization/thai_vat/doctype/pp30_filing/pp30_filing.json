@@ -2,7 +2,7 @@
  "actions": [],
  "allow_bulk_edit": 1,
  "allow_rename": 1,
- "autoname": "format:PP30-{YYYY}-{#####}",
+ "autoname": "hash",
  "creation": "2026-11-13 09:23:02.698162",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -10,6 +10,7 @@
   "details_tab",
   "filing_detail_section",
   "filing_date",
+  "filing_title",
   "filing_detail_column",
   "filing_timeliness",
   "taxpayer_section",
@@ -80,6 +81,11 @@
   "branches",
   "more_info_tab",
   "payment_section",
+  "filing_status",
+  "completion_date",
+  "completion_note",
+  "no_payment_confirmed_on",
+  "no_payment_confirmed_by",
   "payment_journal_entry",
   "notes_section",
   "remarks",
@@ -393,6 +399,7 @@
    "default": "Regular Filing",
    "fieldname": "filing_type",
    "fieldtype": "Select",
+   "in_list_view": 1,
    "label": "Filing Type",
    "options": "Regular Filing\nAdditional Filing",
    "reqd": 1
@@ -603,6 +610,58 @@
    "fieldname": "vat_refund_section",
    "fieldtype": "Section Break",
    "label": "VAT Refund"
+  },
+  {
+   "fieldname": "filing_title",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Filing Title",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "Draft",
+   "fieldname": "filing_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Filing Status",
+   "no_copy": 1,
+   "options": "Draft\nSubmitted\nComplete (Paid)\nComplete (No-Payment)\nCancelled",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "completion_date",
+   "fieldtype": "Date",
+   "label": "Completion Confirmation Date",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "completion_note",
+   "fieldtype": "Small Text",
+   "label": "Completion Reference / Note",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "no_payment_confirmed_on",
+   "fieldtype": "Datetime",
+   "label": "No-Payment Confirmed On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "no_payment_confirmed_by",
+   "fieldtype": "Link",
+   "label": "No-Payment Confirmed By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -610,11 +669,11 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-16 10:29:43.407459",
+ "modified": "2026-12-18 10:18:02.971225",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
- "naming_rule": "Expression (old style)",
+ "naming_rule": "Expression",
  "owner": "Administrator",
  "permissions": [
   {
@@ -663,8 +722,10 @@
  ],
  "row_format": "Dynamic",
  "rows_threshold_for_grid_search": 20,
+ "show_title_field_in_link": 1,
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
+ "title_field": "filing_title",
  "track_changes": 1
 }

@@ -4,6 +4,60 @@
 const pp30_selection = "erpnext_thailand_localization.thai_vat.doctype.pp30_filing.selection";
 
 frappe.ui.form.on("PP30 Filing", {
+	add_completion_actions(frm) {
+		if (frm.doc.docstatus !== 1 || !frm.perm.some((perm) => perm.submit)) return;
+		const service = "erpnext_thailand_localization.thai_vat.service.pp30_status";
+		const payable_fields =
+			frm.doc.filing_type === "Additional Filing"
+				? ["total_payable"]
+				: ["vat_payable", "surcharge", "penalty", "total_payable"];
+		if (
+			frm.doc.filing_status === "Submitted" &&
+			!payable_fields.some((field) => flt(frm.doc[field]) > 0)
+		) {
+			frm.page.set_primary_action(__("Mark Complete"), () => {
+				frappe.prompt(
+					[
+						{
+							fieldname: "confirmation_date",
+							fieldtype: "Date",
+							label: __("Confirmation Date"),
+							reqd: 1,
+							default: frappe.datetime.get_today(),
+						},
+						{
+							fieldname: "note",
+							fieldtype: "Small Text",
+							label: __("Confirmation Reference / Note"),
+							reqd: 1,
+						},
+					],
+					async (values) => {
+						await frappe.call({
+							method: `${service}.complete_no_payment`,
+							args: { name: frm.doc.name, ...values },
+						});
+						await frm.reload_doc();
+					},
+					__("Confirm No Payment Due")
+				);
+			});
+		}
+		if (frm.doc.filing_status === "Complete (No-Payment)") {
+			frm.add_custom_button(__("Undo No-Payment Completion"), () => {
+				frappe.prompt(
+					{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
+					async (values) => {
+						await frappe.call({
+							method: `${service}.undo_no_payment_completion`,
+							args: { name: frm.doc.name, reason: values.reason },
+						});
+						await frm.reload_doc();
+					}
+				);
+			});
+		}
+	},
 	async onload(frm) {
 		if (!frm.is_new()) return;
 		const { message } = await frappe.call({
@@ -119,6 +173,17 @@ frappe.ui.form.on("PP30 Filing", {
 	},
 	refresh(frm) {
 		update_allocation_visibility(frm);
+		frm.trigger("add_completion_actions");
+		if (frm.doc.filing_status) {
+			const colors = {
+				Draft: "red",
+				Submitted: "blue",
+				"Complete (Paid)": "green",
+				"Complete (No-Payment)": "green",
+				Cancelled: "gray",
+			};
+			frm.page.set_indicator(__(frm.doc.filing_status), colors[frm.doc.filing_status]);
+		}
 		if (frm.doc.docstatus === 1 && frm.doc.vat_payable > 0) {
 			if (frappe.model.can_create("Journal Entry")) {
 				frm.add_custom_button(
