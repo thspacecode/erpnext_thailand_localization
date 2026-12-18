@@ -341,6 +341,7 @@
   {
    "allow_on_submit": 1,
    "default": "0",
+   "depends_on": "eval:doc.non_deductible",
    "fieldname": "non_deductible",
    "fieldtype": "Check",
    "in_list_view": 1,
@@ -362,7 +363,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-18 16:05:33.473378",
+ "modified": "2026-12-18 16:19:28.931613",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Purchase VAT Entry",
