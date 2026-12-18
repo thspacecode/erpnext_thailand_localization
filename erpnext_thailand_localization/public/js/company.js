@@ -18,6 +18,7 @@ frappe.ui.form.on("Company", {
 		}));
 		for (const [fieldname, root_type, account_type] of [
 			["custom_vat_payable_account", "Liability", "Payable"],
+			["custom_non_deductible_purchase_vat_account", "Expense", "Expense Account"],
 			["custom_vat_credit_carried_forward_account", "Asset", "Tax"],
 		]) {
 			frm.set_query(fieldname, () => ({

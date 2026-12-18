@@ -26,6 +26,7 @@ class SetupAccountingDev(SetupAccounting):
 		self.purchase_template = self.make_vat_template("Purchase", "Input VAT - DM")
 		self.undue_sales_template = self.make_vat_template("Sales", "Undue Output VAT - DM", undue=True)
 		self.undue_purchase_template = self.make_vat_template("Purchase", "Undue Input VAT - DM", undue=True)
+		self.make_non_deductible_purchase_tax_template()
 		self.make_exempt_item_tax_template()
 
 	def update_company(self) -> None:
@@ -35,6 +36,7 @@ class SetupAccountingDev(SetupAccounting):
 				"tax_id": "0105555000001",
 				"custom_enable_vat": 1,
 				"custom_vat_payable_account": "VAT Payable - DM",
+				"custom_non_deductible_purchase_vat_account": "Non-claimable VAT Non-deductible Expense - DM",
 				"custom_vat_credit_carried_forward_account": "VAT Credit Carried Forward - DM",
 				"custom_sales_vat_templates": [
 					{"tax_template": self.sales_template.name},
@@ -90,6 +92,26 @@ class SetupAccountingDev(SetupAccounting):
 						"account_head": account,
 						"description": f"VAT {rate}%",
 						"rate": rate,
+						"add_deduct_tax": "Add",
+						"category": "Total",
+					}
+				],
+			},
+		)
+
+	def make_non_deductible_purchase_tax_template(self):
+		return self.insert_record(
+			"Purchase Taxes and Charges Template",
+			{
+				"title": "Thai Non-Deductible VAT",
+				"is_default": 0,
+				"company": self.company,
+				"taxes": [
+					{
+						"charge_type": "On Net Total",
+						"account_head": "Non-claimable VAT Non-deductible Expense - DM",
+						"description": "Non-deductible VAT 7%",
+						"rate": 7,
 						"add_deduct_tax": "Add",
 						"category": "Total",
 					}

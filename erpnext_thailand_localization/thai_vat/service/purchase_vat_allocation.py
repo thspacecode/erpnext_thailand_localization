@@ -53,18 +53,53 @@ def validate_expense_source(invoice):
 		frappe.throw(_("Purchase VAT pending allocation supports expense Purchase Invoices only."))
 
 
+def get_conversion_journal(entry):
+	"""Find the active conversion by its source link and exact VAT transfer accounts."""
+	if entry.is_new() or not entry.allocate_purchase_vat or entry.account == entry.pending_allocation_account:
+		return None
+	names = frappe.get_all(
+		"Journal Entry",
+		filters={
+			"custom_adjustment_reference_doctype": "Purchase VAT Entry",
+			"custom_adjustment_reference_document": entry.name,
+			"docstatus": 1,
+		},
+		pluck="name",
+	)
+	matches = []
+	for name in names:
+		journal = frappe.get_doc("Journal Entry", name)
+		if is_conversion_journal(journal, entry):
+			matches.append(journal)
+	if len(matches) != 1:
+		frappe.throw(_("Pending allocation requires exactly one submitted conversion Journal Entry."))
+	return matches[0]
+
+
+def is_conversion_journal(journal, entry):
+	"""Recognize a full two-account transfer, not an unrelated source adjustment."""
+	if journal.company != entry.company or len(journal.accounts) != 2:
+		return False
+	balances = {}
+	for row in journal.accounts:
+		balances[row.account] = balances.get(row.account, 0) + amount(row.debit) - amount(row.credit)
+	return balances == {
+		entry.pending_allocation_account: amount(entry.tax_amount),
+		entry.account: -amount(entry.tax_amount),
+	}
+
+
 def validate_entry(entry):
 	"""Keep the pending account snapshot tied to a supported source and conversion."""
 	if not entry.allocate_purchase_vat:
-		if entry.pending_allocation_account or entry.allocation_journal_entry:
+		if entry.pending_allocation_account:
 			frappe.throw(_("Pending allocation details require Allocate Purchase VAT."))
 		return
-	if entry.allocation_journal_entry and entry.is_new():
-		frappe.throw(_("Use Convert to Pending Allocation to link a conversion journal."))
+	journal = get_conversion_journal(entry)
 	invoice = frappe.get_doc(entry.voucher_type, entry.voucher_no)
 	invoice.check_permission("read")
 	validate_expense_source(invoice)
-	if not entry.allocation_journal_entry:
+	if not journal:
 		if not entry.auto_generated:
 			frappe.throw(_("Pending VAT recognition requires a generated Purchase Invoice source."))
 		if not entry.undue_vat_account:
@@ -76,35 +111,69 @@ def validate_entry(entry):
 		entry.pending_allocation_account = get_pending_account(
 			frappe.get_cached_doc("Company", entry.company)
 		)
-	if not entry.allocation_journal_entry:
+	if not journal:
 		pending = get_pending_account(frappe.get_cached_doc("Company", entry.company))
 		if entry.pending_allocation_account != pending:
 			frappe.throw(_("Pending allocation account must match the configured Company account."))
-	if entry.account != entry.pending_allocation_account and not entry.allocation_journal_entry:
+	if entry.account != entry.pending_allocation_account and not journal:
 		frappe.throw(_("Use Convert to Pending Allocation for recognized purchase VAT."))
+
+
+def is_filed(entry_name):
+	"""Check submitted PP30 selections and adjustments without hiding restricted filings."""
+	for child, filters in (
+		("PP30 Purchase Entry", {"vat_entry": entry_name}),
+		("PP30 Adjustment", {"source_doctype": "Purchase VAT Entry", "source_name": entry_name}),
+	):
+		parents = frappe.get_all(child, filters={**filters, "parenttype": "PP30 Filing"}, pluck="parent")
+		if parents and frappe.db.exists("PP30 Filing", {"name": ["in", parents], "docstatus": 1}):
+			return True
+	return False
 
 
 @frappe.whitelist()
 def convert_to_pending_allocation(source_name: str, posting_date: str | None = None):
 	"""Submit one dated conversion journal under the VAT Entry lock; never commit here."""
 	entry = frappe.get_doc("Purchase VAT Entry", source_name, for_update=True)
+	journal = build_conversion_journal(entry, posting_date)
+	entry.before_cancel()
+	journal.insert()
+	journal.submit()
+	entry.db_set({"allocate_purchase_vat": 1, "pending_allocation_account": journal.accounts[0].account})
+	return journal.name
+
+
+@frappe.whitelist()
+def preview_pending_allocation(source_name: str, posting_date: str | None = None):
+	"""Preview the conversion without posting or changing the VAT Entry."""
+	frappe.has_permission("Journal Entry", "create", throw=True)
+	frappe.has_permission("Journal Entry", "submit", throw=True)
+	entry = frappe.get_doc("Purchase VAT Entry", source_name)
+	journal = build_conversion_journal(entry, posting_date)
+	return {
+		"currency": entry.company_currency,
+		"accounts": [
+			{
+				"account": row.account,
+				"debit": row.debit_in_account_currency,
+				"credit": row.credit_in_account_currency,
+			}
+			for row in journal.accounts
+		],
+	}
+
+
+def build_conversion_journal(entry, posting_date):
+	"""Build the same unsaved conversion journal for preview and posting."""
 	entry.check_permission("write")
 	entry.check_permission("submit")
 	if entry.docstatus != 1:
 		frappe.throw(_("Select a submitted Purchase VAT Entry."))
+	if entry.non_deductible:
+		frappe.throw(_("Non-deductible VAT cannot be converted to pending allocation."))
 	if entry.allocate_purchase_vat:
 		frappe.throw(_("Purchase VAT Entry is already pending allocation."))
-	entry.before_cancel()
-	adjustments = frappe.get_all(
-		"PP30 Adjustment",
-		filters={
-			"source_doctype": "Purchase VAT Entry",
-			"source_name": entry.name,
-			"parenttype": "PP30 Filing",
-		},
-		pluck="parent",
-	)
-	if adjustments and frappe.db.exists("PP30 Filing", {"name": ["in", adjustments], "docstatus": 1}):
+	if is_filed(entry.name):
 		frappe.throw(_("Cancel the submitted PP30 before converting this VAT Entry."))
 	invoice = frappe.get_doc(entry.voucher_type, entry.voucher_no)
 	invoice.check_permission("read")
@@ -123,6 +192,8 @@ def convert_to_pending_allocation(source_name: str, posting_date: str | None = N
 		doctype="Journal Entry",
 		company=entry.company,
 		posting_date=posting_date,
+		custom_adjustment_reference_doctype="Purchase VAT Entry",
+		custom_adjustment_reference_document=entry.name,
 		user_remark=_("Pending allocation for Purchase VAT Entry {0}").format(entry.name),
 		accounts=[
 			dict(
@@ -133,39 +204,39 @@ def convert_to_pending_allocation(source_name: str, posting_date: str | None = N
 			)
 			for account, debit in ((pending, value), (entry.account, -value))
 		],
-	).insert()
-	journal.submit()
-	entry.db_set(
-		{
-			"allocate_purchase_vat": 1,
-			"pending_allocation_account": pending,
-			"allocation_journal_entry": journal.name,
-		}
 	)
-	return journal.name
+	return journal
 
 
 def before_cancel_journal_entry(journal):
-	"""Keep conversion accounting until its submitted VAT Entry is cancelled."""
+	"""Protect filed conversion accounting until the PP30 is cancelled."""
 	if not journal.name:
 		return
-	name = frappe.db.get_value("Purchase VAT Entry", {"allocation_journal_entry": journal.name}, "name")
-	if not name:
+	if journal.get("custom_adjustment_reference_doctype") != "Purchase VAT Entry":
 		return
-	entry = frappe.get_doc("Purchase VAT Entry", name, for_update=True)
-	if entry.docstatus == 1:
-		frappe.throw(
-			_("Cancel the Purchase VAT Entry before cancelling its pending allocation Journal Entry.")
-		)
-	journal.ignore_linked_doctypes = (*(journal.get("ignore_linked_doctypes") or ()), "Purchase VAT Entry")
+	entry = frappe.get_doc(
+		"Purchase VAT Entry", journal.custom_adjustment_reference_document, for_update=True
+	)
+	if not entry.allocate_purchase_vat or entry.account == entry.pending_allocation_account:
+		return
+	conversion = get_conversion_journal(entry)
+	if conversion.name == journal.name and is_filed(entry.name):
+		frappe.throw(_("Cancel the submitted PP30 before cancelling the pending allocation Journal Entry."))
 
 
-def cancel_conversion(entry):
-	"""Reverse the linked conversion through the normal journal cancellation lifecycle."""
-	if entry.allocation_journal_entry:
-		journal = frappe.get_doc("Journal Entry", entry.allocation_journal_entry, for_update=True)
-		if journal.docstatus == 1:
-			journal.cancel()
+def cancel_conversion(journal):
+	"""Restore regular input VAT after its conversion journal is cancelled."""
+	if journal.get("custom_adjustment_reference_doctype") != "Purchase VAT Entry":
+		return
+	entry = frappe.get_doc(
+		"Purchase VAT Entry", journal.custom_adjustment_reference_document, for_update=True
+	)
+	if (
+		entry.allocate_purchase_vat
+		and entry.account != entry.pending_allocation_account
+		and is_conversion_journal(journal, entry)
+	):
+		entry.db_set({"allocate_purchase_vat": 0, "pending_allocation_account": None})
 
 
 def get_allocation_gl_entries(entry, ratio, posting_date):
@@ -176,8 +247,8 @@ def get_allocation_gl_entries(entry, ratio, posting_date):
 	invoice.check_permission("read")
 	validate_expense_source(invoice)
 	date = entry.posting_date
-	if entry.allocation_journal_entry:
-		journal = frappe.get_doc("Journal Entry", entry.allocation_journal_entry)
+	journal = get_conversion_journal(entry)
+	if journal:
 		if journal.docstatus != 1:
 			frappe.throw(_("Pending allocation Journal Entry must be submitted."))
 		date = journal.posting_date

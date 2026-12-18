@@ -104,6 +104,8 @@ def validate_row(doc, row, seen):
 		frappe.throw(_("Adjust each whole VAT Entry only once per filing."))
 	seen.add(key)
 	entry = frappe.get_doc(doctype, row.source_name, for_update=True)
+	if doctype == "Purchase VAT Entry" and entry.get("non_deductible"):
+		frappe.throw(_("Non-deductible VAT cannot be selected in PP30."))
 	entry.check_permission("read")
 	addresses = (
 		[r.company_tax_address for r in doc.branches] if doc.combined_filing else [doc.company_tax_address]

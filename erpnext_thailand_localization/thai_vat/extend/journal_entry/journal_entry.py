@@ -1,6 +1,8 @@
 from erpnext_thailand_localization.mixins.document_mixin import DocumentMixin
 from erpnext_thailand_localization.thai_vat.service import (
+	adjustment_reference,
 	journal_entry,
+	non_deductible_vat,
 	pp30_adjustment_accounting,
 	pp30_payment,
 	pp30_status,
@@ -11,10 +13,14 @@ from erpnext_thailand_localization.thai_vat.service import (
 class JournalEntryVATMixin(DocumentMixin):
 	def validate(self):
 		super().validate()
+		non_deductible_vat.validate_journal(self)
+		adjustment_reference.validate_reference(self)
 		pp30_payment.validate_payment(self)
 
 	def before_submit(self):
 		super().before_submit()
+		non_deductible_vat.validate_journal(self)
+		adjustment_reference.validate_reference(self)
 		pp30_payment.validate_payment(self)
 
 	def on_submit(self):
@@ -23,6 +29,8 @@ class JournalEntryVATMixin(DocumentMixin):
 
 	def on_cancel(self):
 		super().on_cancel()
+		non_deductible_vat.cancel_journal(self)
+		purchase_vat_allocation.cancel_conversion(self)
 		pp30_status.update_payment_status(self)
 
 	def before_cancel(self):
