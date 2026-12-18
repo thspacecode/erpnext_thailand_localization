@@ -1,0 +1,9 @@
+{
+	"name": "erpnext-thailand-localization",
+	"private": true,
+	"scripts": {
+		"postinstall": "cd islands && yarn install",
+		"build": "cd islands && yarn build",
+		"dev": "cd islands && yarn dev"
+	}
+}

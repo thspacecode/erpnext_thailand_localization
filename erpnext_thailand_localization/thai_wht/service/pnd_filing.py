@@ -173,7 +173,7 @@ def add_purchase_withholding_tax_entry_to_filing(
 	eligible_items = get_eligible_items(
 		target_doc.doctype,
 		target_doc.company,
-		target_doc.tax_period,
+		str(target_doc.tax_period),
 		source_names=[source_name],
 	)
 	existing_items = {item.withholding_tax_entry_item for item in target_doc.items}

@@ -2,37 +2,61 @@
  "actions": [],
  "allow_bulk_edit": 1,
  "allow_rename": 1,
- "autoname": "format:PP30-{YYYY}-{#####}",
+ "autoname": "hash",
  "creation": "2026-11-13 09:23:02.698162",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "details_tab",
+  "filing_detail_section",
+  "filing_date",
+  "filing_title",
+  "filing_detail_column",
+  "filing_timeliness",
   "taxpayer_section",
   "company",
   "taxpayer_name",
   "tax_id",
   "taxpayer_column",
-  "branch_no",
   "company_tax_address",
+  "branch_no",
   "company_address_display",
+  "combined_filing",
+  "combined_approval_reference",
+  "combined_approval_date",
   "period_section",
   "tax_year",
-  "tax_month",
+  "filing_type",
   "period_column",
-  "filing_date",
-  "reference_no",
+  "tax_month",
+  "additional_filing_number",
+  "adjustments_tab",
+  "original_filing",
+  "adjustment_summary",
+  "additional_form_tab",
+  "additional_form_reasons_section",
   "amounts_tab",
   "amounts_section",
-  "use_branch_totals",
-  "branches",
+  "get_sales_vat_entry",
+  "sales_entries",
+  "sales_vat_adjustment",
+  "sales_summary_section",
   "sales_amount",
+  "sales_underdeclared_amount",
+  "purchases_overdeclared_amount",
   "zero_rated_sales",
   "exempt_sales",
   "taxable_sales",
-  "amounts_column",
   "output_vat",
+  "entries_tab",
+  "purchase_entries_section",
+  "get_purchase_vat_entry",
+  "purchase_entries",
+  "purchase_vat_adjustment",
+  "purchase_summary_section",
   "purchase_amount",
+  "purchases_underdeclared_amount",
+  "sales_overdeclared_amount",
   "input_vat",
   "settlement_section",
   "vat_payable_before_credit",
@@ -41,14 +65,34 @@
   "settlement_column",
   "vat_payable",
   "excess_vat",
+  "surcharge",
+  "penalty",
+  "total_payable",
+  "total_excess",
+  "vat_refund_section",
+  "request_refund",
+  "adjustment_accounting_section",
+  "adjustment_journal_entry",
+  "adjustment_without_accounting_entry",
+  "no_accounting_entry_reason",
+  "combined_filing_tab",
+  "branches_section",
+  "use_branch_totals",
+  "branches",
   "more_info_tab",
+  "payment_section",
+  "filing_status",
+  "completion_date",
+  "completion_note",
+  "no_payment_confirmed_on",
+  "no_payment_confirmed_by",
+  "payment_journal_entry",
   "notes_section",
   "remarks",
-  "connections_tab",
-  "entries_tab",
-  "purchase_entries",
-  "sales_entries",
-  "amended_from"
+  "others_section",
+  "reference_no",
+  "amended_from",
+  "connections_tab"
  ],
  "fields": [
   {
@@ -72,7 +116,7 @@
   {
    "fieldname": "taxpayer_name",
    "fieldtype": "Data",
-   "label": "Taxpayer Name",
+   "label": "Name",
    "read_only": 1,
    "reqd": 1
   },
@@ -100,7 +144,7 @@
   {
    "fieldname": "company_tax_address",
    "fieldtype": "Link",
-   "label": "Company Tax Address",
+   "label": "Company Address",
    "options": "Address",
    "reqd": 1
   },
@@ -129,6 +173,7 @@
    "fieldtype": "Column Break"
   },
   {
+   "default": "Today",
    "fieldname": "filing_date",
    "fieldtype": "Date",
    "label": "Filing Date"
@@ -141,26 +186,24 @@
   {
    "fieldname": "amounts_tab",
    "fieldtype": "Tab Break",
-   "label": "VAT Amounts"
+   "label": "Sales VAT"
   },
   {
-   "description": "Normal filings from submitted VAT Entries. Amounts are in THB. Additional filings and electronic submission are not supported.",
    "fieldname": "amounts_section",
-   "fieldtype": "Section Break",
-   "label": "Normal Filing Amounts"
+   "fieldtype": "Section Break"
   },
   {
    "default": "0",
    "fieldname": "use_branch_totals",
    "fieldtype": "Check",
    "hidden": 1,
-   "label": "Use Branch Totals"
+   "label": "Use Branch Totals",
+   "read_only": 1
   },
   {
-   "depends_on": "eval:doc.use_branch_totals",
+   "description": "Select establishments for combined filing. All amounts and address details are calculated from VAT Entries.",
    "fieldname": "branches",
    "fieldtype": "Table",
-   "hidden": 1,
    "label": "Branches",
    "options": "PP30 Branch"
   },
@@ -193,10 +236,6 @@
    "read_only": 1
   },
   {
-   "fieldname": "amounts_column",
-   "fieldtype": "Column Break"
-  },
-  {
    "fieldname": "output_vat",
    "fieldtype": "Currency",
    "label": "5. Output VAT",
@@ -219,8 +258,8 @@
   },
   {
    "fieldname": "settlement_section",
-   "fieldtype": "Section Break",
-   "label": "VAT Settlement (THB)"
+   "fieldtype": "Tab Break",
+   "label": "VAT Summary"
   },
   {
    "fieldname": "vat_payable_before_credit",
@@ -237,6 +276,7 @@
    "read_only": 1
   },
   {
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
    "fieldname": "carried_forward_credit",
    "fieldtype": "Currency",
    "label": "10. Credit Carried Forward",
@@ -244,19 +284,19 @@
   },
   {
    "fieldname": "settlement_column",
-   "fieldtype": "Column Break"
+   "fieldtype": "Section Break"
   },
   {
    "fieldname": "vat_payable",
    "fieldtype": "Currency",
-   "label": "VAT Payable After Credit",
+   "label": "11. VAT Payable After Credit",
    "precision": "2",
    "read_only": 1
   },
   {
    "fieldname": "excess_vat",
    "fieldtype": "Currency",
-   "label": "Excess VAT After Credit",
+   "label": "12. Excess VAT After Credit",
    "precision": "2",
    "read_only": 1
   },
@@ -285,18 +325,20 @@
   {
    "fieldname": "entries_tab",
    "fieldtype": "Tab Break",
-   "label": "VAT Entries"
+   "label": "Purchase VAT"
   },
   {
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
    "fieldname": "purchase_entries",
    "fieldtype": "Table",
-   "label": "Purchase VAT Entries",
+   "label": "Purchase VAT Entry",
    "options": "PP30 Purchase Entry"
   },
   {
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
    "fieldname": "sales_entries",
    "fieldtype": "Table",
-   "label": "Sales VAT Entries",
+   "label": "Sales VAT Entry",
    "options": "PP30 Sales Entry"
   },
   {
@@ -310,7 +352,315 @@
   {
    "fieldname": "company_address_display",
    "fieldtype": "Small Text",
-   "label": "Company Address",
+   "label": "Address",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "combined_filing",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Combined Filing"
+  },
+  {
+   "depends_on": "eval:doc.combined_filing",
+   "fieldname": "combined_approval_reference",
+   "fieldtype": "Data",
+   "label": "Combined Approval Reference",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.combined_filing",
+   "fieldname": "combined_approval_date",
+   "fieldtype": "Date",
+   "label": "Combined Approval Date",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "adjustments_tab",
+   "fieldtype": "Section Break",
+   "label": "Additional Filing"
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "original_filing",
+   "fieldtype": "Link",
+   "label": "Original Filing",
+   "mandatory_depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "options": "PP30 Filing"
+  },
+  {
+   "fieldname": "adjustment_summary",
+   "fieldtype": "Small Text",
+   "label": "Adjustment Summary"
+  },
+  {
+   "default": "Regular Filing",
+   "fieldname": "filing_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Filing Type",
+   "options": "Regular Filing\nAdditional Filing",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "additional_filing_number",
+   "fieldtype": "Int",
+   "label": "Additional Filing Number",
+   "mandatory_depends_on": "eval:doc.filing_type == \"Additional Filing\""
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
+   "fieldname": "get_sales_vat_entry",
+   "fieldtype": "Button",
+   "label": "Get Sales VAT Entry"
+  },
+  {
+   "fieldname": "sales_summary_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "purchase_entries_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
+   "fieldname": "get_purchase_vat_entry",
+   "fieldtype": "Button",
+   "label": "Get Purchase VAT Entry"
+  },
+  {
+   "fieldname": "purchase_summary_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "depends_on": "eval:doc.combined_filing",
+   "fieldname": "combined_filing_tab",
+   "fieldtype": "Tab Break",
+   "label": "Combined Filing"
+  },
+  {
+   "fieldname": "branches_section",
+   "fieldtype": "Section Break",
+   "label": "Branches"
+  },
+  {
+   "fieldname": "payment_section",
+   "fieldtype": "Section Break",
+   "label": "Payment"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "payment_journal_entry",
+   "fieldtype": "Link",
+   "label": "Payment Journal Entry",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "others_section",
+   "fieldtype": "Section Break",
+   "label": "Others"
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "adjustment_accounting_section",
+   "fieldtype": "Tab Break",
+   "label": "Adjustment Accounting"
+  },
+  {
+   "default": "0",
+   "fieldname": "adjustment_without_accounting_entry",
+   "fieldtype": "Check",
+   "label": "Adjustment Without Accounting Entry"
+  },
+  {
+   "depends_on": "eval:!doc.adjustment_without_accounting_entry",
+   "fieldname": "adjustment_journal_entry",
+   "fieldtype": "Link",
+   "label": "Adjustment Journal Entry",
+   "options": "Journal Entry"
+  },
+  {
+   "depends_on": "eval:doc.adjustment_without_accounting_entry",
+   "fieldname": "no_accounting_entry_reason",
+   "fieldtype": "Small Text",
+   "label": "No Accounting Entry Reason",
+   "mandatory_depends_on": "eval:doc.filing_type == \"Additional Filing\" && doc.adjustment_without_accounting_entry"
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "additional_form_tab",
+   "fieldtype": "Tab Break",
+   "label": "Additional Filing Form"
+  },
+  {
+   "description": "Sales and purchase summaries are calculated from VAT Adjustment rows. Surcharge and penalty require accountant review.",
+   "fieldname": "additional_form_reasons_section",
+   "fieldtype": "Section Break",
+   "label": "Additional Filing Form"
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "surcharge",
+   "fieldtype": "Currency",
+   "label": "13. Surcharge",
+   "options": "THB"
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "penalty",
+   "fieldtype": "Currency",
+   "label": "14. Penalty",
+   "options": "THB"
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "total_payable",
+   "fieldtype": "Currency",
+   "label": "15. Total Payable Including Surcharge and Penalty",
+   "options": "THB",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "total_excess",
+   "fieldtype": "Currency",
+   "label": "16. Excess After Surcharge and Penalty",
+   "options": "THB",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "sales_underdeclared_amount",
+   "fieldtype": "Currency",
+   "label": "1.1 Underdeclared Sales",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "purchases_overdeclared_amount",
+   "fieldtype": "Currency",
+   "label": "1.2 Overdeclared Purchases",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "purchases_underdeclared_amount",
+   "fieldtype": "Currency",
+   "label": "6.1 Underdeclared Purchases",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "sales_overdeclared_amount",
+   "fieldtype": "Currency",
+   "label": "6.2 Overdeclared Sales",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "sales_vat_adjustment",
+   "fieldtype": "Table",
+   "label": "Sales VAT Adjustment",
+   "options": "PP30 Adjustment"
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "purchase_vat_adjustment",
+   "fieldtype": "Table",
+   "label": "Purchase VAT Adjustment",
+   "options": "PP30 Adjustment"
+  },
+  {
+   "fieldname": "filing_detail_section",
+   "fieldtype": "Section Break",
+   "label": "Filing Detail"
+  },
+  {
+   "fieldname": "filing_detail_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
+   "fieldname": "filing_timeliness",
+   "fieldtype": "Select",
+   "label": "Filing Timeliness",
+   "options": "\nWithin Deadline\nAfter Deadline"
+  },
+  {
+   "default": "0",
+   "fieldname": "request_refund",
+   "fieldtype": "Check",
+   "label": "Request Refund"
+  },
+  {
+   "fieldname": "vat_refund_section",
+   "fieldtype": "Section Break",
+   "label": "VAT Refund"
+  },
+  {
+   "fieldname": "filing_title",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Filing Title",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "Draft",
+   "fieldname": "filing_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Filing Status",
+   "no_copy": 1,
+   "options": "Draft\nSubmitted\nComplete (Paid)\nComplete (No-Payment)\nCancelled",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "completion_date",
+   "fieldtype": "Date",
+   "label": "Completion Confirmation Date",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "completion_note",
+   "fieldtype": "Small Text",
+   "label": "Completion Reference / Note",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "no_payment_confirmed_on",
+   "fieldtype": "Datetime",
+   "label": "No-Payment Confirmed On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "no_payment_confirmed_by",
+   "fieldtype": "Link",
+   "label": "No-Payment Confirmed By",
+   "no_copy": 1,
+   "options": "User",
    "read_only": 1
   }
  ],
@@ -319,11 +669,11 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-03 11:30:34.377966",
+ "modified": "2026-12-18 10:18:02.971225",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",
- "naming_rule": "Expression (old style)",
+ "naming_rule": "Expression",
  "owner": "Administrator",
  "permissions": [
   {
@@ -372,8 +722,10 @@
  ],
  "row_format": "Dynamic",
  "rows_threshold_for_grid_search": 20,
+ "show_title_field_in_link": 1,
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
+ "title_field": "filing_title",
  "track_changes": 1
 }

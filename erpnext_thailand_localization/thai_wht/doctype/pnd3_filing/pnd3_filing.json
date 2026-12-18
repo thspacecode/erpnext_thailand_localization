@@ -141,7 +141,7 @@
    "reqd": 1
   },
   {
-   "fetch_from": "company_address.branch_code",
+   "fetch_from": "company_address.custom_branch_code",
    "fieldname": "company_branch_code",
    "fieldtype": "Data",
    "label": "Company Branch Code",
@@ -337,8 +337,9 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-08-16 16:19:34.366156",
+ "modified": "2026-12-08 16:13:27.675269",
  "modified_by": "Administrator",
  "module": "Thai WHT",
  "name": "PND3 Filing",

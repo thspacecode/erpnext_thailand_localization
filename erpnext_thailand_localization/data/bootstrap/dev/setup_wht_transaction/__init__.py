@@ -1,0 +1,283 @@
+from typing import TYPE_CHECKING
+
+import frappe
+from erpnext.controllers.accounts_controller import get_taxes_and_charges
+from frappe.utils import add_days, add_months, flt, get_first_day, getdate
+from frappe.utils.file_manager import save_file
+
+from erpnext_thailand_localization.data.abc import Report
+from erpnext_thailand_localization.data.bootstrap.abc.setup_transaction import InvoiceItem, SetupTransaction
+from erpnext_thailand_localization.tests.factories import (
+	PurchaseInvoiceFactory,
+	SalesInvoiceFactory,
+)
+from erpnext_thailand_localization.thai_wht.doctype.purchase_wht_entry.purchase_wht_entry import (
+	make_purchase_withholding_tax_entry,
+)
+from erpnext_thailand_localization.thai_wht.doctype.sales_wht_entry.sales_wht_entry import (
+	make_sales_withholding_tax_entry,
+)
+from erpnext_thailand_localization.thai_wht.service.pnd_filing import (
+	add_purchase_withholding_tax_entry_to_filing,
+)
+from erpnext_thailand_localization.thai_wht.service.withholding_tax import (
+	is_withholding_tax_payer_eligible,
+)
+
+if TYPE_CHECKING:
+	from erpnext.accounts.doctype.payment_entry.payment_entry import PaymentEntry
+	from erpnext.accounts.doctype.purchase_invoice.purchase_invoice import PurchaseInvoice
+	from erpnext.accounts.doctype.sales_invoice.sales_invoice import SalesInvoice
+	from frappe.utils import DateTimeLikeObject
+
+	from erpnext_thailand_localization.thai_wht.controller.pnd_filing import PNDFiling
+	from erpnext_thailand_localization.thai_wht.doctype.purchase_wht_entry.purchase_wht_entry import (
+		PurchaseWHTEntry,
+	)
+	from erpnext_thailand_localization.thai_wht.doctype.sales_wht_entry.sales_wht_entry import (
+		SalesWHTEntry,
+	)
+
+
+class SetupWhtTransaction(SetupTransaction):
+	"""Create development WHT transactions once on a fresh site."""
+
+	def __init__(self):
+		super().__init__(company="Dunder Mifflin")
+
+	def make(self) -> Report:
+		sales_invoices = self.make_sales_invoice()
+		for invoice in sales_invoices:
+			# Keep Vance Refrigeration as an unpaid sales invoice scenario.
+			if invoice.customer == "Vance Refrigeration":
+				continue
+			payment_entry = self.make_payment_entry(invoice, invoice.posting_date)
+			self.make_sales_withholding_tax_entry(invoice, payment_entry)
+
+		purchase_invoices = self.make_purchase_invoice()
+		purchase_entries = {}
+		for invoice in purchase_invoices:
+			# Keep one Aaron Grandy purchase invoice unpaid for payment-entry development.
+			if invoice.bill_no == "AG-LEGAL-CONSULTING-UNPAID-001":
+				continue
+			payment_entry = self.make_payment_entry(invoice, invoice.posting_date)
+			purchase_entries[invoice.bill_no] = self.make_purchase_withholding_tax_entry(payment_entry)
+
+		two_months_ago = self.get_month_date(-2)
+		period_key = getdate(two_months_ago).strftime("%Y-%m")
+		self.make_pnd_filing(
+			"PND3 Filing",
+			two_months_ago,
+			[purchase_entries[f"AG-LEGAL-CONSULTING-{period_key}"]],
+		)
+		self.make_pnd_filing(
+			"PND53 Filing",
+			two_months_ago,
+			[purchase_entries[f"HPC-DELIVERY-SERVICE-{period_key}"]],
+		)
+
+		return self.report
+
+	def make_sales_invoice(self) -> list["SalesInvoice"]:
+		two_months_ago = self.get_month_date(-2)
+		previous_month = self.get_month_date(-1)
+		current_month = getdate(self.now)
+		return [
+			self.make_sales_invoice_record(
+				customer="Dunmore High School",
+				po_no="DM-MOCK-DUNMORE-PAPER-DELIVERY",
+				posting_date=current_month,
+				items=[
+					self.invoice_item("DM-PREMIUM-COPY-PAPER", 10000),
+					self.invoice_item("DELIVERY-SERVICE", 12000),
+				],
+			),
+			self.make_sales_invoice_record(
+				customer="Vance Refrigeration",
+				po_no="DM-MOCK-VANCE-WAREHOUSE-RENT",
+				posting_date=current_month,
+				items=[self.invoice_item("WAREHOUSE-RENT", 12000)],
+			),
+			self.make_sales_invoice_record(
+				customer="Lackawanna County",
+				po_no=f"DM-MOCK-LACKAWANNA-DELIVERY-{two_months_ago:%Y-%m}",
+				posting_date=two_months_ago,
+				items=[self.invoice_item("DELIVERY-SERVICE", 18000)],
+			),
+			self.make_sales_invoice_record(
+				customer="Mr. Deckert",
+				po_no=f"DM-MOCK-DECKERT-WAREHOUSE-RENT-{previous_month:%Y-%m}",
+				posting_date=previous_month,
+				items=[self.invoice_item("WAREHOUSE-RENT", 14000)],
+			),
+			self.make_sales_invoice_record(
+				customer="Phil Maguire",
+				po_no=f"DM-MOCK-MAGUIRE-AUDIT-{current_month:%Y-%m}",
+				posting_date=current_month,
+				items=[self.invoice_item("AUDIT-FEE", 9000)],
+			),
+		]
+
+	def make_purchase_invoice(self) -> list["PurchaseInvoice"]:
+		two_months_ago = self.get_month_date(-2)
+		previous_month = self.get_month_date(-1)
+		current_month = getdate(self.now)
+		return [
+			self.make_purchase_invoice_record(
+				supplier="Aaron Grandy",
+				bill_no="AG-LEGAL-CONSULTING-UNPAID-001",
+				posting_date=current_month,
+				items=[self.invoice_item("LEGAL-CONSULTING-SERVICE", 5000)],
+			),
+			self.make_purchase_invoice_record(
+				supplier="Aaron Grandy",
+				bill_no="AG-LEGAL-CONSULTING-PAID-001",
+				posting_date=current_month,
+				items=[self.invoice_item("LEGAL-CONSULTING-SERVICE", 5000)],
+			),
+			self.make_purchase_invoice_record(
+				supplier="Aaron Grandy",
+				bill_no=f"AG-LEGAL-CONSULTING-{two_months_ago:%Y-%m}",
+				posting_date=two_months_ago,
+				items=[self.invoice_item("LEGAL-CONSULTING-SERVICE", 7500)],
+			),
+			self.make_purchase_invoice_record(
+				supplier="Hammermill Paper Company",
+				bill_no=f"HPC-DELIVERY-SERVICE-{two_months_ago:%Y-%m}",
+				posting_date=two_months_ago,
+				items=[self.invoice_item("DELIVERY-SERVICE", 18000)],
+			),
+			self.make_purchase_invoice_record(
+				supplier="Aaron Grandy",
+				bill_no=f"AG-AUDIT-FEE-{previous_month:%Y-%m}",
+				posting_date=previous_month,
+				items=[self.invoice_item("AUDIT-FEE", 9000)],
+			),
+			self.make_purchase_invoice_record(
+				supplier="Serenity by Jan",
+				bill_no=f"SBJ-WAREHOUSE-RENT-{previous_month:%Y-%m}",
+				posting_date=previous_month,
+				items=[self.invoice_item("WAREHOUSE-RENT", 24000)],
+			),
+			self.make_purchase_invoice_record(
+				supplier="Athlead",
+				bill_no=f"ATHLEAD-INSTALLATION-{current_month:%Y-%m}",
+				posting_date=current_month,
+				items=[self.invoice_item("INSTALLATION-SERVICE", 30000)],
+			),
+		]
+
+	def make_sales_invoice_record(
+		self,
+		customer: str,
+		po_no: str,
+		posting_date: "DateTimeLikeObject",
+		items: list[InvoiceItem],
+	) -> "SalesInvoice":
+		invoice = SalesInvoiceFactory.create(
+			taxes_and_charges="Thai VAT Regular - DM",
+			taxes=get_taxes_and_charges("Sales Taxes and Charges Template", "Thai VAT Regular - DM"),
+			customer=customer,
+			po_no=po_no,
+			set_posting_time=1,
+			posting_date=posting_date,
+			due_date=add_days(posting_date, 30),
+			remarks=f"Dunder Mifflin mock invoice: {po_no}",
+			items=items,
+			submit=True,
+		)
+		self.record_change("created", invoice.doctype, invoice.name)
+		return invoice
+
+	def make_purchase_invoice_record(
+		self,
+		supplier: str,
+		bill_no: str,
+		posting_date: "DateTimeLikeObject",
+		items: list[InvoiceItem],
+	) -> "PurchaseInvoice":
+		invoice = PurchaseInvoiceFactory.create(
+			supplier=supplier,
+			bill_no=bill_no,
+			set_posting_time=1,
+			bill_date=posting_date,
+			posting_date=posting_date,
+			due_date=add_days(posting_date, 30),
+			remarks=f"Dunder Mifflin mock purchase: {bill_no}",
+			items=items,
+			submit=True,
+		)
+		self.record_change("created", invoice.doctype, invoice.name)
+		return invoice
+
+	def make_purchase_withholding_tax_entry(self, payment_entry: "PaymentEntry") -> "PurchaseWHTEntry":
+		doc = make_purchase_withholding_tax_entry(payment_entry.name)
+		doc.naming_series = "PWHT-.YYYY.-.#####"
+		doc.insert()
+		doc.submit()
+		self.record_change("created", doc.doctype, doc.name)
+		return doc
+
+	def make_sales_withholding_tax_entry(
+		self,
+		invoice: "SalesInvoice",
+		payment_entry: "PaymentEntry",
+	) -> "SalesWHTEntry | None":
+		"""Create certificates only for customers eligible to withhold tax."""
+		if not is_withholding_tax_payer_eligible("Customer", invoice.customer, invoice.company):
+			return None
+		certificate_number = f"SWHT-{invoice.po_no}"
+		doc = make_sales_withholding_tax_entry(payment_entry.name)
+		doc.naming_series = "SWHT-.YYYY.-.#####"
+		doc.certificate_number = certificate_number
+		doc.customer_address = doc.customer_address or invoice.customer_address
+		doc.insert()
+
+		certificate_content = (
+			"MOCK THAI WITHHOLDING TAX CERTIFICATE\n"
+			f"Certificate Number: {certificate_number}\n"
+			f"Customer: {invoice.customer}\n"
+			f"Payment Entry: {payment_entry.name}\n"
+			f"Withholding Tax Base: THB {flt(doc.total_base_amount):,.2f}\n"
+			f"Withholding Tax Amount: THB {flt(doc.total_tax_amount):,.2f}\n"
+		).encode()
+		certificate_file = save_file(
+			f"{certificate_number}.txt",
+			certificate_content,
+			doc.doctype,
+			doc.name,
+			is_private=1,
+		)
+		doc.certificate_attachment = certificate_file.file_url
+		doc.save()
+		doc.submit()
+		self.record_change("created", doc.doctype, doc.name)
+		return doc
+
+	def make_pnd_filing(
+		self,
+		doctype: str,
+		tax_period: "DateTimeLikeObject",
+		sources: list["PurchaseWHTEntry"],
+	) -> "PNDFiling":
+		tax_period = get_first_day(getdate(tax_period))
+		filing = frappe.new_doc(doctype)
+		filing.update(
+			{
+				"company": self.company,
+				"company_address": self.company_address,
+				"tax_period": tax_period,
+				"filing_type": "Normal",
+				"legal_basis": "Section 3 Tredecim",
+				"filing_status": "Filed",
+				"filed_date": add_days(add_months(tax_period, 1), 6),
+				"filing_reference": f"MOCK-{doctype}-{tax_period:%Y-%m}",
+				"filing_notes": "Development filing generated by bootstrap_dev_data.",
+			}
+		)
+		for source in sources:
+			filing = add_purchase_withholding_tax_entry_to_filing(source.name, filing)
+		filing.insert()
+		filing.submit()
+		self.record_change("created", filing.doctype, filing.name)
+		return filing

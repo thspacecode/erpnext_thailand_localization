@@ -78,7 +78,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ steps.yarn-cache-dir.outputs.dir }}
-          key: ${{ runner.os }}-yarn-${{ hashFiles('tests/ui/yarn.lock') }}
+          key: ${{ runner.os }}-yarn-${{ hashFiles('tests/yarn.lock') }}
           restore-keys: |
             ${{ runner.os }}-yarn-
 
@@ -109,19 +109,21 @@ jobs:
 
       - name: Bootstrap test master data
         working-directory: /home/runner/frappe-bench
-        run: bench --site test_site execute erpnext_thailand_localization.data.test_data.bootstrap_test_master_data
+        run: bench --site test_site execute erpnext_thailand_localization.data.bootstrap.dev.bootstrap.execute
         env:
           CI: 'Yes'
 
       - name: Install Playwright
-        working-directory: /home/runner/frappe-bench/apps/erpnext_thailand_localization/tests/ui
+        working-directory: /home/runner/frappe-bench/apps/erpnext_thailand_localization/tests
         run: |
           yarn install --frozen-lockfile
           yarn playwright install --with-deps chromium
 
       - name: Run Playwright tests
-        working-directory: /home/runner/frappe-bench/apps/erpnext_thailand_localization/tests/ui
-        run: yarn test:ui
+        working-directory: /home/runner/frappe-bench/apps/erpnext_thailand_localization/tests
+        run: |
+          yarn test:ui
+          yarn test:bdd
         env:
           CI: 'Yes'
 
@@ -130,5 +132,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: /home/runner/frappe-bench/apps/erpnext_thailand_localization/tests/ui/playwright-report/
+          path: /home/runner/frappe-bench/apps/erpnext_thailand_localization/tests/playwright-report/
           retention-days: 14

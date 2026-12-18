@@ -1,0 +1,289 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "creation": "2026-12-15 11:21:53.505402",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "reason_section",
+  "action",
+  "source_section",
+  "source_doctype",
+  "source_column",
+  "source_name",
+  "adjustment_reason_section",
+  "explanation",
+  "direction",
+  "reason",
+  "evidence_attachment",
+  "source_tax_category",
+  "prior_column",
+  "prior_filing",
+  "prior_row_id",
+  "select_prior_row",
+  "amounts_section",
+  "before_tax_category",
+  "before_tax_base",
+  "before_vat",
+  "before_claimable_vat",
+  "after_column",
+  "after_tax_category",
+  "after_tax_base",
+  "after_vat",
+  "after_claimable_vat",
+  "delta_section",
+  "tax_base_delta",
+  "vat_delta",
+  "claimable_vat_delta",
+  "taxable_base_delta",
+  "zero_rated_base_delta",
+  "exempt_base_delta"
+ ],
+ "fields": [
+  {
+   "fieldname": "reason_section",
+   "fieldtype": "Section Break",
+   "label": "Action"
+  },
+  {
+   "fieldname": "direction",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Direction",
+   "options": "Sales\nPurchase"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Reason",
+   "options": "Omitted Document\nIncorrect Reported Amount\nDuplicate Reporting\nIncorrect Tax Category\nDisallowed Input VAT\nIncorrect Input VAT Allocation\nWrong Tax Period\nOther"
+  },
+  {
+   "fieldname": "explanation",
+   "fieldtype": "Small Text",
+   "label": "Adjustment Reason"
+  },
+  {
+   "fieldname": "evidence_attachment",
+   "fieldtype": "Attach",
+   "hidden": 1,
+   "label": "Evidence Attachment"
+  },
+  {
+   "fieldname": "source_section",
+   "fieldtype": "Section Break",
+   "label": "Source Document"
+  },
+  {
+   "fieldname": "source_doctype",
+   "fieldtype": "Link",
+   "label": "Source DocType",
+   "options": "DocType",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "source_name",
+   "fieldtype": "Dynamic Link",
+   "in_list_view": 1,
+   "label": "Source Name",
+   "options": "source_doctype",
+   "reqd": 1
+  },
+  {
+   "fieldname": "prior_column",
+   "fieldtype": "Column Break",
+   "hidden": 1,
+   "label": "Prior Column"
+  },
+  {
+   "fieldname": "prior_filing",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Prior Filing",
+   "options": "PP30 Filing"
+  },
+  {
+   "fieldname": "prior_row_id",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Prior Row Id",
+   "read_only": 1
+  },
+  {
+   "fieldname": "select_prior_row",
+   "fieldtype": "Button",
+   "hidden": 1,
+   "label": "Select Previously Filed Row"
+  },
+  {
+   "fieldname": "amounts_section",
+   "fieldtype": "Section Break",
+   "hidden": 1,
+   "label": "Before Correction"
+  },
+  {
+   "fieldname": "before_tax_category",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Before Tax Category",
+   "options": "\nTaxable\nZero Rated\nExempt",
+   "read_only": 1
+  },
+  {
+   "fieldname": "before_tax_base",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "Before Tax Base",
+   "options": "THB",
+   "read_only": 1
+  },
+  {
+   "fieldname": "before_vat",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "Before Vat",
+   "options": "THB",
+   "read_only": 1
+  },
+  {
+   "fieldname": "before_claimable_vat",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "Before Claimable Vat",
+   "options": "THB",
+   "read_only": 1
+  },
+  {
+   "fieldname": "after_column",
+   "fieldtype": "Column Break",
+   "hidden": 1,
+   "label": "After Column"
+  },
+  {
+   "fieldname": "after_tax_category",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "After Tax Category",
+   "options": "Taxable\nZero Rated\nExempt"
+  },
+  {
+   "fieldname": "after_tax_base",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "After Tax Base",
+   "options": "THB"
+  },
+  {
+   "fieldname": "after_vat",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "After Vat",
+   "options": "THB"
+  },
+  {
+   "fieldname": "after_claimable_vat",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "After Claimable Vat",
+   "options": "THB"
+  },
+  {
+   "fieldname": "delta_section",
+   "fieldtype": "Section Break",
+   "hidden": 1,
+   "label": "Entry Amounts (Signed)"
+  },
+  {
+   "fieldname": "tax_base_delta",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "Tax Base Delta",
+   "options": "THB",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vat_delta",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "Vat Delta",
+   "options": "THB",
+   "read_only": 1
+  },
+  {
+   "fieldname": "claimable_vat_delta",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "Claimable Vat Delta",
+   "options": "THB",
+   "read_only": 1
+  },
+  {
+   "description": "Sales only. Add one row for each changed VAT category in the source document.",
+   "fieldname": "source_tax_category",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Source VAT Category",
+   "options": "Taxable\nZero Rated\nExempt"
+  },
+  {
+   "fieldname": "action",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Action",
+   "options": "Add Sales VAT\nRemove Purchase VAT\nAdd Purchase VAT\nRemove Sales VAT",
+   "reqd": 1
+  },
+  {
+   "fieldname": "taxable_base_delta",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "Taxable Sales Base",
+   "options": "THB",
+   "read_only": 1
+  },
+  {
+   "fieldname": "zero_rated_base_delta",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "Zero Rated Sales Base",
+   "options": "THB",
+   "read_only": 1
+  },
+  {
+   "fieldname": "exempt_base_delta",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "Exempt Sales Base",
+   "options": "THB",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "adjustment_reason_section",
+   "fieldtype": "Section Break"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-16 10:28:51.786479",
+ "modified_by": "Administrator",
+ "module": "Thai VAT",
+ "name": "PP30 Adjustment",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -9,7 +9,7 @@ from frappe import _
 from frappe.utils import getdate, nowdate
 
 if TYPE_CHECKING:
-	from erpnext_thailand_localization.thai_wht.model.pnd_filing import PNDFiling
+	from erpnext_thailand_localization.thai_wht.controller.pnd_filing import PNDFiling
 
 
 @frappe.whitelist()

@@ -1,6 +1,5 @@
-from erpnext_thailand_localization.data.abc import Report
-from erpnext_thailand_localization.data.initial_data import SetupInitialData
+from erpnext_thailand_localization.data.initial_fixtures.install_initial_fixtures import execute
 
 
-def after_install() -> Report:
-	return SetupInitialData().make()
+def after_install():
+	return execute()

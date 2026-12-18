@@ -1,0 +1,21 @@
+{
+ "action": "Go to Page",
+ "action_label": "Review setup",
+ "creation": "2026-12-04 13:35:24.129789",
+ "description": "For applicable Customers and Suppliers, set:\n\n- Tax ID\n- Thai Withholding Tax Category\n\nReview both the Customer and Supplier lists. Use the category that matches each legal taxpayer.",
+ "docstatus": 0,
+ "doctype": "Onboarding Step",
+ "idx": 0,
+ "is_complete": 0,
+ "is_single": 0,
+ "is_skipped": 0,
+ "modified": "2026-12-04 15:08:40.112240",
+ "modified_by": "Administrator",
+ "name": "Thai Setup Party Tax Details",
+ "owner": "Administrator",
+ "path": "List/Supplier",
+ "show_form_tour": 0,
+ "show_full_form": 0,
+ "title": "Set Customer and Supplier tax details",
+ "validate_action": 0
+}

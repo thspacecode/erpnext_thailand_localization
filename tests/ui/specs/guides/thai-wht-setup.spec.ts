@@ -27,18 +27,18 @@ test.describe("Set up Thai withholding tax", () => {
 			await page.setViewportSize({ width: 1440, height: 900 });
 			await desk.goToDoc("Company", THAI_WHT_SETUP.company.name);
 			await form.openTab("Thai Tax");
-			await form.expectChecked("enable_sales_withholding_tax");
+			await form.expectChecked("custom_enable_sales_withholding_tax");
 			await form.expectValue(
-				"sales_withholding_tax_account",
+				"custom_sales_withholding_tax_account",
 				THAI_WHT_SETUP.company.salesAccount,
 			);
-			await form.expectChecked("enable_purchase_withholding_tax");
+			await form.expectChecked("custom_enable_purchase_withholding_tax");
 			await form.expectValue(
-				"purchase_withholding_tax_pnd3_account",
+				"custom_purchase_withholding_tax_pnd3_account",
 				THAI_WHT_SETUP.company.purchasePnd3Account,
 			);
 			await form.expectValue(
-				"purchase_withholding_tax_pnd53_account",
+				"custom_purchase_withholding_tax_pnd53_account",
 				THAI_WHT_SETUP.company.purchasePnd53Account,
 			);
 			await expectScreenshot("company-thai-tax.png", screenshotOptions);

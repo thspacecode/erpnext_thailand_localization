@@ -1,6 +1,6 @@
-// Copyright (c) 2026, SpaceCode Co., Ltd. and contributors
-// For license information, please see license.txt
-
-/* global erpnext_thailand_localization */
-
-frappe.ui.form.on("PND3 Filing", erpnext_thailand_localization.thai_wht.pnd_filing);
+frappe.ui.form.on("PND3 Filing", {
+	setup(frm) {
+		frm.script_manager.make(erpnext_thailand_localization.PNDFilingController);
+		frm.cscript.setup();
+	},
+});

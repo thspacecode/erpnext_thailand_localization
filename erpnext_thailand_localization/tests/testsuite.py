@@ -2,6 +2,7 @@ import unittest
 import uuid
 from collections.abc import Callable, Iterator, MutableMapping
 from contextlib import contextmanager
+from functools import cache
 from typing import TYPE_CHECKING, Any
 
 import frappe
@@ -11,6 +12,14 @@ from erpnext_thailand_localization.types import Json
 
 if TYPE_CHECKING:
 	from frappe.model.document import Document
+
+
+@cache
+def prepare_app(site: str, app: str) -> None:
+	"""Run app test hooks once per site and app, before test transactions."""
+	for hook in frappe.get_hooks("before_tests", app_name=app):
+		frappe.get_attr(hook)()
+	frappe.db.commit()
 
 
 class ERPNextThaiTestSuite(unittest.TestCase):
@@ -31,6 +40,9 @@ class ERPNextThaiTestSuite(unittest.TestCase):
 
 	@classmethod
 	def setUpClass(cls) -> None:
+		"""Prepare committed bootstrap data before individual test rollbacks."""
+		super().setUpClass()
+		prepare_app(frappe.local.site, cls.__module__.split(".")[0])
 		cls.globalTestRecords = {}
 
 	def tearDown(self) -> None:

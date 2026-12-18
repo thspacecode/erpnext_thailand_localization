@@ -1,11 +1,99 @@
 from decimal import Decimal
+from unittest import TestCase
+from unittest.mock import patch
 
 import frappe
 
-from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 
+class TestPP30Filing(TestCase):
+	@patch("frappe.get_cached_value", return_value="XX")
+	def test_set_filing_title(self, get_cached_value):
+		"""Include company, padded branch and tax period without changing the ID."""
+		# Arrange: A draft uses a stable internal ID and a Buddhist Era tax year.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing",
+			name="random-id",
+			company="Example",
+			branch_no="0",
+			tax_year=2569,
+			tax_month="01",
+			filing_type="Regular Filing",
+			additional_filing_number=9,
+		)
+		# Act and assert: Regular filings always display zero.
+		doc.set_filing_title()
+		self.assertEqual(doc.filing_title, "PP30-XX00000-256901-0")
+		get_cached_value.assert_called_with("Company", "Example", "abbr")
+		self.assertEqual(doc.name, "random-id")
+		# Act and assert: Editing the draft updates its title, not its ID.
+		doc.filing_type = "Additional Filing"
+		doc.additional_filing_number = 1
+		doc.tax_month = "02"
+		doc.branch_no = "12"
+		doc.set_filing_title()
+		self.assertEqual(doc.filing_title, "PP30-XX00012-256902-1")
+		self.assertEqual(doc.name, "random-id")
 
-class TestPP30Filing(ERPNextThaiTestSuite):
+	def test_validate_duplicate_filing(self):
+		"""Scope the submission check by taxpayer, period, number and branch mode."""
+		# Arrange: Mock persistence only; this does not test concurrent transactions.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing",
+			name="draft-id",
+			company="Example",
+			company_tax_address="Branch A",
+			tax_year=2569,
+			tax_month="01",
+			additional_filing_number=0,
+			combined_filing=0,
+		)
+		with patch("frappe.qb.from_") as query, patch("frappe.db.get_value", return_value=None) as exists:
+			# Act and assert: A branch filing checks submitted records only.
+			doc.validate_duplicate_filing()
+			filters = exists.call_args.args[1]
+			self.assertEqual(
+				filters,
+				dict(
+					name=("!=", "draft-id"),
+					docstatus=1,
+					company="Example",
+					company_tax_address="Branch A",
+					tax_year=2569,
+					tax_month="01",
+					additional_filing_number=0,
+					combined_filing=0,
+				),
+			)
+			query.return_value.select.return_value.where.return_value.for_update.assert_called_once()
+			# Combined filings check the company, regardless of address.
+			doc.combined_filing = 1
+			doc.validate_duplicate_filing()
+			self.assertNotIn("company_tax_address", exists.call_args.args[1])
+			self.assertEqual(exists.call_args.args[1]["combined_filing"], 1)
+			exists.return_value = True
+			with self.assertRaisesRegex(frappe.ValidationError, "submitted PP30 filing already exists"):
+				doc.validate_duplicate_filing()
+
+	def test_validate_filing_type(self):
+		"""Require a positive additional number and clear it for regular filings."""
+		# Arrange: Additional filings identify their sequence with a positive integer.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing", filing_type="Additional Filing", additional_filing_number=2
+		)
+		# Act and assert: Accept the sequence, but reject zero and negative numbers.
+		doc.validate_filing_type()
+		self.assertEqual(doc.additional_filing_number, 2)
+		for number in (None, 0, -1):
+			with self.subTest(number=number):
+				doc.additional_filing_number = number
+				with self.assertRaisesRegex(frappe.ValidationError, "must be greater than zero"):
+					doc.validate_filing_type()
+		# Regular filings must not retain an old additional sequence.
+		doc.filing_type = "Regular Filing"
+		doc.additional_filing_number = 2
+		doc.validate_filing_type()
+		self.assertEqual(doc.additional_filing_number, 0)
+
 	def test_calculate_amounts(self):
 		"""Calculate normal-filing VAT and apply prior-period credit without a fixed tax rate."""
 		# Arrange: Sales contain 200 zero-rated and 100 exempt; credit is 10.
@@ -29,39 +117,47 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 		self.assertEqual(doc.excess_vat, Decimal("21.00"))
 		self.assertEqual(doc.vat_payable, 0)
 
-	def test_branch_totals(self):
-		"""Sum branch amounts and reject equivalent branch numbers with different padding."""
-		# Arrange: Two branch rows replace a stale parent sales value.
+	def test_set_branch_totals(self):
+		"""Replace stale manual rows with one calculated row and preserve its filed address."""
+		from unittest.mock import patch
+
+		# Arrange: A single establishment has calculated VAT and a detailed address.
 		doc = frappe.get_doc(
 			doctype="PP30 Filing",
-			use_branch_totals=1,
-			sales_amount=999,
-			branches=[
-				dict(
-					branch_no="00000",
-					address_number="1",
-					postal_code="10110",
-					sales_amount=100,
-					output_vat=7,
-					input_vat=2,
-				),
-				dict(
-					branch_no="00001",
-					address_number="2",
-					postal_code="10110",
-					sales_amount=200,
-					output_vat=14,
-					input_vat=3,
-				),
-			],
+			company_tax_address="Office",
+			branch_no="00001",
+			sales_amount=100,
+			output_vat=7,
+			input_vat=2,
+			branches=[dict(branch_no="99999", sales_amount=999)],
 		)
-		# Act and assert: Sum the rows, then reject a duplicate numeric branch.
-		doc.calculate_amounts()
-		self.assertEqual(doc.sales_amount, Decimal("300.00"))
-		self.assertEqual(doc.vat_payable, Decimal("16.00"))
-		doc.branches[1].branch_no = "0"
-		with self.assertRaisesRegex(frappe.ValidationError, "Branch Number must not repeat"):
+		address = frappe.get_doc(doctype="Address", pincode="10500", custom_detailed_thai_address="DTA-1")
+		detailed = frappe.get_doc(
+			doctype="Detailed Thai Address", house_number="001/2", subdistrict="สีลม", postal_code="10500"
+		)
+		with (
+			patch("frappe.get_doc", side_effect=lambda dt, name: address if dt == "Address" else detailed),
+			patch.object(type(address), "check_permission"),
+			patch.object(type(detailed), "check_permission"),
+		):
+			# Act and assert: Rebuild instead of accepting manually supplied row totals.
 			doc.calculate_amounts()
+			doc.set_branch_totals()
+			self.assertEqual(len(doc.branches), 1)
+			row = doc.branches[0]
+			self.assertEqual(row.company_tax_address, "Office")
+			self.assertEqual(row.branch_no, "00001")
+			self.assertEqual(row.sales_amount, Decimal("100.00"))
+			self.assertEqual(row.output_vat, Decimal("7.00"))
+			self.assertEqual(row.address_number, "001/2")
+			snapshot = row.address_snapshot
+			# Submitted snapshots must not follow later master address changes.
+			doc.docstatus = 1
+			detailed.house_number = "Changed"
+			detailed.postal_code = "99999"
+			doc.set_branch_totals()
+			self.assertEqual(doc.branches[0].address_snapshot, snapshot)
+			self.assertEqual(frappe.parse_json(doc.branches[0].address_snapshot).postal_code, "10500")
 
 	def test_invalid_amounts(self):
 		"""Reject negative amounts and sales categories that exceed total sales."""
@@ -117,14 +213,16 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 				tax_invoice_date="2026-01-15",
 				tax_id="0105557654321",
 				branch_code="00000",
+				posting_date="2026-01-15",
 				report_date="2026-01-15",
-				vat_category="Taxable",
-				**kwargs,
+				vat_details=[dict(vat_category="Taxable", tax_rate=7, **kwargs)],
 			)
 
 		purchase = entry("Purchase VAT Entry", "P1", tax_base=500, tax_amount=35)
 		sale = entry("Sales VAT Entry", "S1", tax_base=1000, tax_amount=70)
 		credit = entry("Sales VAT Entry", "S2", tax_base=-100, tax_amount=-7)
+		sale.append("vat_details", dict(vat_category="Zero Rated", tax_rate=0, tax_base=200, tax_amount=0))
+		sale.append("vat_details", dict(vat_category="Exempt", tax_rate=0, tax_base=100, tax_amount=0))
 		entries = {"P1": purchase, "S1": sale, "S2": credit}
 		# Act and assert: Run real selection validation and arithmetic with mocked source reads.
 		with (
@@ -132,11 +230,38 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 			patch.object(type(purchase), "check_permission"),
 			patch.object(type(sale), "check_permission"),
 			patch.object(doc, "get_other_return", return_value=None),
+			patch.object(doc, "set_branch_totals") as set_branch_totals,
 		):
 			doc.calculate_from_entries()
-			self.assertEqual(doc.sales_amount, Decimal("900.00"))
+			self.assertEqual(doc.sales_amount, Decimal("1200.00"))
+			self.assertEqual(doc.zero_rated_sales, Decimal("200.00"))
+			self.assertEqual(doc.exempt_sales, Decimal("100.00"))
 			self.assertEqual(doc.input_vat, Decimal("35.00"))
+			self.assertEqual(doc.purchase_amount, Decimal("500.00"))
 			self.assertEqual(doc.vat_payable, Decimal("28.00"))
+			# Allocate each purchase separately: only 60% of 35 is claimable.
+			doc.purchase_entries[0].allocation_percentage = 60
+			doc.calculate_from_entries()
+			self.assertEqual(doc.input_vat, Decimal("21.00"))
+			self.assertEqual(doc.purchase_amount, Decimal("300.00"))
+			self.assertEqual(doc.vat_payable, Decimal("42.00"))
+			doc.purchase_entries[0].allocation_percentage = 0
+			doc.calculate_from_entries()
+			self.assertEqual(doc.input_vat, 0)
+			self.assertEqual(doc.purchase_amount, 0)
+			self.assertEqual(doc.vat_payable, Decimal("63.00"))
+			self.assertEqual(set_branch_totals.call_args.args[0]["Office"].sales_amount, Decimal("1200.00"))
+			# A 50% claim scales both the purchase base and VAT before save.
+			purchase.vat_details[0].tax_base = 1800
+			purchase.vat_details[0].tax_amount = 70
+			doc.purchase_entries[0].allocation_percentage = 50
+			doc.filing_type = "Regular Filing"
+			with patch.object(doc, "check_permission"):
+				doc.preview_entry_summary()
+			self.assertEqual(doc.purchase_amount, Decimal("900.00"))
+			self.assertEqual(doc.input_vat, Decimal("35.00"))
+			self.assertEqual(doc.purchase_entries[0].claimable_vat, Decimal("35.00"))
+			self.assertEqual(set_branch_totals.call_args.args[0]["Office"].purchase_amount, Decimal("900.00"))
 			sale.company_tax_address = "Other Office"
 			with self.assertRaisesRegex(frappe.ValidationError, "match the PP30 Company and establishment"):
 				doc.calculate_from_entries()
@@ -150,12 +275,104 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 				doc.calculate_from_entries()
 			sale.docstatus = 1
 			sale.report_date = "2026-02-01"
-			with self.assertRaisesRegex(frappe.ValidationError, "reporting period"):
-				doc.calculate_from_entries()
+			# Explicit selection can include entries outside the filing month.
+			doc.calculate_from_entries()
 			sale.report_date = "2026-01-15"
 			doc.append("sales_entries", dict(vat_entry="S1"))
 			with self.assertRaisesRegex(frappe.ValidationError, "only once"):
 				doc.calculate_from_entries()
+
+	def test_combined_entry_totals(self):
+		"""Group two establishments by source address without double counting parent totals."""
+		from unittest.mock import patch
+
+		# Arrange: Two submitted sales entries use different approved establishments.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing",
+			company="Example",
+			company_tax_address="Office",
+			combined_filing=1,
+			tax_year=2569,
+			tax_month="01",
+			sales_entries=[dict(vat_entry="S1"), dict(vat_entry="S2")],
+		)
+		entries = {
+			name: frappe.get_doc(
+				doctype="Sales VAT Entry",
+				name=name,
+				docstatus=1,
+				company="Example",
+				company_tax_address=address,
+				company_currency="THB",
+				posting_date="2026-01-15",
+				report_date="2026-01-15",
+				vat_details=[dict(tax_base=base, tax_amount=tax, vat_category="Taxable")],
+			)
+			for name, address, base, tax in [("S1", "Office", 100, 7), ("S2", "Branch", 200, 14)]
+		}
+		with (
+			patch.object(doc, "validate_establishments", return_value=["Office", "Branch"]),
+			patch("frappe.get_doc", side_effect=lambda dt, name, **kw: entries[name]),
+			patch.object(type(entries["S1"]), "check_permission"),
+			patch.object(type(entries["S1"]), "validate_report_details"),
+			patch.object(doc, "get_other_return", return_value=None),
+			patch.object(doc, "set_branch_totals") as branches,
+		):
+			# Act and assert: The parent reconciles to the two address groups.
+			doc.calculate_from_entries()
+			self.assertEqual(doc.sales_amount, Decimal("300.00"))
+			self.assertEqual(doc.output_vat, Decimal("21.00"))
+			groups = branches.call_args.args[0]
+			self.assertEqual(groups["Office"].sales_amount, Decimal("100.00"))
+			self.assertEqual(groups["Branch"].sales_amount, Decimal("200.00"))
+
+	def test_validate_establishments(self):
+		"""Require recorded approval and unique Company establishments for combined filing."""
+		from unittest.mock import Mock, patch
+
+		# Arrange: Approval covers the period and identifies the filing address.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing",
+			company="Example",
+			company_tax_address="Office",
+			combined_filing=1,
+			tax_year=2569,
+			tax_month="01",
+			branches=[dict(company_tax_address="Office"), dict(company_tax_address="Branch")],
+		)
+		company = frappe._dict(
+			custom_enable_combined_vat_filing=1,
+			custom_combined_vat_approval_reference="APP-1",
+			custom_combined_vat_approval_date="2025-01-01",
+			custom_combined_vat_filing_address="Office",
+			check_permission=Mock(),
+		)
+		addresses = {
+			name: frappe._dict(
+				disabled=0,
+				custom_branch_code=code,
+				links=[frappe._dict(link_doctype="Company", link_name="Example")],
+				check_permission=Mock(),
+			)
+			for name, code in [("Office", "00000"), ("Branch", "00001")]
+		}
+		with patch(
+			"frappe.get_doc", side_effect=lambda dt, name: company if dt == "Company" else addresses[name]
+		):
+			# Act and assert: Accept the baseline; reject approval and scope violations.
+			self.assertEqual(doc.validate_establishments(), ["Office", "Branch"])
+			self.assertEqual(doc.combined_approval_reference, "APP-1")
+			company.custom_enable_combined_vat_filing = 0
+			with self.assertRaisesRegex(frappe.ValidationError, "Record combined VAT filing approval"):
+				doc.validate_establishments()
+			company.custom_enable_combined_vat_filing = 1
+			addresses["Branch"].custom_branch_code = "0"
+			with self.assertRaisesRegex(frappe.ValidationError, "Branch Number must not repeat"):
+				doc.validate_establishments()
+			addresses["Branch"].custom_branch_code = "00001"
+			doc.branches[1].company_tax_address = "Office"
+			with self.assertRaisesRegex(frappe.ValidationError, "only once"):
+				doc.validate_establishments()
 
 	def test_get_other_return(self):
 		"""Ignore the current return when checking submitted allocations."""
@@ -177,6 +394,7 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 			company_tax_address="Office",
 			tax_year=2569,
 			tax_month="01",
+			filing_type="Regular Filing",
 			purchase_entries=[dict(vat_entry="OLD")],
 		)
 		# Arrange: Mock source search and arithmetic to isolate the selection method.
@@ -194,41 +412,6 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 			with self.assertRaisesRegex(frappe.ValidationError, "only be loaded into a draft"):
 				doc.get_vat_entries()
 
-	def test_render_vat_register(self):
-		"""Print stored invoice details with escaping instead of reading current party masters."""
-		from unittest.mock import patch
-
-		doc = frappe.get_doc(
-			doctype="PP30 Filing",
-			name="PP30-PRINT",
-			tax_year=2569,
-			tax_month="01",
-			branch_no="00000",
-			taxpayer_name="Stored Company",
-			tax_id="0105551234567",
-			company_address_display="Stored Address",
-		)
-		entry = frappe._dict(
-			tax_invoice_date="2026-01-15",
-			tax_invoice_number="INV-1",
-			tax_invoice_book="B1",
-			party_name="Stored <Supplier>",
-			tax_id="0105557654321",
-			branch_code="00000",
-			tax_base=100,
-			tax_amount=7,
-		)
-		# Act and assert: Mock the selected records only; render the actual template.
-		with patch.object(doc, "get_report_entries", new=lambda table: [entry]):
-			html = frappe.render_template(
-				"erpnext_thailand_localization/templates/print_formats/documents/vat_register.html.jinja",
-				dict(doc=doc, entry_table="purchase_entries"),
-				is_path=True,
-			)
-			self.assertIn("Stored &lt;Supplier&gt;", html)
-			self.assertIn("INV-1", html)
-			self.assertIn("Stored Address", html)
-
 	def test_set_company_details(self):
 		"""Capture taxpayer details on draft and submission; preserve submitted snapshots."""
 		from unittest.mock import patch
@@ -240,7 +423,7 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 		)
 		address = frappe.get_doc(
 			doctype="Address",
-			branch_code="00001",
+			custom_branch_code="00001",
 			address_line1="Original Road",
 			links=[dict(link_doctype="Company", link_name="Example")],
 		)
@@ -267,3 +450,59 @@ class TestPP30Filing(ERPNextThaiTestSuite):
 				doc.set_company_details()
 			self.assertEqual(doc.taxpayer_name, "Updated Company")
 			self.assertEqual(doc.company_address_display, "Original Road")
+
+	def test_preview_entry_summary(self):
+		"""Recalculate only editable regular filings without saving them."""
+		from unittest.mock import patch
+
+		# Arrange: Preview uses the same calculation as validation.
+		doc = frappe.get_doc(doctype="PP30 Filing", filing_type="Regular Filing")
+		with (
+			patch.object(doc, "check_permission") as permission,
+			patch.object(doc, "calculate_from_entries") as calculate,
+			patch.object(doc, "save") as save,
+		):
+			# Act and assert: Drafts refresh, but submitted and additional filings do not.
+			doc.preview_entry_summary()
+			permission.assert_called_once_with("write")
+			calculate.assert_called_once_with()
+			save.assert_not_called()
+			calculate.reset_mock()
+			doc.docstatus = 1
+			doc.preview_entry_summary()
+			calculate.assert_not_called()
+			doc.docstatus = 0
+			doc.filing_type = "Additional Filing"
+			doc.preview_entry_summary()
+			calculate.assert_not_called()
+
+	def test_set_purchase_allocation(self):
+		"""Keep a user-edited claim amount and percentage linked on save."""
+		from unittest.mock import patch
+
+		# Arrange: The saved row claimed all 70 of input VAT.
+		doc = frappe.get_doc(doctype="PP30 Filing")
+		before = frappe._dict(
+			purchase_entries=[frappe._dict(name="ROW", allocation_percentage=100, claimable_vat=70)]
+		)
+		row = frappe._dict(name="ROW", allocation_percentage=100, claimable_vat=21)
+		entry = frappe._dict(vat_details=[frappe._dict(tax_amount=70)])
+		with patch.object(doc, "get_doc_before_save", return_value=before):
+			# Act and assert: Editing the amount derives 30%, not the old 100%.
+			doc.set_purchase_allocation(row, entry)
+			self.assertEqual(row.allocation_percentage, 30)
+			self.assertEqual(row.claimable_vat, 21)
+			# Editing the percentage recalculates the amount.
+			row.allocation_percentage = 60
+			row.claimable_vat = 70
+			doc.set_purchase_allocation(row, entry)
+			self.assertEqual(row.claimable_vat, 42)
+			# Zero is a valid amount and means no claimable VAT.
+			row.allocation_percentage = 100
+			row.claimable_vat = 0
+			doc.set_purchase_allocation(row, entry)
+			self.assertEqual(row.allocation_percentage, 0)
+			row.allocation_percentage = 100
+			row.claimable_vat = 71
+			with self.assertRaisesRegex(frappe.ValidationError, "between zero and the VAT Entry amount"):
+				doc.set_purchase_allocation(row, entry)

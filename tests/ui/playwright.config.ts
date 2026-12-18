@@ -23,6 +23,9 @@ export default defineConfig({
 
 	use: {
 		baseURL,
+		extraHTTPHeaders: process.env.FRAPPE_SITE
+			? { "X-Frappe-Site-Name": process.env.FRAPPE_SITE }
+			: {},
 		trace: "retain-on-failure",
 		screenshot: "only-on-failure",
 		video: "retain-on-failure",

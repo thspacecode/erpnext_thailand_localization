@@ -1,212 +1,205 @@
 import csv
-import re
+import inspect
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Mapping, MutableMapping
+from collections.abc import Callable, Mapping
+from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Literal, TypedDict
+from typing import Literal
 
-import frappe
+from erpnext_thailand_localization.data.abc.helper.import_csv import get_csv_schema, read_csv
 
 ChangeType = Literal["created", "updated", "skipped"]
-type ChangesByDocType = MutableMapping[str, list[str]]
-type Caster = Callable[[str], int | float]
-
-
-class Report(TypedDict):
-	created: ChangesByDocType
-	updated: ChangesByDocType
-	skipped: ChangesByDocType
+Report = dict[ChangeType, dict[str, list[str]]]
 
 
 class BaseImporter(ABC):
-	data_csv_path: Path | None = None
+	def __init__(self):
+		self.report: Report = {"created": {}, "updated": {}, "skipped": {}}
 
-	def __init__(self) -> None:
-		self.report: Report = {
-			"created": {},
-			"updated": {},
-			"skipped": {},
-		}
+	def get_assets_path(self) -> Path:
+		"""Resolve the concrete implementation's adjacent assets directory on demand."""
+		return Path(inspect.getfile(type(self))).resolve().parent / "assets"
 
-	def record_change(self, change_type: ChangeType, doctype: str, name: str) -> None:
-		self.report[change_type].setdefault(doctype, []).append(name)
+	def make_from_csv(
+		self,
+		doctype: str,
+		path: str | Path,
+		replacements: Mapping[str, str] | None = None,
+		*,
+		mode: Literal["insert", "insert_named", "upsert", "skip_existing"] = "upsert",
+		submit_after_import: bool = False,
+		record_handler: Callable[[dict], None] | None = None,
+	) -> Report:
+		"""Insert using idx, or use stable names with insert_named.
 
-	def merge_report(self, report: Report) -> Report:
-		for change_type in ("created", "updated", "skipped"):
-			for doctype, names in report[change_type].items():
-				self.report[change_type].setdefault(doctype, []).extend(names)
-		return self.report
+		Adapted from bmu_core BaseImporter.make_from_csv. Named insertion preserves
+		the localization master identities. skip_existing preserves editable defaults.
 
-	def csv_loader(self, filename: str, csv_replacements: Mapping[str, str] | None = None) -> Report:
-		"""Create or update DocType records from a CSV file.
-
-		File naming convention:
-		- Name the file exactly after the parent DocType, including spaces and capitalization.
-		- Pass the filename without the ``.csv`` extension. For example,
-		  ``csv_loader("Example Parent")`` loads ``Example Parent.csv`` and imports the
-		  ``Example Parent`` DocType.
-
-		File path:
-		The loader reads ``<data_csv_path>/<filename>.csv``. ``BaseImporter`` does not
-		provide a default path, so subclasses must override ``data_csv_path`` with a
-		``pathlib.Path``. For example::
-
-		        class SetupInitialData(BaseImporter):
-		            data_csv_path = Path(__file__).parent / "data_csv"
-
-		CSV replacements:
-		Pass replacements when loading a CSV to resolve environment-specific values::
-
-		        importer.csv_loader(
-		            "Example Parent",
-		            csv_replacements={"company": "Example Company"},
-		        )
-
-		Replacement keys are automatically enclosed as ``{{ key }}``. Every occurrence
-		of a placeholder in parent and child values is replaced before type casting and
-		document lookup.
-
-		Column naming convention:
-		- Parent columns use Frappe fieldnames, not field labels (for example,
-		  ``company_name`` rather than ``Company Name``).
-		- Include ``name`` unless the DocType uses ``field:<fieldname>`` for autoname;
-		  in that case, include the autoname field instead.
-		- Child-table columns use ``[<parent_table_fieldname>]<child_fieldname>``.
-		  For example, ``[items]item_code`` refers to the ``item_code`` field in the
-		  child table stored in the parent's ``items`` field.
-		- Empty cells are ignored. A row with any populated parent column starts a new
-		  parent record; rows containing only child-table values continue the current
-		  parent record.
-
-		For example, ``Example Parent.csv`` can import two parent records and three
-		child rows::
-
-			name,company,[items]item_code,[items]qty
-			BUNDLE-001,ACME,ITEM-001,2
-			,,ITEM-002,1
-			BUNDLE-002,ACME,ITEM-003,4
-
-		The second CSV row above has empty parent columns, so ``ITEM-002`` is appended
-		to the ``items`` table of ``BUNDLE-001``. ``BUNDLE-002`` starts a new parent
-		record. Keep all columns for one child row on the same CSV row.
-
-		The method returns the importer's cumulative created, updated, and skipped
-		report.
+		Upsert skips unchanged records and rejects changes to submitted/cancelled
+		documents. Insert lets Frappe assign names. Submission uses doc.submit().
+		No commits occur here unless a custom record handler owns that behavior.
 		"""
-		if self.data_csv_path is None:
-			raise ValueError("data_csv_path must be configured")
-
-		file_path = self.data_csv_path / f"{filename}.csv"
-		doctype = filename
-		int_types = {"Int", "Check"}
-		float_types = {"Float", "Currency", "Percent", "Duration"}
-
-		def build_casters(dt: str) -> Mapping[str, Caster]:
-			casters = {}
-			for field in frappe.get_meta(dt).fields:
-				if field.fieldtype in int_types:
-					casters[field.fieldname] = int
-				elif field.fieldtype in float_types:
-					casters[field.fieldname] = float
-			return casters
-
-		def cast(casters: Mapping[str, Caster], fieldname: str, value: str) -> str | int | float:
-			caster = casters.get(fieldname)
-			return caster(value) if caster else value
-
-		def prepare_csv_value(value: str | None) -> str | None:
-			if value is None:
-				return None
-			for key, replacement in (csv_replacements or {}).items():
-				value = value.replace(f"{{{{ {key} }}}}", replacement)
-			return value
-
-		def values_match(actual: Any, expected: Any) -> bool:
-			if not isinstance(expected, list):
-				return actual == expected
-			if len(actual or []) != len(expected):
-				return False
-			return all(
-				all(actual_row.get(fieldname) == value for fieldname, value in expected_row.items())
-				for actual_row, expected_row in zip(actual, expected, strict=True)
-			)
-
-		def get_record_name(values: Mapping[str, Any]) -> str:
-			if values.get("name"):
-				return values["name"]
-			autoname = parent_meta.autoname or ""
-			if autoname.startswith("field:"):
-				return values[autoname.removeprefix("field:")]
-			raise ValueError(f"{doctype} CSV rows must include a name")
-
-		child_column = re.compile(r"^\[(\w+)\](.+)$")
-		parent_meta = frappe.get_meta(doctype)
-		parent_casters = build_casters(doctype)
-		child_casters = {
-			field.fieldname: build_casters(field.options)
-			for field in parent_meta.fields
-			if field.fieldtype in ("Table", "Table MultiSelect") and field.options
-		}
-		records = []
-		current = None
-
-		with file_path.open(encoding="utf-8", newline="") as csv_file:
-			for row in csv.DictReader(csv_file):
-				row = {column: prepare_csv_value(value) for column, value in row.items()}
-				scalar = {
-					column: cast(parent_casters, column, value)
-					for column, value in row.items()
-					if column and not child_column.match(column) and value
-				}
-				child_data = {}
-				for column, value in row.items():
-					match = column and child_column.match(column)
-					if match and value:
-						table, child_field = match.group(1), match.group(2)
-						child_data.setdefault(table, {})[child_field] = cast(
-							child_casters.get(table, {}), child_field, value
-						)
-
-				if scalar:
-					if current is not None:
-						records.append(current)
-					current = scalar
-
-				if current is not None:
-					for table, child_row in child_data.items():
-						current.setdefault(table, []).append(child_row)
-
-		if current is not None:
-			records.append(current)
-
-		for expected_values in records:
-			name = get_record_name(expected_values)
-			if not frappe.db.exists(doctype, name):
-				doc = frappe.get_doc({"doctype": doctype, **expected_values})
-				if expected_values.get("name"):
-					doc.flags.name_set = True
-				for child in doc.get_all_children():
-					if child.name:
-						child.flags.name_set = True
-				doc.insert()
-				self.record_change("created", doctype, doc.name)
+		if mode not in ("insert", "insert_named", "upsert", "skip_existing"):
+			raise ValueError("Invalid CSV import mode.")
+		path = Path(path)
+		if not path.is_absolute():
+			path = self.get_assets_path() / path
+		with path.open(encoding="utf-8-sig", newline="") as source:
+			headers = next(csv.reader(source), [])
+		available = get_csv_schema(doctype)
+		if not set(headers) <= set(available):
+			raise ValueError(f"Unknown CSV fields for {doctype}: {set(headers) - set(available)}")
+		schema = {field: available[field] for field in headers}
+		rows = read_csv(path, schema, replacements, record_key="idx" if mode == "insert" else "name")
+		for row in rows:
+			if mode == "insert":
+				row.pop("idx")
+			if record_handler is not None:
+				record_handler(row)
 				continue
+			if mode == "skip_existing":
+				import frappe
 
-			doc = frappe.get_doc(doctype, name)
-			changed_values = {
-				fieldname: value
-				for fieldname, value in expected_values.items()
-				if not values_match(doc.get(fieldname), value)
-			}
-			if changed_values:
-				doc.update(changed_values)
-				doc.save()
-				self.record_change("updated", doctype, name)
+				if frappe.db.exists(doctype, row["name"]):
+					self.record_change("skipped", doctype, row["name"])
+					continue
+				self.insert_named_record(doctype, row)
+			elif mode == "insert_named":
+				self.insert_named_record(doctype, row, submit_after_import=submit_after_import)
+			elif mode == "upsert":
+				self.ensure_named(doctype, row, submit_after_import=submit_after_import)
 			else:
-				self.record_change("skipped", doctype, name)
-
+				self.insert_record(doctype, row, submit_after_import=submit_after_import)
 		return self.report
+
+	def insert_record(self, doctype, values, *, submit_after_import=False):
+		import frappe
+
+		meta = frappe.get_meta(doctype)
+		if meta.issingle or meta.istable or values.get("docstatus", 0) != 0:
+			raise ValueError("Insert requires an ordinary master or draft document.")
+		if submit_after_import and not meta.is_submittable:
+			raise ValueError(f"Cannot submit {doctype}.")
+		doc = frappe.get_doc({"doctype": doctype, **values}).insert()
+		if submit_after_import:
+			doc.submit()
+		self.record_change("created", doctype, doc.name)
+		return doc
+
+	def insert_named_record(self, doctype, values, *, submit_after_import=False):
+		"""Insert a fixed master identity without per-record existence checks."""
+		import frappe
+
+		values = dict(values)
+		name = values.pop("name")
+		meta = frappe.get_meta(doctype)
+		if not name or meta.issingle or meta.istable or values.get("docstatus", 0) != 0:
+			raise ValueError("Use a stable name and an ordinary draft document.")
+		if submit_after_import and not meta.is_submittable:
+			raise ValueError(f"Cannot submit {doctype}.")
+		doc = frappe.get_doc({"doctype": doctype, "name": name, **values})
+		doc.flags.name_set = True
+		doc.insert()
+		if doc.name != name:
+			raise ValueError(f"Naming changed the expected identity: {doctype} {name}")
+		if submit_after_import:
+			doc.submit()
+		self.record_change("created", doctype, doc.name)
+		return doc
+
+	def record_change(self, action: ChangeType, doctype: str, name: str):
+		self.report[action].setdefault(doctype, []).append(name)
+
+	def ensure_named(self, doctype: str, values: dict, *, submit_after_import=False):
+		"""Upsert supplied fields by name; never modify non-draft documents."""
+		import frappe
+
+		values = dict(values)
+		name = values.pop("name")
+		if values.get("docstatus", 0) != 0:
+			raise ValueError("Supply draft data; use submit_after_import to submit.")
+		meta = frappe.get_meta(doctype)
+		if not name or meta.issingle or meta.istable:
+			raise ValueError("Use a stable name and an ordinary master or transaction.")
+		if submit_after_import and not meta.is_submittable:
+			raise ValueError(f"Cannot submit {doctype}.")
+		for fieldname, value in values.items():
+			field = meta.get_field(fieldname)
+			if field is None:
+				raise ValueError(f"Unknown field: {doctype}.{fieldname}")
+			if field.fieldtype in ("Table", "Table MultiSelect"):
+				if not isinstance(value, list):
+					raise ValueError(f"Expected child rows: {doctype}.{fieldname}")
+				child_meta = frappe.get_meta(field.options)
+				if not child_meta.istable:
+					raise ValueError(f"Expected child DocType: {field.options}")
+				for row in value:
+					if not isinstance(row, dict) or not row:
+						raise ValueError(f"Expected a nonempty child row: {fieldname}")
+					for child_fieldname, child_value in row.items():
+						child_field = child_meta.get_field(child_fieldname)
+						if (
+							child_field is None
+							or child_field.fieldtype in ("Table", "Table MultiSelect")
+							or isinstance(child_value, (list, dict))
+						):
+							raise ValueError(f"Unsupported child field: {fieldname}.{child_fieldname}")
+			elif isinstance(value, (list, dict)):
+				raise ValueError(f"Unsupported scalar value: {doctype}.{fieldname}")
+		autoname = meta.autoname or ""
+		if autoname.startswith("field:"):
+			identity_field = autoname.removeprefix("field:")
+			if identity_field in values and values[identity_field] != name:
+				raise ValueError(f"name must equal {identity_field}")
+
+		if frappe.db.exists(doctype, name):
+			doc = frappe.get_doc(doctype, name)
+
+			def matches(actual, expected):
+				if not isinstance(expected, list):
+					if isinstance(expected, (date, datetime)) and isinstance(actual, str):
+						try:
+							actual = type(expected).fromisoformat(actual)
+						except ValueError:
+							return False
+					return actual == expected
+				return len(actual or []) == len(expected) and all(
+					all(matches(actual_row.get(key), value) for key, value in expected_row.items())
+					for actual_row, expected_row in zip(actual or [], expected, strict=True)
+				)
+
+			changed = any(
+				not matches(
+					(doc.get(key) or "")
+					if meta.get_field(key).fieldtype in ("Link", "Dynamic Link")
+					else doc.get(key),
+					(value or "") if meta.get_field(key).fieldtype in ("Link", "Dynamic Link") else value,
+				)
+				for key, value in values.items()
+			)
+			if doc.docstatus != 0:
+				if changed or doc.docstatus == 2:
+					raise ValueError(f"Cannot overwrite non-draft {doctype}: {name}")
+				self.record_change("skipped", doctype, name)
+				return doc
+			if changed:
+				doc.update(values)
+				doc.save()
+			if submit_after_import:
+				doc.submit()
+			self.record_change("updated" if changed or submit_after_import else "skipped", doctype, name)
+			return doc
+
+		doc = frappe.get_doc({"doctype": doctype, "name": name, **values})
+		doc.flags.name_set = True
+		doc.insert()
+		if doc.name != name:
+			raise ValueError(f"Naming changed the expected identity: {doctype} {name}")
+		if submit_after_import:
+			doc.submit()
+		self.record_change("created", doctype, doc.name)
+		return doc
 
 	@abstractmethod
 	def make(self) -> Report:
-		return self.report
+		raise NotImplementedError

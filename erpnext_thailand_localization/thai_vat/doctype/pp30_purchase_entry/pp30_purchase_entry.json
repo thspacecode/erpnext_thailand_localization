@@ -7,7 +7,9 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "vat_entry"
+  "vat_entry",
+  "allocation_percentage",
+  "claimable_vat"
  ],
  "fields": [
   {
@@ -17,13 +19,29 @@
    "label": "Purchase VAT Entry",
    "options": "Purchase VAT Entry",
    "reqd": 1
+  },
+  {
+   "default": "100",
+   "fieldname": "allocation_percentage",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "label": "Claimable VAT (%)",
+   "precision": "9",
+   "reqd": 1
+  },
+  {
+   "fieldname": "claimable_vat",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Claimable VAT"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "istable": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-11-13 11:41:21.843092",
+ "modified": "2026-12-15 16:33:18.341780",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Purchase Entry",
