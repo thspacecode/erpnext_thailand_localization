@@ -113,6 +113,8 @@ def validate_row(doc, row, seen):
 	if entry.company_currency != "THB":
 		frappe.throw(_("Adjustment source must use THB."))
 	entry.validate_report_details()
+	if row.action.startswith("Add ") and entry.get("allocate_purchase_vat"):
+		frappe.throw(_("Allocate pending purchase VAT in a regular PP30 Filing first."))
 	if row.action.startswith("Add "):
 		if row.prior_filing or row.prior_row_id:
 			frappe.throw(_("Add must not reference a previously filed row."))

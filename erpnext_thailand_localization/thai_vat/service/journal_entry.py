@@ -9,6 +9,8 @@ def get_journal_vat(source):
 	"""Return the single configured VAT account and its signed company-currency GL amount."""
 	if source.docstatus != 1:
 		frappe.throw(_("VAT source must be submitted."))
+	if frappe.db.exists("Purchase VAT Entry", {"allocation_journal_entry": source.name}):
+		frappe.throw(_("Pending allocation conversion journals cannot create another VAT Entry."))
 	company = frappe.get_cached_doc("Company", source.company)
 	accounts = {row.account for row in source.accounts}
 	matches = [
@@ -87,7 +89,14 @@ def make_vat_entry(source_name: str, target_doc: str | Document | None = None):
 			"Journal Entry": {
 				"doctype": f"{direction.title()} VAT Entry",
 				"field_map": {"posting_date": "posting_date" if direction == "purchase" else "report_date"},
-				"field_no_map": ["naming_series", "amended_from", "remarks"],
+				"field_no_map": [
+					"naming_series",
+					"amended_from",
+					"remarks",
+					"allocation_journal_entry",
+					"pending_allocation_account",
+					"allocate_purchase_vat",
+				],
 			}
 		},
 		target_doc,

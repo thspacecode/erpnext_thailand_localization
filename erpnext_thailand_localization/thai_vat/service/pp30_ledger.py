@@ -50,11 +50,22 @@ def get_gl_entries(filing):
 		for row in filing.get(table) or []:
 			entry = frappe.get_doc(doctype, row.vat_entry)
 			value = amount(entry.tax_amount)
+			settlement_account = entry.account
 			if table == "purchase_entries":
 				ratio = amount(100 if row.allocation_percentage is None else row.allocation_percentage) / 100
-				rows.extend(get_reverse_vat_gl_entries(entry, ratio))
+				if entry.get("allocate_purchase_vat"):
+					from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import (
+						get_allocation_gl_entries,
+					)
+
+					allocation, settlement_account = get_allocation_gl_entries(
+						entry, ratio, filing.filing_date
+					)
+					rows.extend(allocation)
+				else:
+					rows.extend(get_reverse_vat_gl_entries(entry, ratio))
 				value = -get_claimable_vat(entry, ratio)
-			rows.append(frappe._dict(account=entry.account, debit=max(value, 0), credit=max(-value, 0)))
+			rows.append(frappe._dict(account=settlement_account, debit=max(value, 0), credit=max(-value, 0)))
 	credit = amount(filing.carried_forward_credit)
 	if credit:
 		ledger = frappe.qb.DocType("GL Entry")
