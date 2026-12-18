@@ -98,7 +98,10 @@ class TestPP30AdjustmentAccounting(TestCase):
 		"""Do not create duplicate GL entries for manually accounted additional filings."""
 		# Arrange: Mock the regular posting service to check controller routing only.
 		filing = frappe.get_doc(doctype="PP30 Filing", filing_type="Additional Filing")
-		with patch("erpnext_thailand_localization.thai_vat.service.pp30_ledger.post_gl_entries") as post:
+		with (
+			patch("erpnext_thailand_localization.thai_vat.service.pp30_ledger.post_gl_entries") as post,
+			patch("erpnext_thailand_localization.thai_vat.service.pp30_status.update_status"),
+		):
 			# Act and assert: Additional submission does not post; regular submission still does.
 			filing.on_submit()
 			post.assert_not_called()
@@ -115,6 +118,7 @@ class TestPP30AdjustmentAccounting(TestCase):
 		journal = frappe.get_doc(doctype="Journal Entry", name="JV", docstatus=1)
 		with (
 			patch("frappe.get_doc", return_value=journal) as get_doc,
+			patch("erpnext_thailand_localization.thai_vat.service.pp30_status.update_status"),
 			patch.object(journal, "cancel") as cancel,
 			patch("erpnext.accounts.general_ledger.make_reverse_gl_entries") as reverse,
 		):

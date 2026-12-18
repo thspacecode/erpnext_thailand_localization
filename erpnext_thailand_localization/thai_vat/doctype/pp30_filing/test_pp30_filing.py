@@ -1,10 +1,79 @@
 from decimal import Decimal
 from unittest import TestCase
+from unittest.mock import patch
 
 import frappe
 
 
 class TestPP30Filing(TestCase):
+	@patch("frappe.get_cached_value", return_value="XX")
+	def test_set_filing_title(self, get_cached_value):
+		"""Include company, padded branch and tax period without changing the ID."""
+		# Arrange: A draft uses a stable internal ID and a Buddhist Era tax year.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing",
+			name="random-id",
+			company="Example",
+			branch_no="0",
+			tax_year=2569,
+			tax_month="01",
+			filing_type="Regular Filing",
+			additional_filing_number=9,
+		)
+		# Act and assert: Regular filings always display zero.
+		doc.set_filing_title()
+		self.assertEqual(doc.filing_title, "PP30-XX00000-256901-0")
+		get_cached_value.assert_called_with("Company", "Example", "abbr")
+		self.assertEqual(doc.name, "random-id")
+		# Act and assert: Editing the draft updates its title, not its ID.
+		doc.filing_type = "Additional Filing"
+		doc.additional_filing_number = 1
+		doc.tax_month = "02"
+		doc.branch_no = "12"
+		doc.set_filing_title()
+		self.assertEqual(doc.filing_title, "PP30-XX00012-256902-1")
+		self.assertEqual(doc.name, "random-id")
+
+	def test_validate_duplicate_filing(self):
+		"""Scope the submission check by taxpayer, period, number and branch mode."""
+		# Arrange: Mock persistence only; this does not test concurrent transactions.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing",
+			name="draft-id",
+			company="Example",
+			company_tax_address="Branch A",
+			tax_year=2569,
+			tax_month="01",
+			additional_filing_number=0,
+			combined_filing=0,
+		)
+		with patch("frappe.qb.from_") as query, patch("frappe.db.get_value", return_value=None) as exists:
+			# Act and assert: A branch filing checks submitted records only.
+			doc.validate_duplicate_filing()
+			filters = exists.call_args.args[1]
+			self.assertEqual(
+				filters,
+				dict(
+					name=("!=", "draft-id"),
+					docstatus=1,
+					company="Example",
+					company_tax_address="Branch A",
+					tax_year=2569,
+					tax_month="01",
+					additional_filing_number=0,
+					combined_filing=0,
+				),
+			)
+			query.return_value.select.return_value.where.return_value.for_update.assert_called_once()
+			# Combined filings check the company, regardless of address.
+			doc.combined_filing = 1
+			doc.validate_duplicate_filing()
+			self.assertNotIn("company_tax_address", exists.call_args.args[1])
+			self.assertEqual(exists.call_args.args[1]["combined_filing"], 1)
+			exists.return_value = True
+			with self.assertRaisesRegex(frappe.ValidationError, "submitted PP30 filing already exists"):
+				doc.validate_duplicate_filing()
+
 	def test_validate_filing_type(self):
 		"""Require a positive additional number and clear it for regular filings."""
 		# Arrange: Additional filings identify their sequence with a positive integer.
