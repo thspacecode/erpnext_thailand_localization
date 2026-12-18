@@ -7,11 +7,13 @@ frappe.ui.form.on("PP30 Filing", {
 	add_completion_actions(frm) {
 		if (frm.doc.docstatus !== 1 || !frm.perm.some((perm) => perm.submit)) return;
 		const service = "erpnext_thailand_localization.thai_vat.service.pp30_status";
+		const payable_fields =
+			frm.doc.filing_type === "Additional Filing"
+				? ["total_payable"]
+				: ["vat_payable", "surcharge", "penalty", "total_payable"];
 		if (
 			frm.doc.filing_status === "Submitted" &&
-			!["vat_payable", "surcharge", "penalty", "total_payable"].some(
-				(field) => flt(frm.doc[field]) > 0
-			)
+			!payable_fields.some((field) => flt(frm.doc[field]) > 0)
 		) {
 			frm.add_custom_button(__("Mark Complete — No Payment"), () => {
 				frappe.prompt(

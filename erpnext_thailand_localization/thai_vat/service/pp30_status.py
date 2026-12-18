@@ -51,7 +51,12 @@ def complete_no_payment(name: str, confirmation_date: str, note: str):
 	doc.check_permission("submit")
 	if doc.docstatus != 1 or get_status(doc) != "Submitted":
 		frappe.throw(_("Only a submitted, incomplete filing can be completed without payment."))
-	if any(amount(doc.get(field)) > 0 for field in ("vat_payable", "surcharge", "penalty", "total_payable")):
+	payable_fields = (
+		("total_payable",)
+		if doc.filing_type == "Additional Filing"
+		else ("vat_payable", "surcharge", "penalty", "total_payable")
+	)
+	if any(amount(doc.get(field)) > 0 for field in payable_fields):
 		frappe.throw(_("No-payment completion requires no tax, surcharge or penalty payable."))
 	if not confirmation_date or not note or not note.strip():
 		frappe.throw(_("Enter a confirmation date and a confirmation reference or note."))

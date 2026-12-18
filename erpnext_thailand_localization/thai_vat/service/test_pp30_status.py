@@ -44,6 +44,38 @@ class TestPP30Status(TestCase):
 		self.assertEqual(self.doc.filing_status, "Submitted")
 		self.assertFalse(self.doc.no_payment_confirmed_on)
 
+	def test_complete_no_payment_additional_settlement(self):
+		"""Use the final additional-filing settlement after charges consume excess credit."""
+		# Arrange: Match the reported excess filing; charges are already netted.
+		frappe.db.set_value(
+			"PP30 Filing",
+			self.doc.name,
+			{
+				"filing_type": "Additional Filing",
+				"vat_payable": 0,
+				"surcharge": 100,
+				"penalty": 200,
+				"total_payable": 0,
+				"total_excess": 2759,
+			},
+		)
+		# Act and assert: An excess settlement permits no-payment confirmation.
+		pp30_status.complete_no_payment(self.doc.name, nowdate(), "Excess return confirmed")
+		self.doc.reload()
+		self.assertEqual(self.doc.filing_status, "Complete (No-Payment)")
+		self.assertEqual(self.doc.total_excess, 2759)
+		self.assertEqual(self.doc.surcharge, 100)
+		self.assertEqual(self.doc.penalty, 200)
+		pp30_status.undo_no_payment_completion(self.doc.name, "Test next settlement")
+		# A zero settlement also permits completion after charges consume all excess.
+		frappe.db.set_value("PP30 Filing", self.doc.name, "total_excess", 0)
+		pp30_status.complete_no_payment(self.doc.name, nowdate(), "Zero settlement confirmed")
+		pp30_status.undo_no_payment_completion(self.doc.name, "Test payable guard")
+		# A positive final payable still blocks completion, even if VAT payable is zero.
+		frappe.db.set_value("PP30 Filing", self.doc.name, "total_payable", 1)
+		with self.assertRaisesRegex(frappe.ValidationError, "requires no tax"):
+			pp30_status.complete_no_payment(self.doc.name, nowdate(), "Receipt")
+
 	def test_complete_no_payment_guards(self):
 		"""Reject amounts due, missing evidence and non-submitted filings."""
 		# Arrange and assert: Each amount must independently prevent completion.
