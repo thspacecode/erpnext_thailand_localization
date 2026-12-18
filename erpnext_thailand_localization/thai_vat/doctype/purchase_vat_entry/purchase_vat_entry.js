@@ -50,28 +50,7 @@ frappe.ui.form.on("Purchase VAT Entry", {
 						frappe.msgprint(__("Save the Purchase VAT Entry before conversion."));
 						return;
 					}
-					frappe.prompt(
-						{
-							fieldname: "posting_date",
-							fieldtype: "Date",
-							label: __("Conversion Posting Date"),
-							reqd: 1,
-							default: frappe.datetime.get_today(),
-						},
-						async (values) => {
-							await frappe.call({
-								method: "erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation.convert_to_pending_allocation",
-								args: {
-									source_name: frm.doc.name,
-									posting_date: values.posting_date,
-								},
-								freeze: true,
-							});
-							await frm.reload_doc();
-						},
-						__("Convert to Pending Allocation"),
-						__("Convert")
-					);
+					show_non_deductible_dialog(frm);
 				},
 				__("Actions")
 			);
@@ -146,3 +125,102 @@ frappe.ui.form.on("Purchase VAT Entry", {
 		);
 	},
 });
+
+function show_non_deductible_dialog(frm) {
+	let request = 0;
+	let ready = false;
+	let dialog;
+	dialog = new frappe.ui.Dialog({
+		title: __("Mark as Non-Deductible"),
+		size: "large",
+		fields: [
+			{
+				fieldname: "posting_date",
+				fieldtype: "Date",
+				label: __("Posting Date"),
+				reqd: 1,
+				default: frappe.datetime.get_today(),
+				onchange: () => update_preview(),
+			},
+			{
+				fieldname: "expense_allowed",
+				fieldtype: "Check",
+				label: __("Expense Allowed"),
+				default: 0,
+				onchange: () => update_preview(),
+			},
+			{ fieldname: "accounting_preview", fieldtype: "HTML" },
+		],
+		primary_action_label: __("Confirm"),
+		async primary_action(values) {
+			if (!ready) return;
+			dialog.disable_primary_action();
+			try {
+				await frappe.call({
+					method: "erpnext_thailand_localization.thai_vat.service.non_deductible_vat.mark_non_deductible",
+					args: { source_name: frm.doc.name, ...values },
+					freeze: true,
+				});
+				dialog.hide();
+				await frm.reload_doc();
+			} finally {
+				if (ready) dialog.enable_primary_action();
+			}
+		},
+	});
+
+	async function update_preview() {
+		if (!dialog) return;
+		const current = ++request;
+		ready = false;
+		dialog.disable_primary_action();
+		const wrapper = dialog.fields_dict.accounting_preview.$wrapper;
+		wrapper.text(__("Loading accounting preview..."));
+		const posting_date = dialog.get_value("posting_date");
+		if (!posting_date) {
+			wrapper.text(__("Select Posting Date to preview accounting."));
+			return;
+		}
+		try {
+			const { message } = await frappe.call({
+				method: "erpnext_thailand_localization.thai_vat.service.non_deductible_vat.preview_non_deductible",
+				args: {
+					source_name: frm.doc.name,
+					posting_date,
+					expense_allowed: dialog.get_value("expense_allowed") || 0,
+				},
+			});
+			if (current !== request) return;
+			const escape = frappe.utils.escape_html;
+			const money = (value) => escape(format_currency(value, message.currency));
+			const rows = message.accounts
+				.map(
+					(row) => `<tr>
+				<td>${escape(row.account)}</td><td>${escape(row.cost_center || "")}</td>
+				<td class="text-right">${money(row.debit)}</td>
+				<td class="text-right">${money(row.credit)}</td></tr>`
+				)
+				.join("");
+			const debit = message.accounts.reduce((sum, row) => sum + Number(row.debit), 0);
+			const credit = message.accounts.reduce((sum, row) => sum + Number(row.credit), 0);
+			wrapper.html(`<h5>${escape(__("Accounting Preview"))}</h5>
+				<div class="table-responsive"><table class="table table-bordered">
+				<thead><tr><th>${escape(__("Account"))}</th><th>${escape(__("Cost Center"))}</th>
+				<th class="text-right">${escape(__("Debit"))}</th>
+				<th class="text-right">${escape(__("Credit"))}</th></tr></thead>
+				<tbody>${rows}</tbody><tfoot><tr><th colspan="2">${escape(__("Total"))}</th>
+				<th class="text-right">${money(debit)}</th><th class="text-right">${money(credit)}</th>
+				</tr></tfoot></table></div>`);
+			ready = true;
+			dialog.enable_primary_action();
+		} catch {
+			if (current === request)
+				wrapper.text(
+					__("Accounting preview is unavailable. Check the settings and try again.")
+				);
+		}
+	}
+
+	dialog.show();
+	update_preview();
+}

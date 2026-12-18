@@ -6,7 +6,10 @@ from frappe.utils import today
 from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 from erpnext_thailand_localization.thai_vat.doctype.pp30_filing.selection import get_entries
 from erpnext_thailand_localization.thai_vat.service import test_purchase_vat_allocation
-from erpnext_thailand_localization.thai_vat.service.non_deductible_vat import mark_non_deductible
+from erpnext_thailand_localization.thai_vat.service.non_deductible_vat import (
+	mark_non_deductible,
+	preview_non_deductible,
+)
 
 
 class TestNonDeductibleVAT(ERPNextThaiTestSuite):
@@ -32,7 +35,19 @@ class TestNonDeductibleVAT(ERPNextThaiTestSuite):
 		invoice.reload()
 		entry = frappe.get_doc("Purchase VAT Entry", invoice.custom_purchase_vat_entry)
 		# Act: Post through the real Journal Entry lifecycle.
+		count = frappe.db.count("Journal Entry")
+		preview = preview_non_deductible(entry.name, today(), allowed)
+		self.assertEqual(frappe.db.count("Journal Entry"), count)
+		entry.reload()
+		self.assertFalse(entry.non_deductible)
 		journal = frappe.get_doc("Journal Entry", mark_non_deductible(entry.name, today(), allowed))
+		self.assertEqual(
+			[
+				(row["account"], row["debit"], row["credit"], row["cost_center"])
+				for row in preview["accounts"]
+			],
+			[(row.account, row.debit, row.credit, row.cost_center) for row in journal.accounts],
+		)
 		entry.reload()
 		self.assertTrue(entry.non_deductible)
 		self.assertEqual(entry.expense_allowed, allowed)

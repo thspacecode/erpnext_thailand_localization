@@ -36,6 +36,33 @@ def validate_source(entry):
 def mark_non_deductible(source_name: str, posting_date: str | None = None, expense_allowed: int = 0):
 	"""Post a full VAT reclassification and keep the source out of PP30 selection."""
 	entry = frappe.get_doc("Purchase VAT Entry", source_name, for_update=True)
+	journal = build_adjustment_journal(entry, posting_date, expense_allowed)
+	allowed = cint(expense_allowed)
+	journal.flags.non_deductible_vat_action = True
+	journal.insert()
+	journal.submit()
+	entry.db_set({"non_deductible": 1, "expense_allowed": allowed})
+	return journal.name
+
+
+@frappe.whitelist()
+def preview_non_deductible(source_name: str, posting_date: str | None = None, expense_allowed: int = 0):
+	"""Calculate the same proposed accounts as posting without saving documents."""
+	frappe.has_permission("Journal Entry", "create", throw=True)
+	frappe.has_permission("Journal Entry", "submit", throw=True)
+	entry = frappe.get_doc("Purchase VAT Entry", source_name)
+	journal = build_adjustment_journal(entry, posting_date, expense_allowed)
+	return {
+		"currency": entry.company_currency,
+		"accounts": [
+			{"account": row.account, "debit": row.debit, "credit": row.credit, "cost_center": row.cost_center}
+			for row in journal.accounts
+		],
+	}
+
+
+def build_adjustment_journal(entry, posting_date, expense_allowed):
+	"""Build an unsaved journal shared by the preview and the posting action."""
 	company, invoice = validate_source(entry)
 	date = getdate(posting_date or nowdate())
 	if date < getdate(entry.posting_date):
@@ -82,11 +109,7 @@ def mark_non_deductible(source_name: str, posting_date: str | None = None, expen
 			for row in rows
 		],
 	)
-	journal.flags.non_deductible_vat_action = True
-	journal.insert()
-	journal.submit()
-	entry.db_set({"non_deductible": 1, "expense_allowed": allowed})
-	return journal.name
+	return journal
 
 
 def validate_journal(journal):
