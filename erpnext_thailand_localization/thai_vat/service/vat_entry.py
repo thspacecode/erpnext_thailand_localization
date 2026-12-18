@@ -100,6 +100,8 @@ def create_entries(
 	posting_date: str | date | None = None,
 	undue_vat_account: str | None = None,
 	conversion_cost_center: str | None = None,
+	allocate_purchase_vat: bool = False,
+	pending_allocation_account: str | None = None,
 ) -> list[VATEntry]:
 	"""Load and lock the source in the caller transaction; never overwrite an entry."""
 	source = frappe.get_doc(source_doctype, source_name, for_update=True)
@@ -137,7 +139,16 @@ def create_entries(
 	entry.update(
 		dict(
 			company=source.company,
-			account=company.get(f"custom_{direction.lower()}_value_added_tax_account"),
+			account=pending_allocation_account
+			or company.get(f"custom_{direction.lower()}_value_added_tax_account"),
+			**(
+				dict(
+					allocate_purchase_vat=allocate_purchase_vat,
+					pending_allocation_account=pending_allocation_account,
+				)
+				if direction == "Purchase"
+				else {}
+			),
 			party=party,
 			party_name=party_name,
 			tax_id=tax_id,

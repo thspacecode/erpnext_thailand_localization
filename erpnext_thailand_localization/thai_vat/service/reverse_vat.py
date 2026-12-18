@@ -37,7 +37,11 @@ def get_reverse_vat_gl_entries(vat_entry, allocation_ratio):
 	invoice.check_permission("read")
 	if invoice.docstatus != 1 or invoice.company != vat_entry.company:
 		frappe.throw(_("VAT source must be submitted and belong to the selected Company."))
-	accounts = {vat_entry.account, vat_entry.get("undue_vat_account")}
+	accounts = {
+		vat_entry.account,
+		vat_entry.get("undue_vat_account"),
+		vat_entry.get("pending_allocation_account"),
+	}
 	taxes = {row.name for row in invoice.taxes if row.account_head in accounts}
 	item_amounts = {}
 	for detail in invoice.item_wise_tax_details:

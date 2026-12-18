@@ -25,6 +25,8 @@ class PurchaseVATEntry(VATEntryController):
 		)
 
 		account: DF.Link
+		allocate_purchase_vat: DF.Check
+		allocation_journal_entry: DF.Link | None
 		amended_from: DF.Link | None
 		auto_generated: DF.Check
 		branch_code: DF.Data | None
@@ -35,6 +37,7 @@ class PurchaseVATEntry(VATEntryController):
 		naming_series: DF.Literal["PVAT-.YYYY.-.#####"]
 		party: DF.Link
 		party_name: DF.Data | None
+		pending_allocation_account: DF.Link | None
 		posting_date: DF.Date
 		remarks: DF.SmallText | None
 		tax_amount: DF.Currency
@@ -55,6 +58,42 @@ class PurchaseVATEntry(VATEntryController):
 		super().validate()
 		self.validate_posting_date()
 		self.validate_conversion()
+		from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import validate_entry
+
+		validate_entry(self)
+
+	def onload(self):
+		company = frappe.get_cached_doc("Company", self.company) if self.company else None
+		self.set_onload(
+			"enable_purchase_vat_pending_allocation",
+			bool(company and company.get("custom_enable_purchase_vat_pending_allocation")),
+		)
+
+	def before_update_after_submit(self):
+		previous = self.get_doc_before_save()
+		if previous and any(
+			self.get(field) != previous.get(field)
+			for field in (
+				"allocate_purchase_vat",
+				"pending_allocation_account",
+				"allocation_journal_entry",
+			)
+		):
+			frappe.throw(_("Use Convert to Pending Allocation to change allocation details."))
+
+	def validate_account(self):
+		if self.allocate_purchase_vat and not self.allocation_journal_entry:
+			from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import (
+				get_pending_account,
+			)
+
+			company = frappe.get_cached_doc("Company", self.company)
+			pending = get_pending_account(company)
+			if self.account != pending:
+				frappe.throw(_("Select the configured pending allocation account."))
+			self.company_currency = company.default_currency
+			return
+		super().validate_account()
 
 	def validate_posting_date(self):
 		"""Keep VAT accounting dates valid and tied to their posting source."""
@@ -184,4 +223,7 @@ class PurchaseVATEntry(VATEntryController):
 		if self.undue_vat_account:
 			make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name)
 			self.ignore_linked_doctypes = ("GL Entry", "Payment Ledger Entry")
+		from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import cancel_conversion
+
+		cancel_conversion(self)
 		vat_source.clear_purchase_invoice_tax_details(self)
