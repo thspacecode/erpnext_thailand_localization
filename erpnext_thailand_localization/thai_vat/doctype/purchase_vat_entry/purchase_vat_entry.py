@@ -26,7 +26,6 @@ class PurchaseVATEntry(VATEntryController):
 
 		account: DF.Link
 		allocate_purchase_vat: DF.Check
-		allocation_journal_entry: DF.Link | None
 		amended_from: DF.Link | None
 		auto_generated: DF.Check
 		branch_code: DF.Data | None
@@ -79,13 +78,12 @@ class PurchaseVATEntry(VATEntryController):
 			for field in (
 				"allocate_purchase_vat",
 				"pending_allocation_account",
-				"allocation_journal_entry",
 			)
 		):
 			frappe.throw(_("Use Convert to Pending Allocation to change allocation details."))
 
 	def validate_account(self):
-		if self.allocate_purchase_vat and not self.allocation_journal_entry:
+		if self.allocate_purchase_vat and self.account == self.pending_allocation_account:
 			from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import (
 				get_pending_account,
 			)
@@ -226,7 +224,4 @@ class PurchaseVATEntry(VATEntryController):
 		if self.undue_vat_account:
 			make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name)
 			self.ignore_linked_doctypes = ("GL Entry", "Payment Ledger Entry")
-		from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import cancel_conversion
-
-		cancel_conversion(self)
 		vat_source.clear_purchase_invoice_tax_details(self)

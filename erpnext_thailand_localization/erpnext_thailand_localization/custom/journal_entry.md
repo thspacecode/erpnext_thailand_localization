@@ -6,6 +6,9 @@
 
 | Name | Type | Insert After | Perm Level |
 | --- | --- | --- | --- |
+| custom_adjustment_reference_doctype | Link | custom_adjustment_reference_section | 0 |
+| custom_adjustment_reference_document | Dynamic Link | custom_adjustment_reference_doctype | 0 |
+| custom_adjustment_reference_section | Section Break | more_info_tab | 0 |
 | custom_reference_doc | Dynamic Link | custom_reference_doctype | 0 |
 | custom_reference_doctype | Link | company | 0 |
 

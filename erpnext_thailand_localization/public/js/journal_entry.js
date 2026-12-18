@@ -4,6 +4,9 @@
 /* global erpnext */
 
 frappe.ui.form.on("Journal Entry", {
+	custom_adjustment_reference_doctype(frm) {
+		frm.set_value("custom_adjustment_reference_document", null);
+	},
 	refresh(frm) {
 		frm.trigger("add_get_pnd_filing_buttons");
 		frm.trigger("add_create_vat_entry_button");

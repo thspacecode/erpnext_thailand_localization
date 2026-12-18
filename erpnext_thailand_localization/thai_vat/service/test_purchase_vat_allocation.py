@@ -10,6 +10,7 @@ from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import (
 	convert_to_pending_allocation,
 	get_allocation_gl_entries,
+	get_conversion_journal,
 	get_pending_account,
 	is_filed,
 	validate_expense_source,
@@ -91,7 +92,7 @@ class TestPurchaseVATAllocation(ERPNextThaiTestSuite):
 		self.assertTrue(entry.allocate_purchase_vat)
 		self.assertEqual(entry.account, self.pending)
 		self.assertEqual(entry.pending_allocation_account, self.pending)
-		self.assertFalse(entry.allocation_journal_entry)
+		self.assertIsNone(get_conversion_journal(entry))
 		self.assertFalse(
 			frappe.db.exists("GL Entry", {"voucher_type": entry.doctype, "voucher_no": entry.name})
 		)
@@ -115,7 +116,7 @@ class TestPurchaseVATAllocation(ERPNextThaiTestSuite):
 		self.assertEqual(sum(row.credit for row in rows if row.account == entry.undue_vat_account), 70)
 
 	def test_convert_to_pending_allocation(self):
-		"""Create one dated journal, protect its link, and reverse it with the VAT Entry."""
+		"""Cancel the referenced conversion first, restoring regular VAT before source cancellation."""
 		# Arrange: Normal VAT is already posted on the invoice date.
 		invoice = self.make_invoice("Thai VAT Regular - DM")
 		invoice.reload()
@@ -129,17 +130,25 @@ class TestPurchaseVATAllocation(ERPNextThaiTestSuite):
 		self.assertEqual(journal.docstatus, 1)
 		self.assertEqual(str(journal.posting_date), date)
 		self.assertEqual(str(entry.posting_date), today())
-		self.assertEqual(entry.allocation_journal_entry, name)
+		self.assertEqual(get_conversion_journal(entry).name, name)
+		self.assertEqual(journal.custom_adjustment_reference_document, entry.name)
 		self.assertEqual(journal.accounts[0].account, self.pending)
 		self.assertEqual(journal.accounts[0].debit_in_account_currency, 70)
 		with self.assertRaisesRegex(frappe.ValidationError, "already pending allocation"):
 			convert_to_pending_allocation(entry.name)
-		with self.assertRaisesRegex(frappe.ValidationError, "Cancel the Purchase VAT Entry"):
-			journal.cancel()
+		frappe.db.savepoint("blocked_source_cancel")
+		with self.assertRaisesRegex(frappe.LinkExistsError, "linked with"):
+			entry.cancel()
+		frappe.db.rollback(save_point="blocked_source_cancel")
+		entry.reload()
 		with self.assertRaisesRegex(frappe.ValidationError, "must not be before"):
 			get_allocation_gl_entries(entry, Decimal("0.8"), today())
+		journal.cancel()
+		entry.reload()
+		self.assertEqual(entry.docstatus, 1)
+		self.assertFalse(entry.allocate_purchase_vat)
+		self.assertFalse(entry.pending_allocation_account)
 		entry.cancel()
-		journal.reload()
 		self.assertEqual(journal.docstatus, 2)
 
 	def test_is_filed(self):
@@ -167,13 +176,75 @@ class TestPurchaseVATAllocation(ERPNextThaiTestSuite):
 		with self.assertRaisesRegex(frappe.ValidationError, "Cancel the submitted PP30"):
 			convert_to_pending_allocation(entry.name)
 		entry.reload()
-		self.assertFalse(entry.allocation_journal_entry)
+		self.assertIsNone(get_conversion_journal(entry))
 		# Act and assert: Cancelling the filing restores the conversion option.
 		filing.cancel()
 		self.assertFalse(is_filed(entry.name))
 		entry.onload()
 		self.assertFalse(entry.get_onload("is_filed"))
 		self.assertTrue(convert_to_pending_allocation(entry.name))
+
+	def test_cancel_conversion(self):
+		"""Keep conversion accounting while a submitted filing allocates its pending VAT."""
+		# Arrange: Convert normal VAT and file the pending amount in a real PP30.
+		invoice = self.make_invoice("Thai VAT Regular - DM")
+		invoice.reload()
+		entry = frappe.get_doc("Purchase VAT Entry", invoice.custom_purchase_vat_entry)
+		journal = frappe.get_doc("Journal Entry", convert_to_pending_allocation(entry.name))
+		entry.reload()
+		filing = frappe.get_doc(
+			doctype="PP30 Filing",
+			company=self.company.name,
+			company_tax_address=entry.company_tax_address,
+			filing_type="Regular Filing",
+			filing_date=today(),
+			tax_year=frappe.utils.getdate().year + 543,
+			tax_month=f"{frappe.utils.getdate().month:02}",
+			purchase_entries=[dict(vat_entry=entry.name, allocation_percentage=80)],
+		).insert()
+		filing.submit()
+		# Act and assert: Cancel the filing before reversing its conversion journal.
+		with self.assertRaisesRegex(frappe.ValidationError, "Cancel the submitted PP30"):
+			journal.cancel()
+		journal.reload()
+		filing.cancel()
+		journal.cancel()
+		entry.reload()
+		self.assertEqual(entry.docstatus, 1)
+		self.assertFalse(entry.allocate_purchase_vat)
+
+	def test_adjustment_references(self):
+		"""Keep multiple linked adjustments independent and block source cancellation."""
+		# Arrange: Two ordinary adjustments reference one regular VAT Entry.
+		invoice = self.make_invoice("Thai VAT Regular - DM")
+		invoice.reload()
+		entry = frappe.get_doc("Purchase VAT Entry", invoice.custom_purchase_vat_entry)
+		journals = []
+		for value in (5, 10):
+			journal = frappe.get_doc(
+				doctype="Journal Entry",
+				company=self.company.name,
+				posting_date=today(),
+				custom_adjustment_reference_doctype=entry.doctype,
+				custom_adjustment_reference_document=entry.name,
+				accounts=[
+					dict(account=self.pending, debit_in_account_currency=value),
+					dict(account=entry.account, credit_in_account_currency=value),
+				],
+			).insert()
+			journal.submit()
+			journals.append(journal)
+		# Act and assert: Every submitted adjustment must be cancelled first.
+		for journal in journals:
+			frappe.db.savepoint("linked_adjustment")
+			with self.assertRaisesRegex(frappe.LinkExistsError, "linked with"):
+				entry.cancel()
+			frappe.db.rollback(save_point="linked_adjustment")
+			entry.reload()
+			journal.cancel()
+		entry.reload()
+		self.assertFalse(entry.allocate_purchase_vat)
+		entry.cancel()
 
 	def test_get_allocation_gl_entries(self):
 		"""Allocate 56 to input VAT and 14 to the source expense from pending VAT of 70."""
