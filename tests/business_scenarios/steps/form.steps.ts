@@ -381,3 +381,20 @@ When(
 		}
 	}
 );
+
+Then("field {formField} is read-only", async ({ bddForm }, field: Field) => {
+	const control = await bddForm.control(field);
+	await expect(control).toBeVisible();
+	await expect(control.locator("input:visible, textarea:visible, select:visible")).toHaveCount(0);
+	await expect(control.locator(".control-value")).toBeVisible();
+});
+
+Then("field {formField} is empty", async ({ bddForm }, field: Field) => {
+	await expect.poll(async () => (await bddForm.document())[await bddForm.fieldname(field)] ?? "").toBe("");
+	await expect(await bddForm.input(field)).toHaveValue("");
+});
+
+When("I reload the page", async ({ page, bddForm }) => {
+	await page.reload();
+	await bddForm.settle();
+});
