@@ -9,6 +9,8 @@
   "naming_series",
   "certificate_section",
   "certificate_number",
+  "certificate_date",
+  "certificate_status",
   "certificate_column",
   "certificate_attachment",
   "company_section",
@@ -39,18 +41,18 @@
    "reqd": 1
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "certificate_number",
    "fieldtype": "Data",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Certificate Number",
-   "mandatory_depends_on": "eval:doc.docstatus == 1"
+   "label": "Certificate Number"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "certificate_attachment",
    "fieldtype": "Attach",
-   "label": "Certificate Attachment",
-   "mandatory_depends_on": "eval:doc.docstatus == 1"
+   "label": "Certificate Attachment"
   },
   {
    "fieldname": "company",
@@ -168,13 +170,31 @@
   {
    "fieldname": "certificate_column",
    "fieldtype": "Column Break"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "certificate_date",
+   "fieldtype": "Date",
+   "label": "Certificate Date"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "Certificate Pending",
+   "fieldname": "certificate_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Certificate Status",
+   "options": "Certificate Pending\nCertificate Received",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-08-06 19:11:41.501461",
+ "modified": "2026-12-18 15:57:27.970866",
  "modified_by": "Administrator",
  "module": "Thai WHT",
  "name": "Sales WHT Entry",

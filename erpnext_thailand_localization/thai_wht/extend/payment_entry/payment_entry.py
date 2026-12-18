@@ -1,4 +1,5 @@
 import frappe
+from frappe import _
 from frappe.utils import flt
 
 from erpnext_thailand_localization.mixins.document_mixin import DocumentMixin
@@ -10,8 +11,38 @@ class PaymentEntryWHTMixin(DocumentMixin):
 		super().on_submit()
 		self.create_withholding_tax_entry()
 
+	def before_cancel(self):
+		super().before_cancel()
+		self.cancel_withholding_tax_entries()
+
+	def cancel_withholding_tax_entries(self):
+		"""Cancel linked certificates only when this payment is their sole source."""
+		rows = frappe.get_all(
+			"Withholding Tax Entry Item",
+			filters={
+				"reference_doc_doctype": "Payment Entry",
+				"reference_doc": self.name,
+				"parenttype": ["in", ["Sales WHT Entry", "Purchase WHT Entry"]],
+				"docstatus": 1,
+			},
+			fields=["parent", "parenttype"],
+			distinct=True,
+		)
+		for row in rows:
+			entry = frappe.get_doc(row.parenttype, row.parent, for_update=True)
+			if any(
+				item.reference_doc_doctype != "Payment Entry" or item.reference_doc != self.name
+				for item in entry.items
+			):
+				frappe.throw(
+					_(
+						"Cancel WHT Entry {0} before cancelling this payment because it includes other sources."
+					).format(frappe.bold(entry.name))
+				)
+			entry.cancel()
+
 	def create_withholding_tax_entry(self):
-		"""Create a draft certificate from eligible, unclaimed payment deductions."""
+		"""Create a submitted certificate from eligible, unclaimed payment deductions."""
 		if self.docstatus != 1 or any(frappe.get_hooks("disable_auto_wht_entry")):
 			return
 		if (self.payment_type, self.party_type) not in (("Receive", "Customer"), ("Pay", "Supplier")):
@@ -36,3 +67,4 @@ class PaymentEntryWHTMixin(DocumentMixin):
 		)
 		if entry.items:
 			entry.insert()
+			entry.submit()

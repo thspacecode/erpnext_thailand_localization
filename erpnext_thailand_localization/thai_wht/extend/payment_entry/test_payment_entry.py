@@ -15,7 +15,7 @@ from erpnext_thailand_localization.thai_wht.service.test_payment_entry import (
 
 class TestPaymentEntryWHTMixin(TestCase):
 	def test_create_withholding_tax_entry(self):
-		"""Map both directions, preserve permissions, and insert only nonempty drafts."""
+		"""Map both directions, preserve permissions, and submit only nonempty entries."""
 		# Arrange: Mock persistence and mapping; this does not test the real mapper.
 		payment = frappe._dict(
 			name="PAY-1",
@@ -45,7 +45,7 @@ class TestPaymentEntryWHTMixin(TestCase):
 					payment.update(payment_type=payment_type, party_type=party_type)
 					entry = Mock(items=[Mock()])
 					mapper.return_value = entry
-					# Act and assert: Save, but never submit or bypass permissions.
+					# Act and assert: Save and submit without bypassing permissions.
 					PaymentEntryWHTMixin.create_withholding_tax_entry(payment)
 					mapper.assert_called_with(
 						source_name="PAY-1",
@@ -56,7 +56,7 @@ class TestPaymentEntryWHTMixin(TestCase):
 						address_field=f"{party_field}_address",
 					)
 					entry.insert.assert_called_once_with()
-					entry.submit.assert_not_called()
+					entry.submit.assert_called_once_with()
 
 			# Act and assert: Claimed deductions produce no new saved entry.
 			mapper.return_value = Mock(items=[])
@@ -85,7 +85,7 @@ class TestPaymentEntryWHTMixin(TestCase):
 
 class TestAutomaticWHTEntry(ERPNextThaiTestSuite):
 	def test_create_withholding_tax_entry(self):
-		"""Submit real payments and persist one source-linked draft in each direction."""
+		"""Submit real payments and persist one source-linked submitted entry in each direction."""
 		for suite, target, party in (
 			(TestSellingPaymentEntry, "Sales WHT Entry", TestSellingPaymentEntry.customer),
 			(TestBuyingPaymentEntry, "Purchase WHT Entry", TestBuyingPaymentEntry.supplier),
@@ -102,9 +102,9 @@ class TestAutomaticWHTEntry(ERPNextThaiTestSuite):
 					filters={"reference_doc": payment.name, "parenttype": target},
 					fields=["parent", "docstatus", "reference_doc_item"],
 				)
-				# Assert: The draft claims the deduction once, including on a repeated call.
+				# Assert: The submitted entry claims the deduction once, including on a repeated call.
 				self.assertEqual(len(rows), 1)
-				self.assertEqual(rows[0].docstatus, 0)
+				self.assertEqual(rows[0].docstatus, 1)
 				self.assertIn(rows[0].reference_doc_item, [row.name for row in payment.deductions])
 				payment.create_withholding_tax_entry()
 				self.assertEqual(
@@ -113,4 +113,21 @@ class TestAutomaticWHTEntry(ERPNextThaiTestSuite):
 					),
 					1,
 				)
+				if target == "Purchase WHT Entry":
+					# Simulate a submitted filing; real cancellation must retain its guard.
+					original_get_value = frappe.db.get_value
+
+					def filed_return(doctype, *args, **kwargs):
+						"""Stub only filing membership, not cancellation or accounting."""
+						if doctype == "Thai PND 3 Filing Item":
+							return "PND-FILED"
+						return original_get_value(doctype, *args, **kwargs)
+
+					with patch.object(frappe.db, "get_value", side_effect=filed_return):
+						with self.assertRaisesRegex(frappe.ValidationError, "Cancel submitted PND filing"):
+							payment.cancel_withholding_tax_entries()
+					self.assertEqual(frappe.db.get_value(target, rows[0].parent, "docstatus"), 1)
+				# Assert: Source cancellation also cancels its submitted certificate.
+				payment.cancel()
+				self.assertEqual(frappe.db.get_value(target, rows[0].parent, "docstatus"), 2)
 				frappe.db.rollback()
