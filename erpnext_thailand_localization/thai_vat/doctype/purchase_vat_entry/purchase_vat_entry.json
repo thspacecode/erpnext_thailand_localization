@@ -334,8 +334,7 @@
   },
   {
    "fieldname": "allocation_section",
-   "fieldtype": "Section Break",
-   "label": "Allocation"
+   "fieldtype": "Section Break"
   }
  ],
  "grid_page_length": 50,
@@ -343,7 +342,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-18 15:45:50.865588",
+ "modified": "2026-12-18 15:54:36.333064",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Purchase VAT Entry",
