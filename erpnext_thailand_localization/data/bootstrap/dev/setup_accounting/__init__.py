@@ -36,6 +36,7 @@ class SetupAccountingDev(SetupAccounting):
 				"tax_id": "0105555000001",
 				"custom_enable_vat": 1,
 				"custom_vat_payable_account": "VAT Payable - DM",
+				"custom_non_deductible_purchase_vat_account": "Non-claimable VAT Non-deductible Expense - DM",
 				"custom_vat_credit_carried_forward_account": "VAT Credit Carried Forward - DM",
 				"custom_sales_vat_templates": [
 					{"tax_template": self.sales_template.name},
