@@ -15,7 +15,7 @@ frappe.ui.form.on("PP30 Filing", {
 			frm.doc.filing_status === "Submitted" &&
 			!payable_fields.some((field) => flt(frm.doc[field]) > 0)
 		) {
-			frm.add_custom_button(__("Mark Complete — No Payment"), () => {
+			frm.page.set_primary_action(__("Mark Complete"), () => {
 				frappe.prompt(
 					[
 						{
