@@ -11,6 +11,7 @@ from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation impo
 	convert_to_pending_allocation,
 	get_allocation_gl_entries,
 	get_pending_account,
+	is_filed,
 	validate_expense_source,
 )
 
@@ -140,6 +141,39 @@ class TestPurchaseVATAllocation(ERPNextThaiTestSuite):
 		entry.cancel()
 		journal.reload()
 		self.assertEqual(journal.docstatus, 2)
+
+	def test_is_filed(self):
+		"""Hide conversion and reject the API for VAT selected in a submitted PP30."""
+		# Arrange: A real expense invoice and a draft filing selecting its VAT.
+		invoice = self.make_invoice("Thai VAT Regular - DM")
+		invoice.reload()
+		entry = frappe.get_doc("Purchase VAT Entry", invoice.custom_purchase_vat_entry)
+		filing = frappe.get_doc(
+			doctype="PP30 Filing",
+			company=self.company.name,
+			company_tax_address=entry.company_tax_address,
+			filing_type="Regular Filing",
+			filing_date=today(),
+			tax_year=frappe.utils.getdate().year + 543,
+			tax_month=f"{frappe.utils.getdate().month:02}",
+			purchase_entries=[dict(vat_entry=entry.name, allocation_percentage=100)],
+		).insert()
+		# Act and assert: Drafts do not block; submitted filings hide and block conversion.
+		self.assertFalse(is_filed(entry.name))
+		filing.submit()
+		self.assertTrue(is_filed(entry.name))
+		entry.onload()
+		self.assertTrue(entry.get_onload("is_filed"))
+		with self.assertRaisesRegex(frappe.ValidationError, "Cancel the submitted PP30"):
+			convert_to_pending_allocation(entry.name)
+		entry.reload()
+		self.assertFalse(entry.allocation_journal_entry)
+		# Act and assert: Cancelling the filing restores the conversion option.
+		filing.cancel()
+		self.assertFalse(is_filed(entry.name))
+		entry.onload()
+		self.assertFalse(entry.get_onload("is_filed"))
+		self.assertTrue(convert_to_pending_allocation(entry.name))
 
 	def test_get_allocation_gl_entries(self):
 		"""Allocate 56 to input VAT and 14 to the source expense from pending VAT of 70."""

@@ -84,6 +84,18 @@ def validate_entry(entry):
 		frappe.throw(_("Use Convert to Pending Allocation for recognized purchase VAT."))
 
 
+def is_filed(entry_name):
+	"""Check submitted PP30 selections and adjustments without hiding restricted filings."""
+	for child, filters in (
+		("PP30 Purchase Entry", {"vat_entry": entry_name}),
+		("PP30 Adjustment", {"source_doctype": "Purchase VAT Entry", "source_name": entry_name}),
+	):
+		parents = frappe.get_all(child, filters={**filters, "parenttype": "PP30 Filing"}, pluck="parent")
+		if parents and frappe.db.exists("PP30 Filing", {"name": ["in", parents], "docstatus": 1}):
+			return True
+	return False
+
+
 @frappe.whitelist()
 def convert_to_pending_allocation(source_name: str, posting_date: str | None = None):
 	"""Submit one dated conversion journal under the VAT Entry lock; never commit here."""
@@ -94,18 +106,9 @@ def convert_to_pending_allocation(source_name: str, posting_date: str | None = N
 		frappe.throw(_("Select a submitted Purchase VAT Entry."))
 	if entry.allocate_purchase_vat:
 		frappe.throw(_("Purchase VAT Entry is already pending allocation."))
-	entry.before_cancel()
-	adjustments = frappe.get_all(
-		"PP30 Adjustment",
-		filters={
-			"source_doctype": "Purchase VAT Entry",
-			"source_name": entry.name,
-			"parenttype": "PP30 Filing",
-		},
-		pluck="parent",
-	)
-	if adjustments and frappe.db.exists("PP30 Filing", {"name": ["in", adjustments], "docstatus": 1}):
+	if is_filed(entry.name):
 		frappe.throw(_("Cancel the submitted PP30 before converting this VAT Entry."))
+	entry.before_cancel()
 	invoice = frappe.get_doc(entry.voucher_type, entry.voucher_no)
 	invoice.check_permission("read")
 	validate_expense_source(invoice)

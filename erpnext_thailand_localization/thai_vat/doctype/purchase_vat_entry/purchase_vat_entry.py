@@ -63,6 +63,9 @@ class PurchaseVATEntry(VATEntryController):
 		validate_entry(self)
 
 	def onload(self):
+		from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import is_filed
+
+		self.set_onload("is_filed", is_filed(self.name) if not self.is_new() else False)
 		company = frappe.get_cached_doc("Company", self.company) if self.company else None
 		self.set_onload(
 			"enable_purchase_vat_pending_allocation",

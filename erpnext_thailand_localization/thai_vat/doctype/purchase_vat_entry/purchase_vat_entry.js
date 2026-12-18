@@ -39,6 +39,7 @@ frappe.ui.form.on("Purchase VAT Entry", {
 			frm.doc.docstatus === 1 &&
 			enabled &&
 			!frm.doc.allocate_purchase_vat &&
+			!frm.doc.__onload?.is_filed &&
 			frm.doc.voucher_type === "Purchase Invoice" &&
 			frappe.model.can_write("Purchase VAT Entry") &&
 			frappe.model.can_create("Journal Entry") &&
