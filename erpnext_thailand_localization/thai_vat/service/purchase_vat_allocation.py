@@ -135,6 +135,36 @@ def is_filed(entry_name):
 def convert_to_pending_allocation(source_name: str, posting_date: str | None = None):
 	"""Submit one dated conversion journal under the VAT Entry lock; never commit here."""
 	entry = frappe.get_doc("Purchase VAT Entry", source_name, for_update=True)
+	journal = build_conversion_journal(entry, posting_date)
+	entry.before_cancel()
+	journal.insert()
+	journal.submit()
+	entry.db_set({"allocate_purchase_vat": 1, "pending_allocation_account": journal.accounts[0].account})
+	return journal.name
+
+
+@frappe.whitelist()
+def preview_pending_allocation(source_name: str, posting_date: str | None = None):
+	"""Preview the conversion without posting or changing the VAT Entry."""
+	frappe.has_permission("Journal Entry", "create", throw=True)
+	frappe.has_permission("Journal Entry", "submit", throw=True)
+	entry = frappe.get_doc("Purchase VAT Entry", source_name)
+	journal = build_conversion_journal(entry, posting_date)
+	return {
+		"currency": entry.company_currency,
+		"accounts": [
+			{
+				"account": row.account,
+				"debit": row.debit_in_account_currency,
+				"credit": row.credit_in_account_currency,
+			}
+			for row in journal.accounts
+		],
+	}
+
+
+def build_conversion_journal(entry, posting_date):
+	"""Build the same unsaved conversion journal for preview and posting."""
 	entry.check_permission("write")
 	entry.check_permission("submit")
 	if entry.docstatus != 1:
@@ -145,7 +175,6 @@ def convert_to_pending_allocation(source_name: str, posting_date: str | None = N
 		frappe.throw(_("Purchase VAT Entry is already pending allocation."))
 	if is_filed(entry.name):
 		frappe.throw(_("Cancel the submitted PP30 before converting this VAT Entry."))
-	entry.before_cancel()
 	invoice = frappe.get_doc(entry.voucher_type, entry.voucher_no)
 	invoice.check_permission("read")
 	validate_expense_source(invoice)
@@ -175,15 +204,8 @@ def convert_to_pending_allocation(source_name: str, posting_date: str | None = N
 			)
 			for account, debit in ((pending, value), (entry.account, -value))
 		],
-	).insert()
-	journal.submit()
-	entry.db_set(
-		{
-			"allocate_purchase_vat": 1,
-			"pending_allocation_account": pending,
-		}
 	)
-	return journal.name
+	return journal
 
 
 def before_cancel_journal_entry(journal):

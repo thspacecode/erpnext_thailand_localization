@@ -13,6 +13,7 @@ from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation impo
 	get_conversion_journal,
 	get_pending_account,
 	is_filed,
+	preview_pending_allocation,
 	validate_expense_source,
 )
 
@@ -123,6 +124,12 @@ class TestPurchaseVATAllocation(ERPNextThaiTestSuite):
 		entry = frappe.get_doc("Purchase VAT Entry", invoice.custom_purchase_vat_entry)
 		# Act: A later date belongs to the conversion journal, not the VAT register.
 		date = add_days(today(), 1)
+		count = frappe.db.count("Journal Entry")
+		preview = preview_pending_allocation(entry.name, date)
+		self.assertEqual(frappe.db.count("Journal Entry"), count)
+		self.assertEqual(preview["accounts"][0]["account"], self.pending)
+		self.assertEqual(preview["accounts"][0]["debit"], 70)
+		self.assertEqual(preview["accounts"][1]["credit"], 70)
 		name = convert_to_pending_allocation(entry.name, date)
 		entry.reload()
 		journal = frappe.get_doc("Journal Entry", name)

@@ -54,7 +54,7 @@ frappe.ui.form.on("Purchase VAT Entry", {
 						frappe.msgprint(__("Save the Purchase VAT Entry before conversion."));
 						return;
 					}
-					show_non_deductible_dialog(frm);
+					show_vat_adjustment_dialog(frm);
 				},
 				__("Actions")
 			);
@@ -79,33 +79,7 @@ frappe.ui.form.on("Purchase VAT Entry", {
 						);
 						return;
 					}
-					frappe.prompt(
-						[
-							{
-								fieldname: "posting_date",
-								fieldtype: "Date",
-								label: __("Posting Date"),
-								reqd: 1,
-								default: frappe.datetime.get_today(),
-							},
-							{
-								fieldname: "expense_allowed",
-								fieldtype: "Check",
-								label: __("Expense Allowed"),
-								default: 0,
-							},
-						],
-						async (values) => {
-							await frappe.call({
-								method: "erpnext_thailand_localization.thai_vat.service.non_deductible_vat.mark_non_deductible",
-								args: { source_name: frm.doc.name, ...values },
-								freeze: true,
-							});
-							await frm.reload_doc();
-						},
-						__("Mark as Non-Deductible"),
-						__("Confirm")
-					);
+					show_vat_adjustment_dialog(frm, true);
 				},
 				__("Actions")
 			);
@@ -130,18 +104,28 @@ frappe.ui.form.on("Purchase VAT Entry", {
 	},
 });
 
-function show_non_deductible_dialog(frm) {
+function show_vat_adjustment_dialog(frm, allocation = false) {
+	const title = allocation ? __("Convert to Pending Allocation") : __("Mark as Non-Deductible");
+	const service = allocation ? "purchase_vat_allocation" : "non_deductible_vat";
+	const action = allocation ? "convert_to_pending_allocation" : "mark_non_deductible";
+	const preview = allocation ? "preview_pending_allocation" : "preview_non_deductible";
+	const method = (name) => `erpnext_thailand_localization.thai_vat.service.${service}.${name}`;
+	const args = () => ({
+		source_name: frm.doc.name,
+		posting_date: dialog.get_value("posting_date"),
+		...(!allocation ? { expense_allowed: dialog.get_value("expense_allowed") || 0 } : {}),
+	});
 	let request = 0;
 	let ready = false;
 	let dialog;
 	dialog = new frappe.ui.Dialog({
-		title: __("Mark as Non-Deductible"),
+		title,
 		size: "large",
 		fields: [
 			{
 				fieldname: "posting_date",
 				fieldtype: "Date",
-				label: __("Posting Date"),
+				label: allocation ? __("Conversion Posting Date") : __("Posting Date"),
 				reqd: 1,
 				default: frappe.datetime.get_today(),
 				onchange: () => update_preview(),
@@ -150,6 +134,7 @@ function show_non_deductible_dialog(frm) {
 				fieldname: "expense_allowed",
 				fieldtype: "Check",
 				label: __("Expense Allowed"),
+				hidden: allocation,
 				default: 0,
 				onchange: () => update_preview(),
 			},
@@ -164,13 +149,13 @@ function show_non_deductible_dialog(frm) {
 			{ fieldname: "accounting_preview", fieldtype: "HTML" },
 		],
 		primary_action_label: __("Confirm"),
-		async primary_action(values) {
+		async primary_action() {
 			if (!ready) return;
 			dialog.disable_primary_action();
 			try {
 				await frappe.call({
-					method: "erpnext_thailand_localization.thai_vat.service.non_deductible_vat.mark_non_deductible",
-					args: { source_name: frm.doc.name, ...values },
+					method: method(action),
+					args: args(),
 					freeze: true,
 				});
 				dialog.hide();
@@ -195,12 +180,8 @@ function show_non_deductible_dialog(frm) {
 		}
 		try {
 			const { message } = await frappe.call({
-				method: "erpnext_thailand_localization.thai_vat.service.non_deductible_vat.preview_non_deductible",
-				args: {
-					source_name: frm.doc.name,
-					posting_date,
-					expense_allowed: dialog.get_value("expense_allowed") || 0,
-				},
+				method: method(preview),
+				args: args(),
 			});
 			if (current !== request) return;
 			const escape = frappe.utils.escape_html;
