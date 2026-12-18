@@ -156,6 +156,7 @@ function show_non_deductible_dialog(frm) {
 			{
 				fieldname: "accounting_preview_section",
 				fieldtype: "Section Break",
+				hide_border: 1,
 				label: __("Accounting Preview"),
 				collapsible: 1,
 				collapsible_depends_on: "eval:true",
