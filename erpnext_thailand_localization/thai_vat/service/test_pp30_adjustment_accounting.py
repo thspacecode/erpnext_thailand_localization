@@ -1,10 +1,11 @@
-"""Validate manual accounting choices without generating or reversing journal entries."""
+"""Validate manual accounting choices and additional filing cancellation."""
 
 from unittest import TestCase
 from unittest.mock import patch
 
 import frappe
 
+from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 from erpnext_thailand_localization.thai_vat.service.pp30_adjustment_accounting import (
 	before_cancel_journal_entry,
 	validate_accounting,
@@ -106,16 +107,103 @@ class TestPP30AdjustmentAccounting(TestCase):
 			post.assert_called_once_with(filing)
 
 	def test_on_cancel(self):
-		"""Leave the manually linked Journal Entry intact when cancelling additional PP30."""
-		# Arrange: A linked manual Journal Entry is owned by the accountant.
+		"""Cancel linked adjustment accounting without posting a second GL reversal."""
+		# Arrange: Mock journal cancellation; this checks routing, not actual GL reversal.
 		filing = frappe.get_doc(
 			doctype="PP30 Filing", name="PP30", filing_type="Additional Filing", adjustment_journal_entry="JV"
 		)
-		with patch("erpnext.accounts.general_ledger.make_reverse_gl_entries") as reverse:
-			# Act and assert: PP30 neither reverses journal GL nor cancels the linked document.
+		journal = frappe.get_doc(doctype="Journal Entry", name="JV", docstatus=1)
+		with (
+			patch("frappe.get_doc", return_value=journal) as get_doc,
+			patch.object(journal, "cancel") as cancel,
+			patch("erpnext.accounts.general_ledger.make_reverse_gl_entries") as reverse,
+		):
+			# Act and assert: Cancel submitted accounting and retain the audit link.
 			filing.on_cancel()
+			get_doc.assert_called_once_with("Journal Entry", "JV", for_update=True)
+			cancel.assert_called_once_with()
 			reverse.assert_not_called()
 			self.assertEqual(filing.adjustment_journal_entry, "JV")
+
+			# Act and assert: Do not cancel an already cancelled journal again.
+			cancel.reset_mock()
+			journal.docstatus = 2
+			filing.on_cancel()
+			cancel.assert_not_called()
+
+			# Act and assert: A filing without accounting has no journal to cancel.
+			get_doc.reset_mock()
+			filing.adjustment_journal_entry = None
+			filing.on_cancel()
+			get_doc.assert_not_called()
+
+			# Act and assert: Regular filing cancellation keeps its existing GL reversal.
 			filing.filing_type = "Regular Filing"
 			filing.on_cancel()
 			reverse.assert_called_once_with(voucher_type="PP30 Filing", voucher_no="PP30")
+
+		# Act and assert: A journal cancellation error must propagate to the caller.
+		filing.filing_type = "Additional Filing"
+		filing.adjustment_journal_entry = "JV"
+		journal.docstatus = 1
+		with (
+			patch("frappe.get_doc", return_value=journal),
+			patch.object(
+				journal, "cancel", side_effect=frappe.ValidationError("Journal cancellation blocked")
+			),
+		):
+			with self.assertRaisesRegex(frappe.ValidationError, "Journal cancellation blocked"):
+				filing.on_cancel()
+
+
+class TestAdditionalPP30Cancellation(ERPNextThaiTestSuite):
+	def test_on_cancel(self):
+		"""Cancel the real linked journal and reverse its GL through filing cancellation."""
+		# Arrange: Use bootstrap accounts and post actual adjustment accounting.
+		company = frappe.get_doc("Company", "Dunder Mifflin")
+		bank = frappe.db.get_value(
+			"Account", {"company": company.name, "account_type": "Bank", "is_group": 0}
+		)
+		journal = frappe.get_doc(
+			doctype="Journal Entry",
+			company=company.name,
+			posting_date=frappe.utils.today(),
+			accounts=[
+				dict(
+					account=company.default_expense_account,
+					debit_in_account_currency=100,
+					cost_center=company.cost_center,
+				),
+				dict(account=bank, credit_in_account_currency=100),
+			],
+		).insert()
+		journal.submit()
+		filing = frappe.get_doc(
+			doctype="PP30 Filing",
+			company=company.name,
+			filing_type="Additional Filing",
+			adjustment_journal_entry=journal.name,
+		)
+		# Bypass filing selection setup only; cancellation and journal GL are real.
+		filing.name = "TEST-ADDITIONAL-PP30-CANCEL"
+		filing.docstatus = 1
+		filing.db_insert()
+		with self.assertRaisesRegex(frappe.ValidationError, "Cancel the submitted PP30 Filing"):
+			frappe.get_doc("Journal Entry", journal.name).cancel()
+
+		# Act: Frappe stores the cancelled filing before on_cancel cancels its journal.
+		filing.cancel()
+
+		# Assert: Both documents are cancelled and no active journal GL remains.
+		self.assertEqual(frappe.get_doc("PP30 Filing", filing.name).docstatus, 2)
+		self.assertEqual(frappe.get_doc("Journal Entry", journal.name).docstatus, 2)
+		self.assertFalse(
+			frappe.db.exists(
+				"GL Entry",
+				{
+					"voucher_type": "Journal Entry",
+					"voucher_no": journal.name,
+					"is_cancelled": 0,
+				},
+			)
+		)
