@@ -26,7 +26,11 @@ frappe.ui.form.on("Purchase VAT Entry", {
 			enabled = Boolean(message?.custom_enable_purchase_vat_pending_allocation);
 		}
 		for (const field of ["allocate_purchase_vat", "pending_allocation_account"]) {
-			frm.toggle_display(field, enabled);
+			frm.toggle_display(
+				field,
+				enabled &&
+					(field !== "allocate_purchase_vat" || Boolean(frm.doc.allocate_purchase_vat))
+			);
 		}
 		if (frm.is_new() || frm.doc.docstatus === 0) {
 			return;
