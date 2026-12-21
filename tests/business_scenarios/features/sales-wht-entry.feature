@@ -1,8 +1,8 @@
 Feature: Create Sales WHT Entry from a customer payment
   A customer withholds tax when paying a Sales Invoice.
   Payment submission creates the Sales WHT Entry automatically.
-  An accountant fills the certificate number after submission.
-  The certificate stays pending until its date and attachment are also supplied.
+  An accountant supplies the certificate number, date, and attachment after submission.
+  The completed certificate changes the status to Certificate Received.
 
   Background:
     Given I am logged in to Desk
@@ -14,14 +14,14 @@ Feature: Create Sales WHT Entry from a customer payment
       | Field                                  | Value    |
       | custom_thai_withholding_tax_income_type | 5 ค่าเช่า |
 
-  Scenario: Receive payment and fill the sales withholding tax certificate number
+  Scenario: Receive payment and add all sales withholding tax certificate details
     When I add "Sales Invoice"
     And I select "Vance Refrigeration" in link field "Customer"
     And I select "WAREHOUSE-RENT" in field "Item" [fieldname=item_code] of row 1 in "Items" [fieldname=items]
     And I enter "1" in field "Quantity" of row 1 in "Items" [fieldname=items]
     And I enter "1000" in field "Rate" [fieldname=rate] of row 1 in "Items" [fieldname=items]
-    And I select "Thai VAT Regular - DM" in link field "Sales Taxes and Charges Template" [fieldname=taxes_and_charges]
-    And I save and submit "Sales Invoice"
+    Then field "Sales Taxes and Charges Template" [fieldname=taxes_and_charges] is filled with "Thai VAT Regular - DM"
+    When I save and submit "Sales Invoice"
     And I remember this document as "sales-invoice"
     And I click "Payment" in the "Create" menu
     And I select "Cash - DM" in link field "Account Paid To" [fieldname=paid_to]
@@ -38,16 +38,21 @@ Feature: Create Sales WHT Entry from a customer payment
     Then the current document is a submitted "Sales WHT Entry"
     And field "Customer" is filled with "Vance Refrigeration"
     And field "Certificate Status" is filled with "Certificate Pending"
-    And field "Certificate Number" is empty
     And field "Payment Date" is today's date
     And field "Total Base Amount" has numeric value 1000
     And field "Total Tax Amount" has numeric value 50
     And table "Items" [fieldname=items] has 1 row
-    When I enter a unique value in field "Certificate Number" and remember it as "certificate-number"
-    And I click "Update"
+    When I click "Add WHT Detail" in the "Actions" menu
+    And I enter a unique value in field "Certificate Number" [fieldname=certificate_number] in the dialog and remember it as "certificate-number"
+    And I enter today's date in field "Certificate Date" [fieldname=certificate_date] in the dialog
+    And I upload a test certificate to field "Certificate Attachment" [fieldname=certificate_attachment] in the dialog
+    And I click "Submit" in the dialog
     And I reload the page
     Then the current document is a submitted "Sales WHT Entry"
     And field "Certificate Number" is filled with remembered document "certificate-number"
     And field "Certificate Number" is read-only
-    And field "Certificate Status" is filled with "Certificate Pending"
+    And field "Certificate Date" is today's date
+    And field "Certificate Date" is read-only
+    And field "Certificate Attachment" is read-only
+    And field "Certificate Status" is filled with "Certificate Received"
     And field "Total Tax Amount" has numeric value 50

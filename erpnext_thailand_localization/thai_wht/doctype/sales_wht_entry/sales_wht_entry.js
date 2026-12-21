@@ -17,19 +17,61 @@ frappe.ui.form.on("Sales WHT Entry", {
 			"certificate_date",
 			"certificate_attachment",
 		]) {
-			frm.set_df_property(
-				fieldname,
-				"read_only",
-				frm.doc.docstatus === 1 && Boolean(frm.doc[fieldname])
-			);
+			frm.set_df_property(fieldname, "read_only", frm.doc.docstatus === 1);
 		}
 		if (frm.doc.docstatus === 1 && frm.doc.certificate_status === "Certificate Pending") {
+			if (frm.perm.some((permission) => permission.write)) {
+				frm.page.add_action_item(__("Add WHT Detail"), () =>
+					frm.trigger("add_wht_detail")
+				);
+			}
 			frm.dashboard.set_headline_alert(
 				__(
-					"Certificate Pending. Add the certificate number, date, and attachment. Saved certificate details cannot be changed. Cancel and amend to correct them."
+					"Certificate Pending. Use Actions > Add WHT Detail to add the certificate number, date, and attachment. Saved certificate details cannot be changed. Cancel and amend to correct them."
 				)
 			);
 		}
+	},
+
+	add_wht_detail(frm) {
+		const dialog = new frappe.ui.Dialog({
+			title: __("Add WHT Detail"),
+			fields: [
+				{
+					fieldname: "certificate_number",
+					label: __("Certificate Number"),
+					fieldtype: "Data",
+				},
+				{
+					fieldname: "certificate_date",
+					label: __("Certificate Date"),
+					fieldtype: "Date",
+				},
+				{
+					fieldname: "certificate_attachment",
+					label: __("Certificate Attachment"),
+					fieldtype: "Attach",
+				},
+			].map((field) => ({
+				...field,
+				reqd: 1,
+				default: frm.doc[field.fieldname],
+				read_only: Boolean(frm.doc[field.fieldname]),
+			})),
+			primary_action_label: __("Submit"),
+			async primary_action(values) {
+				dialog.disable_primary_action();
+				try {
+					await frm.set_value(values);
+					await frm.save("Update");
+					dialog.hide();
+					await frm.reload_doc();
+				} finally {
+					dialog.enable_primary_action();
+				}
+			},
+		});
+		dialog.show();
 	},
 
 	items_remove(frm) {
