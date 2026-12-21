@@ -11,12 +11,6 @@ from erpnext_thailand_localization.tests.factories import (
 	PurchaseInvoiceFactory,
 	SalesInvoiceFactory,
 )
-from erpnext_thailand_localization.thai_wht.doctype.purchase_wht_entry.purchase_wht_entry import (
-	make_purchase_withholding_tax_entry,
-)
-from erpnext_thailand_localization.thai_wht.doctype.sales_wht_entry.sales_wht_entry import (
-	make_sales_withholding_tax_entry,
-)
 from erpnext_thailand_localization.thai_wht.service.pnd_filing import (
 	add_purchase_withholding_tax_entry_to_filing,
 )
@@ -211,10 +205,8 @@ class SetupWhtTransaction(SetupTransaction):
 		return invoice
 
 	def make_purchase_withholding_tax_entry(self, payment_entry: "PaymentEntry") -> "PurchaseWHTEntry":
-		doc = make_purchase_withholding_tax_entry(payment_entry.name)
-		doc.naming_series = "PWHT-.YYYY.-.#####"
-		doc.insert()
-		doc.submit()
+		"""Use the submitted certificate created by the payment submit hook."""
+		doc = self.get_payment_withholding_tax_entry(payment_entry, "Purchase WHT Entry")
 		self.record_change("created", doc.doctype, doc.name)
 		return doc
 
@@ -227,11 +219,9 @@ class SetupWhtTransaction(SetupTransaction):
 		if not is_withholding_tax_payer_eligible("Customer", invoice.customer, invoice.company):
 			return None
 		certificate_number = f"SWHT-{invoice.po_no}"
-		doc = make_sales_withholding_tax_entry(payment_entry.name)
-		doc.naming_series = "SWHT-.YYYY.-.#####"
+		doc = self.get_payment_withholding_tax_entry(payment_entry, "Sales WHT Entry")
 		doc.certificate_number = certificate_number
-		doc.customer_address = doc.customer_address or invoice.customer_address
-		doc.insert()
+		doc.certificate_date = payment_entry.posting_date
 
 		certificate_content = (
 			"MOCK THAI WITHHOLDING TAX CERTIFICATE\n"
@@ -250,9 +240,25 @@ class SetupWhtTransaction(SetupTransaction):
 		)
 		doc.certificate_attachment = certificate_file.file_url
 		doc.save()
-		doc.submit()
 		self.record_change("created", doc.doctype, doc.name)
 		return doc
+
+	@staticmethod
+	def get_payment_withholding_tax_entry(payment_entry: "PaymentEntry", doctype: str):
+		"""Resolve the automatic certificate instead of mapping already claimed deductions."""
+		name = frappe.db.get_value(
+			"Withholding Tax Entry Item",
+			{
+				"reference_doc_doctype": "Payment Entry",
+				"reference_doc": payment_entry.name,
+				"parenttype": doctype,
+				"docstatus": 1,
+			},
+			"parent",
+		)
+		if not name:
+			frappe.throw(f"No submitted {doctype} was created for Payment Entry {payment_entry.name}.")
+		return frappe.get_doc(doctype, name)
 
 	def make_pnd_filing(
 		self,
