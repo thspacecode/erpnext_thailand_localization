@@ -12,6 +12,10 @@ frappe.ui.form.on("Sales WHT Entry", {
 
 	refresh(frm) {
 		frm.trigger("add_get_items_from_payment_entry_button");
+		if (frm.add_wht_detail_action) {
+			frm.add_wht_detail_action.closest("li").remove();
+			frm.add_wht_detail_action = null;
+		}
 		for (const fieldname of [
 			"certificate_number",
 			"certificate_date",
@@ -21,19 +25,17 @@ frappe.ui.form.on("Sales WHT Entry", {
 		}
 		if (frm.doc.docstatus === 1 && frm.doc.certificate_status === "Certificate Pending") {
 			if (frm.perm.some((permission) => permission.write)) {
-				frm.page.add_action_item(__("Add WHT Detail"), () =>
+				frm.add_wht_detail_action = frm.page.add_action_item(__("Add WHT Detail"), () =>
 					frm.trigger("add_wht_detail")
 				);
 			}
-			frm.dashboard.set_headline_alert(
-				__(
-					"Certificate Pending. Use Actions > Add WHT Detail to add the certificate number, date, and attachment. Saved certificate details cannot be changed. Cancel and amend to correct them."
-				)
-			);
 		}
 	},
 
 	add_wht_detail(frm) {
+		if (frm.doc.docstatus !== 1 || frm.doc.certificate_status !== "Certificate Pending") {
+			return;
+		}
 		const dialog = new frappe.ui.Dialog({
 			title: __("Add WHT Detail"),
 			fields: [

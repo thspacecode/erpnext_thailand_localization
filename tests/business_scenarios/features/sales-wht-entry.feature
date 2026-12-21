@@ -37,6 +37,7 @@ Feature: Create Sales WHT Entry from a customer payment
     Then the current document is a submitted "Sales WHT Entry"
     And field "Customer" is filled with "Vance Refrigeration"
     And field "Certificate Status" is filled with "Certificate Pending"
+    And section "Certificate Details" [fieldname=certificate_section] is hidden
     And field "Payment Date" is today's date
     And field "Total Base Amount" has numeric value 1000
     And field "Total Tax Amount" has numeric value 50
@@ -46,12 +47,15 @@ Feature: Create Sales WHT Entry from a customer payment
     And I enter today's date in field "Certificate Date" [fieldname=certificate_date] in the dialog
     And I upload a test certificate to field "Certificate Attachment" [fieldname=certificate_attachment] in the dialog
     And I click "Submit" in the dialog
-    And I reload the page
+    Then action "Add WHT Detail" is absent
+    When I reload the page
     Then the current document is a submitted "Sales WHT Entry"
+    And section "Certificate Details" [fieldname=certificate_section] is visible
     And field "Certificate Number" is filled with remembered document "certificate-number"
     And field "Certificate Number" is read-only
     And field "Certificate Date" is today's date
     And field "Certificate Date" is read-only
     And field "Certificate Attachment" is read-only
     And field "Certificate Status" is filled with "Certificate Received"
+    And action "Add WHT Detail" is absent
     And field "Total Tax Amount" has numeric value 50

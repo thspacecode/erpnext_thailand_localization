@@ -6,11 +6,12 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
+  "status_section",
+  "certificate_status",
   "naming_series",
   "certificate_section",
   "certificate_number",
   "certificate_date",
-  "certificate_status",
   "certificate_column",
   "certificate_attachment",
   "company_section",
@@ -163,6 +164,7 @@
    "fieldtype": "Column Break"
   },
   {
+   "depends_on": "eval:doc.certificate_number || doc.certificate_date || doc.certificate_attachment",
    "fieldname": "certificate_section",
    "fieldtype": "Section Break",
    "label": "Certificate Details"
@@ -187,6 +189,10 @@
    "label": "Certificate Status",
    "options": "Certificate Pending\nCertificate Received",
    "read_only": 1
+  },
+  {
+   "fieldname": "status_section",
+   "fieldtype": "Section Break"
   }
  ],
  "grid_page_length": 50,
@@ -194,7 +200,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-18 15:57:27.970866",
+ "modified": "2026-12-21 09:38:59.762515",
  "modified_by": "Administrator",
  "module": "Thai WHT",
  "name": "Sales WHT Entry",

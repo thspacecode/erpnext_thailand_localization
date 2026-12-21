@@ -398,3 +398,15 @@ When("I reload the page", async ({ page, bddForm }) => {
 	await page.reload();
 	await bddForm.settle();
 });
+
+Then("section {formField} is hidden", async ({ bddForm }, field: Field) => {
+	await expect(bddForm.page.locator(`.form-layout:visible .form-section[data-fieldname="${await bddForm.fieldname(field)}"]`)).toBeHidden();
+});
+
+Then("section {formField} is visible", async ({ bddForm }, field: Field) => {
+	await expect(bddForm.page.locator(`.form-layout:visible .form-section[data-fieldname="${await bddForm.fieldname(field)}"]`)).toBeVisible();
+});
+
+Then("action {string} is absent", async ({ page }, label: string) => {
+	await expect(page.locator(".page-actions .menu-item-label").filter({ hasText: label })).toHaveCount(0);
+});
