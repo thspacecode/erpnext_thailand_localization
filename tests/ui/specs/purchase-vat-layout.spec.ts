@@ -5,6 +5,7 @@ test("Purchase VAT Entry groups entry fields like Sales and keeps purchase field
 	await page.waitForFunction(() => Boolean((window as any).frappe?.new_doc));
 	await page.evaluate(() => (window as any).frappe.new_doc("Purchase VAT Entry"));
 	await expect(page.locator(".form-tabs")).toBeVisible();
+	await expect(page.locator(".form-tabs [role=tab]")).toHaveText(["Details", "More Info", "Filing"]);
 	await page.evaluate(() => {
 		const frm = (window as any).cur_frm;
 		Object.assign(frm.doc, { tax_base: 100, tax_amount: 7, company_currency: "THB", undue_vat_account: "Preview undue VAT", conversion_cost_center: "Preview cost center" });
