@@ -176,7 +176,7 @@ function show_vat_adjustment_dialog(frm, allocation = false) {
 		ready = false;
 		dialog.disable_primary_action();
 		const wrapper = dialog.fields_dict.accounting_preview.$wrapper;
-		wrapper.text(__("Loading accounting preview..."));
+		wrapper.html(render_preview());
 		const posting_date = dialog.get_value("posting_date");
 		if (!posting_date) {
 			wrapper.text(__("Select Posting Date to preview accounting."));
@@ -188,25 +188,7 @@ function show_vat_adjustment_dialog(frm, allocation = false) {
 				args: args(),
 			});
 			if (current !== request) return;
-			const escape = frappe.utils.escape_html;
-			const money = (value) => escape(format_currency(value, message.currency));
-			const rows = message.accounts
-				.map(
-					(row) => `<tr>
-				<td>${escape(row.account)}</td>
-				<td class="text-right">${money(row.debit)}</td>
-				<td class="text-right">${money(row.credit)}</td></tr>`
-				)
-				.join("");
-			const debit = message.accounts.reduce((sum, row) => sum + Number(row.debit), 0);
-			const credit = message.accounts.reduce((sum, row) => sum + Number(row.credit), 0);
-			wrapper.html(`<div class="table-responsive"><table class="table table-bordered">
-				<thead><tr><th>${escape(__("Account"))}</th>
-				<th class="text-right">${escape(__("Debit"))}</th>
-				<th class="text-right">${escape(__("Credit"))}</th></tr></thead>
-				<tbody>${rows}</tbody><tfoot><tr><td></td>
-				<th class="text-right">${money(debit)}</th><th class="text-right">${money(credit)}</th>
-				</tr></tfoot></table></div>`);
+			wrapper.html(render_preview(message));
 			ready = true;
 			dialog.enable_primary_action();
 		} catch {
@@ -215,6 +197,38 @@ function show_vat_adjustment_dialog(frm, allocation = false) {
 					__("Accounting preview is unavailable. Check the settings and try again.")
 				);
 		}
+	}
+
+	function render_preview(message) {
+		const escape = frappe.utils.escape_html;
+		const placeholder = (width) =>
+			`<span class="es-skeleton" aria-hidden="true"
+				style="width: ${width}; height: 1em; display: inline-block; vertical-align: middle;
+				background-color: var(--skeleton-bg)"></span>`;
+		const money = (value) => escape(format_currency(value, message.currency));
+		const accounts = message?.accounts || [{}, {}];
+		const rows = accounts
+			.map(
+				(row) => `<tr>
+				<td>${message ? escape(row.account) : placeholder("60%")}</td>
+				<td class="text-right">${message ? money(row.debit) : placeholder("64px")}</td>
+				<td class="text-right">${message ? money(row.credit) : placeholder("64px")}</td></tr>`
+			)
+			.join("");
+		const total = (field) =>
+			message
+				? money(accounts.reduce((sum, row) => sum + Number(row[field]), 0))
+				: placeholder("64px");
+		return `<div class="table-responsive" aria-busy="${!message}"
+			${!message ? `aria-label="${escape(__("Loading accounting preview..."))}"` : ""}>
+			<table class="table table-bordered" style="table-layout: fixed">
+			<colgroup><col style="width: 56%"><col style="width: 22%"><col style="width: 22%"></colgroup>
+			<thead><tr><th>${escape(__("Account"))}</th>
+			<th class="text-right">${escape(__("Debit"))}</th>
+			<th class="text-right">${escape(__("Credit"))}</th></tr></thead>
+			<tbody>${rows}</tbody><tfoot><tr><td></td>
+			<th class="text-right">${total("debit")}</th><th class="text-right">${total("credit")}</th>
+			</tr></tfoot></table></div>`;
 	}
 
 	dialog.show();
