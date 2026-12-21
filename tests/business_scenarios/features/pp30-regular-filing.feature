@@ -12,6 +12,8 @@ Feature: Create PP30 regular and additional filings
     And "Company" "Dunder Mifflin" has field values:
       | Field                                     | Value                           |
       | custom_enable_vat                         | 1                               |
+      | custom_enable_purchase_vat_pending_allocation | 1                           |
+      | custom_purchase_vat_pending_allocation_account | Pending Purchase VAT - DM |
       | custom_sales_value_added_tax_account      | Output VAT - DM                 |
       | custom_purchase_value_added_tax_account   | Input VAT - DM                  |
       | custom_vat_payable_account                | VAT Payable - DM                |

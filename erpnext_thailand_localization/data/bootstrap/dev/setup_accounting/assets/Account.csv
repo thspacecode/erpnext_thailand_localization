@@ -5,6 +5,7 @@ Thai Withholding Tax Payable - DM,Thai Withholding Tax Payable,Dunder Mifflin,{{
 Purchase Withholding Tax PND 3 Payable - DM,Purchase Withholding Tax PND 3 Payable,Dunder Mifflin,Thai Withholding Tax Payable - DM,0,Tax
 Purchase Withholding Tax PND 53 Payable - DM,Purchase Withholding Tax PND 53 Payable,Dunder Mifflin,Thai Withholding Tax Payable - DM,0,Tax
 Input VAT - DM,Input VAT,Dunder Mifflin,{{ asset_root }},0,Tax
+Pending Purchase VAT - DM,Pending Purchase VAT,Dunder Mifflin,{{ asset_root }},0,Tax
 Output VAT - DM,Output VAT,Dunder Mifflin,{{ liability_root }},0,Tax
 VAT Payable - DM,VAT Payable,Dunder Mifflin,{{ liability_root }},0,Payable
 VAT Credit Carried Forward - DM,VAT Credit Carried Forward,Dunder Mifflin,{{ asset_root }},0,Tax
