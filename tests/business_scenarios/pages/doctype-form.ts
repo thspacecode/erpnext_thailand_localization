@@ -161,13 +161,22 @@ export class DoctypeForm {
 		await expect.poll(async () => (await this.document())[name]).toBe(value);
 		const control = await this.control(field);
 		await expect(control).toBeVisible();
-		const display = /^\d{4}-\d{2}-\d{2}$/.test(String(value))
+		let display = /^\d{4}-\d{2}-\d{2}$/.test(String(value))
 			? await this.page.evaluate(
 					(date) =>
 						(window as unknown as DeskWindow).frappe.datetime.str_to_user(date),
 					String(value)
 			  )
 			: String(value);
+		if (typeof value === "string") {
+			display = await control.evaluate((element, args) => {
+				const desk = window as unknown as {
+					frappe: { utils: { get_link_title(doctype: string, name: string): string | undefined } };
+				};
+				const target = element.querySelector("input[data-target]")?.getAttribute("data-target");
+				return target ? desk.frappe.utils.get_link_title(target, args.value) || args.display : args.display;
+			}, { value, display });
+		}
 		const input = control.locator(
 			"input:visible, select:visible, textarea:visible"
 		);
