@@ -118,3 +118,123 @@ class TestNonDeductibleVAT(ERPNextThaiTestSuite):
 			mark_non_deductible(entry.name)
 		entry.reload()
 		self.assertFalse(entry.non_deductible)
+
+
+class TestPendingNonDeductibleVAT(ERPNextThaiTestSuite):
+	setUp = TestNonDeductibleVAT.setUp
+	make_account = TestNonDeductibleVAT.make_account
+	make_invoice = TestNonDeductibleVAT.make_invoice
+
+	def test_direct_pending_expense_allowed(self):
+		"""Return directly recognized pending VAT to item expenses."""
+		invoice = self.make_invoice(self.template.name)
+		self.check_pending_reclassification(invoice, 1)
+
+	def test_direct_pending_expense_disallowed(self):
+		"""Move directly recognized pending VAT to the prohibited expense account."""
+		invoice = self.make_invoice(self.template.name)
+		self.check_pending_reclassification(invoice, 0)
+
+	def test_converted_pending_expense_allowed(self):
+		"""Credit pending, not regular VAT, after an earlier conversion."""
+		invoice = self.make_invoice("Thai VAT Regular - DM")
+		invoice.reload()
+		conversion = test_purchase_vat_allocation.convert_to_pending_allocation(
+			invoice.custom_purchase_vat_entry, today()
+		)
+		self.check_pending_reclassification(invoice, 1, conversion)
+
+	def test_converted_pending_expense_disallowed(self):
+		"""Preserve the pending conversion until its prohibited adjustment is cancelled."""
+		invoice = self.make_invoice("Thai VAT Regular - DM")
+		invoice.reload()
+		conversion = test_purchase_vat_allocation.convert_to_pending_allocation(
+			invoice.custom_purchase_vat_entry, today()
+		)
+		self.check_pending_reclassification(invoice, 0, conversion)
+
+	def check_pending_reclassification(self, invoice, allowed, conversion=None):
+		"""Check real preview, ledger, PP30 exclusion and cancellation for 70 THB."""
+		# Arrange: Keep the pending snapshot as history while prohibited VAT is active.
+		self.company.custom_non_deductible_purchase_vat_account = (
+			"Non-claimable VAT Non-deductible Expense - DM"
+		)
+		self.company.save()
+		invoice.reload()
+		entry = frappe.get_doc("Purchase VAT Entry", invoice.custom_purchase_vat_entry)
+		count = frappe.db.count("Journal Entry")
+		preview = preview_non_deductible(entry.name, today(), allowed)
+		self.assertEqual(frappe.db.count("Journal Entry"), count)
+		# Act: Submit the actual adjustment with the same accounts as the preview.
+		journal = frappe.get_doc("Journal Entry", mark_non_deductible(entry.name, today(), allowed))
+		self.assertEqual(
+			[(row["account"], row["debit"], row["credit"]) for row in preview["accounts"]],
+			[(row.account, row.debit, row.credit) for row in journal.accounts],
+		)
+		gl = frappe.get_all(
+			"GL Entry",
+			filters={"voucher_type": "Journal Entry", "voucher_no": journal.name},
+			fields=["account", "debit", "credit"],
+		)
+		balances = {}
+		for row in gl:
+			balances[row.account] = balances.get(row.account, 0) + row.debit - row.credit
+		expense = (
+			invoice.items[0].expense_account
+			if allowed
+			else self.company.custom_non_deductible_purchase_vat_account
+		)
+		self.assertEqual(balances, {self.pending: -70, expense: 70})
+		entry.reload()
+		self.assertTrue(entry.non_deductible)
+		self.assertTrue(entry.allocate_purchase_vat)
+		self.assertEqual(entry.pending_allocation_account, self.pending)
+		self.assertFalse(
+			get_entries(
+				"Purchase VAT Entry",
+				entry.name,
+				"name",
+				0,
+				20,
+				dict(company=entry.company, company_tax_address=entry.company_tax_address),
+			)
+		)
+		with self.assertRaisesRegex(frappe.ValidationError, "already non-deductible"):
+			mark_non_deductible(entry.name)
+		if conversion:
+			with self.assertRaisesRegex(frappe.ValidationError, "Cancel the non-deductible VAT"):
+				frappe.get_doc("Journal Entry", conversion).cancel()
+		# Assert: Cancelling the adjustment restores pending eligibility and its balance.
+		journal.cancel()
+		entry.reload()
+		self.assertFalse(entry.non_deductible)
+		self.assertTrue(entry.allocate_purchase_vat)
+		self.assertFalse(entry.expense_allowed)
+		self.assertTrue(
+			get_entries(
+				"Purchase VAT Entry",
+				entry.name,
+				"name",
+				0,
+				20,
+				dict(company=entry.company, company_tax_address=entry.company_tax_address),
+			)
+		)
+		if conversion:
+			frappe.get_doc("Journal Entry", conversion).cancel()
+			entry.reload()
+			self.assertFalse(entry.allocate_purchase_vat)
+
+	def test_pending_conversion_date(self):
+		"""Reject an adjustment before the pending balance exists."""
+		# Arrange: Conversion posts one day after original VAT recognition.
+		invoice = self.make_invoice("Thai VAT Regular - DM")
+		invoice.reload()
+		test_purchase_vat_allocation.convert_to_pending_allocation(
+			invoice.custom_purchase_vat_entry, frappe.utils.add_days(today(), 1)
+		)
+		# Act and assert: Preview and posting both enforce conversion chronology.
+		with self.assertRaisesRegex(frappe.ValidationError, "pending allocation conversion date"):
+			preview_non_deductible(invoice.custom_purchase_vat_entry, today(), 1)
+		with self.assertRaisesRegex(frappe.ValidationError, "pending allocation conversion date"):
+			mark_non_deductible(invoice.custom_purchase_vat_entry, today(), 1)
