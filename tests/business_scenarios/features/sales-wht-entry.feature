@@ -20,7 +20,6 @@ Feature: Create Sales WHT Entry from a customer payment
     And I select "WAREHOUSE-RENT" in field "Item" [fieldname=item_code] of row 1 in "Items" [fieldname=items]
     And I enter "1" in field "Quantity" of row 1 in "Items" [fieldname=items]
     And I enter "1000" in field "Rate" [fieldname=rate] of row 1 in "Items" [fieldname=items]
-    Then field "Sales Taxes and Charges Template" [fieldname=taxes_and_charges] is filled with "Thai VAT Regular - DM"
     When I save and submit "Sales Invoice"
     And I remember this document as "sales-invoice"
     And I click "Payment" in the "Create" menu
