@@ -21,11 +21,18 @@ class SetupAccountingDev(SetupAccounting):
 
 	def create_tax_template(self) -> None:
 		self.delete_tax_templates()
-		self.sales_template = self.make_vat_template("Sales", "Output VAT - DM")
+		self.sales_template = self.make_vat_template("Sales", "Output VAT - DM", is_default=True)
 		self.zero_sales_template = self.make_vat_template("Sales", "Output VAT - DM", rate=0)
 		self.purchase_template = self.make_vat_template("Purchase", "Input VAT - DM")
 		self.undue_sales_template = self.make_vat_template("Sales", "Undue Output VAT - DM", undue=True)
-		self.undue_purchase_template = self.make_vat_template("Purchase", "Undue Input VAT - DM", undue=True)
+		self.undue_purchase_template = self.make_vat_template(
+			"Purchase", "Undue Input VAT - DM", undue=True, is_default=True
+		)
+		self.make_vat_template(
+			"Purchase",
+			"Non-claimable VAT Non-deductible Expense - DM",
+			title="Thai Non-Deductible VAT",
+		)
 		self.make_exempt_item_tax_template()
 
 	def update_company(self) -> None:
@@ -35,6 +42,7 @@ class SetupAccountingDev(SetupAccounting):
 				"tax_id": "0105555000001",
 				"custom_enable_vat": 1,
 				"custom_vat_payable_account": "VAT Payable - DM",
+				"custom_non_deductible_purchase_vat_account": "Non-claimable VAT Non-deductible Expense - DM",
 				"custom_vat_credit_carried_forward_account": "VAT Credit Carried Forward - DM",
 				"custom_sales_vat_templates": [
 					{"tax_template": self.sales_template.name},
@@ -77,12 +85,22 @@ class SetupAccountingDev(SetupAccounting):
 			for name in frappe.get_all(doctype, filters={"company": self.company}, pluck="name"):
 				frappe.delete_doc(doctype, name)
 
-	def make_vat_template(self, direction: str, account: str, *, undue: bool = False, rate: int = 7):
+	def make_vat_template(
+		self,
+		direction: str,
+		account: str,
+		*,
+		undue: bool = False,
+		rate: int = 7,
+		title: str | None = None,
+		is_default: bool = False,
+	):
 		return self.insert_record(
 			f"{direction} Taxes and Charges Template",
 			{
-				"title": "Thai Undue VAT" if undue else ("Thai VAT 0%" if rate == 0 else "Thai VAT Regular"),
-				"is_default": int(rate == 7 and (undue if direction == "Purchase" else not undue)),
+				"title": title
+				or ("Thai Undue VAT" if undue else ("Thai VAT 0%" if rate == 0 else "Thai VAT Regular")),
+				"is_default": int(is_default),
 				"company": self.company,
 				"taxes": [
 					{

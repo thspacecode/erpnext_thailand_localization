@@ -9,8 +9,16 @@ def get_journal_vat(source):
 	"""Return the single configured VAT account and its signed company-currency GL amount."""
 	if source.docstatus != 1:
 		frappe.throw(_("VAT source must be submitted."))
-	if frappe.db.exists("Purchase VAT Entry", {"allocation_journal_entry": source.name}):
-		frappe.throw(_("Pending allocation conversion journals cannot create another VAT Entry."))
+	if source.get("custom_adjustment_reference_doctype") == "Purchase VAT Entry":
+		from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import (
+			is_conversion_journal,
+		)
+
+		entry = frappe.get_doc("Purchase VAT Entry", source.custom_adjustment_reference_document)
+		if entry.allocate_purchase_vat and is_conversion_journal(source, entry):
+			frappe.throw(_("Pending allocation conversion journals cannot create another VAT Entry."))
+	if source.get("custom_non_deductible_purchase_vat"):
+		frappe.throw(_("Non-deductible VAT journals cannot create another VAT Entry."))
 	company = frappe.get_cached_doc("Company", source.company)
 	accounts = {row.account for row in source.accounts}
 	matches = [
@@ -93,7 +101,6 @@ def make_vat_entry(source_name: str, target_doc: str | Document | None = None):
 					"naming_series",
 					"amended_from",
 					"remarks",
-					"allocation_journal_entry",
 					"pending_allocation_account",
 					"allocate_purchase_vat",
 				],
