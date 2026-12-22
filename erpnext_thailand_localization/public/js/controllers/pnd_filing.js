@@ -12,8 +12,9 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		this.set_queries();
 	}
 
-	onload() {
-		this.set_default_tax_period();
+	async onload() {
+		await this.set_default_tax_period();
+		await this.set_default_company_address();
 	}
 
 	refresh() {
@@ -188,9 +189,11 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		}
 	}
 
-	company() {
-		this.clear_company_address();
-		this.clear_original_filing();
+	async company() {
+		if (this.frm.doc.docstatus !== 0) return;
+		await this.clear_company_address();
+		await this.clear_original_filing();
+		await this.set_default_company_address();
 	}
 
 	filing_type() {
@@ -286,10 +289,28 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		return this.get_items();
 	}
 
+	async set_default_company_address() {
+		const frm = this.frm;
+		if (frm.doc.docstatus !== 0 || !frm.doc.company || frm.doc.company_address) return;
+		const company = frm.doc.company;
+		const { message } = await frappe.call({
+			method: "erpnext_thailand_localization.thai_wht.service.pnd_filing.get_default_company_address",
+			args: { return_doctype: frm.doc.doctype, company },
+		});
+		if (
+			frm.doc.docstatus === 0 &&
+			frm.doc.company === company &&
+			!frm.doc.company_address &&
+			message
+		) {
+			await frm.set_value("company_address", message);
+		}
+	}
+
 	clear_company_address() {
 		const frm = this.frm;
 		if (frm.doc.company_address) {
-			frm.set_value("company_address", null);
+			return frm.set_value("company_address", null);
 		}
 	}
 
