@@ -35,6 +35,11 @@ Feature: Non-deductible purchase VAT
     Then action "Mark as Non-Deductible" is absent
     When I save and submit "Purchase Invoice"
     Then the current document is a submitted "Purchase Invoice"
+    And the API confirms the "Purchase Invoice" ledger:
+      | Account                 | Debit   | Credit  | Party Type | Party                    |
+      | Creditors - DM          | 0.00    | 1070.00 | Supplier   | Hammermill Paper Company |
+      | Cost of Goods Sold - DM | 1000.00 | 0.00    |            |                          |
+      | Input VAT - DM          | 70.00   | 0.00    |            |                          |
     And action "Mark as Non-Deductible" is absent
     When I remember this document as "purchase-invoice"
     And I open the document in link field "Purchase VAT Entry" [fieldname=custom_purchase_vat_entry]
@@ -90,6 +95,11 @@ Feature: Non-deductible purchase VAT
     Then action "Mark as Non-Deductible" is absent
     When I save and submit "Purchase Invoice"
     Then the current document is a submitted "Purchase Invoice"
+    And the API confirms the "Purchase Invoice" ledger:
+      | Account                 | Debit   | Credit  | Party Type | Party                    |
+      | Creditors - DM          | 0.00    | 1070.00 | Supplier   | Hammermill Paper Company |
+      | Cost of Goods Sold - DM | 1000.00 | 0.00    |            |                          |
+      | Input VAT - DM          | 70.00   | 0.00    |            |                          |
     And action "Mark as Non-Deductible" is absent
     When I remember this document as "purchase-invoice"
     And I open the document in link field "Purchase VAT Entry" [fieldname=custom_purchase_vat_entry]
