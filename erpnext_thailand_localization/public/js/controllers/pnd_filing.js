@@ -26,7 +26,11 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 			this.rdprep_export_action.closest("li").remove();
 			this.rdprep_export_action = null;
 		}
-		if (frm.doc.docstatus === 1 && frm.perm.some((permission) => permission.read)) {
+		if (
+			frm.doc.docstatus === 1 &&
+			frm.doc.filing_status === "Submitted" &&
+			frm.perm.some((permission) => permission.read)
+		) {
 			this.rdprep_export_action = frm.page.add_action_item(__("Export for RDPrep"), () => {
 				if (frm.is_dirty()) {
 					frappe.msgprint(__("Save your changes before exporting."));
@@ -70,7 +74,10 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 				);
 			});
 		}
-		if (!frm.page.actions.find("li > a.dropdown-item").length) {
+		if (
+			["Complete (Paid)", "Complete (No-Payment)"].includes(frm.doc.filing_status) ||
+			!frm.page.actions.find("li > a.dropdown-item").length
+		) {
 			frm.page.hide_actions_menu();
 		}
 	}
@@ -154,7 +161,11 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 			this.payment_journal_action.closest("li").remove();
 			this.payment_journal_action = null;
 		}
-		if (frm.doc.docstatus === 1 && frm.doc.grand_total > 0) {
+		if (
+			frm.doc.docstatus === 1 &&
+			frm.doc.filing_status === "Submitted" &&
+			frm.doc.grand_total > 0
+		) {
 			if (frappe.model.can_create("Journal Entry")) {
 				this.payment_journal_action = frm.page.add_action_item(
 					__("Payment Journal Entry"),
