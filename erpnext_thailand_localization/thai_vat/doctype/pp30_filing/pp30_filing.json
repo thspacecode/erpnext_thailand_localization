@@ -7,12 +7,22 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "details_tab",
+  "filing_detail_tab",
   "filing_detail_section",
+  "filing_status",
   "filing_date",
+  "reference_no",
   "filing_title",
   "filing_detail_column",
   "filing_timeliness",
+  "filing_notes",
+  "payment_section",
+  "completion_date",
+  "completion_note",
+  "no_payment_confirmed_on",
+  "no_payment_confirmed_by",
+  "payment_journal_entry",
+  "details_tab",
   "taxpayer_section",
   "company",
   "taxpayer_name",
@@ -80,17 +90,9 @@
   "use_branch_totals",
   "branches",
   "more_info_tab",
-  "payment_section",
-  "filing_status",
-  "completion_date",
-  "completion_note",
-  "no_payment_confirmed_on",
-  "no_payment_confirmed_by",
-  "payment_journal_entry",
   "notes_section",
   "remarks",
   "others_section",
-  "reference_no",
   "amended_from",
   "connections_tab"
  ],
@@ -103,7 +105,7 @@
   {
    "fieldname": "taxpayer_section",
    "fieldtype": "Section Break",
-   "label": "Taxpayer"
+   "label": "Company"
   },
   {
    "fieldname": "company",
@@ -181,7 +183,7 @@
   {
    "fieldname": "reference_no",
    "fieldtype": "Data",
-   "label": "Reference Number"
+   "label": "Filing Reference No"
   },
   {
    "fieldname": "amounts_tab",
@@ -624,7 +626,6 @@
    "default": "Draft",
    "fieldname": "filing_status",
    "fieldtype": "Select",
-   "in_list_view": 1,
    "label": "Filing Status",
    "no_copy": 1,
    "options": "Draft\nSubmitted\nComplete (Paid)\nComplete (No-Payment)\nCancelled",
@@ -662,6 +663,18 @@
    "no_copy": 1,
    "options": "User",
    "read_only": 1
+  },
+  {
+   "depends_on": "eval:!doc.__islocal",
+   "fieldname": "filing_detail_tab",
+   "fieldtype": "Tab Break",
+   "label": "Filing Detail"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "filing_notes",
+   "fieldtype": "Small Text",
+   "label": "Filing Notes"
   }
  ],
  "grid_page_length": 50,
@@ -669,7 +682,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-18 10:18:02.971225",
+ "modified": "2026-12-22 16:28:50.165433",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",

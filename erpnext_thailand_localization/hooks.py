@@ -49,7 +49,8 @@ extend_doctype_class = {
 		"erpnext_thailand_localization.thai_vat.extend.sales_invoice.sales_invoice.SalesInvoiceVATMixin"
 	],
 	"Journal Entry": [
-		"erpnext_thailand_localization.thai_vat.extend.journal_entry.journal_entry.JournalEntryVATMixin"
+		"erpnext_thailand_localization.thai_vat.extend.journal_entry.journal_entry.JournalEntryVATMixin",
+		"erpnext_thailand_localization.thai_wht.extend.journal_entry.journal_entry.JournalEntryWHTMixin",
 	],
 	"Purchase Invoice": [
 		"erpnext_thailand_localization.thai_vat.extend.purchase_invoice.purchase_invoice.PurchaseInvoiceVATMixin",

@@ -1,10 +1,11 @@
+from datetime import date
 from math import ceil
 
 import frappe
 from frappe import _
 from frappe.contacts.doctype.address.address import get_default_address
 from frappe.model.document import Document
-from frappe.utils import flt, get_first_day, getdate
+from frappe.utils import cint, flt, get_first_day, getdate
 
 from erpnext_thailand_localization.service.utils import (
 	normalize_branch_code,
@@ -12,6 +13,7 @@ from erpnext_thailand_localization.service.utils import (
 	validate_branch_code,
 	validate_tax_id,
 )
+from erpnext_thailand_localization.thai_wht.service import pnd_ledger, pnd_payment, pnd_status
 from erpnext_thailand_localization.thai_wht.service.pnd_filing import get_income_type_pnd
 
 
@@ -22,20 +24,68 @@ class PNDFiling(Document):
 	rows_per_attachment_page = 6
 
 	def validate(self) -> None:
+		pnd_payment.validate_payment_link(self)
+		pnd_status.validate_completion_fields(self)
 		self.normalize_period()
 		self.validate_filing_details()
 		self.set_company_snapshot()
+		self.set_filing_title()
 		self.set_item_snapshots()
 		self.calculate_totals()
+		self.filing_status = pnd_status.get_status(self)
 
 	def before_submit(self) -> None:
 		self.validate_required_tax_data()
 		self.validate_sources()
 		self.validate_duplicate_sources()
 
+	def before_update_after_submit(self):
+		previous = self.get_doc_before_save()
+		if previous and previous.filed_date != self.filed_date:
+			frappe.throw(_("Cancel and amend the filing to change its posted Filed Date."))
+		pnd_payment.validate_payment_link(self)
+		pnd_status.validate_completion_fields(self)
+
+	def on_submit(self):
+		pnd_ledger.post_gl_entries(self)
+		pnd_status.update_status(self)
+
+	def on_cancel(self):
+		pnd_ledger.cancel_gl_entries(self)
+		pnd_status.update_status(self)
+
+	def before_cancel(self):
+		pnd_payment.before_cancel_filing(self)
+		if frappe.db.exists(
+			"Journal Entry",
+			{"custom_reference_doctype": self.doctype, "custom_reference_doc": self.name, "docstatus": 1},
+		):
+			frappe.throw(_("Cancel the legacy PND liability Journal Entry before cancelling this filing."))
+
 	def normalize_period(self) -> None:
-		if self.tax_period:
-			self.tax_period = get_first_day(getdate(self.tax_period))
+		"""Derive the internal Gregorian date from the PP30-style Buddhist year and month."""
+		if not self.tax_year and not self.tax_month and self.tax_period:
+			period = get_first_day(getdate(self.tax_period))
+			self.tax_year = period.year + 543
+			self.tax_month = f"{period.month:02d}"
+		if not 2400 <= cint(self.tax_year) <= 2999 or self.tax_month not in (
+			"01",
+			"02",
+			"03",
+			"04",
+			"05",
+			"06",
+			"07",
+			"08",
+			"09",
+			"10",
+			"11",
+			"12",
+		):
+			frappe.throw(
+				_("Enter a Tax Year from 2400 to 2999 (Buddhist Era) and a Tax Month from 01 to 12.")
+			)
+		self.tax_period = date(cint(self.tax_year) - 543, cint(self.tax_month), 1)
 
 	def validate_filing_details(self) -> None:
 		if self.legal_basis not in self.legal_bases:
@@ -45,7 +95,7 @@ class PNDFiling(Document):
 				)
 			)
 
-		if self.filing_type == "Additional":
+		if self.filing_type == "Additional Filing":
 			if not self.additional_filing_no or self.additional_filing_no < 1:
 				frappe.throw(_("Additional Filing No. must be greater than zero for an additional filing."))
 		else:
@@ -91,6 +141,19 @@ class PNDFiling(Document):
 		self.company_district = address.county
 		self.company_province = address.state
 		self.company_postal_code = address.pincode
+		self.company_address_display = ", ".join(
+			str(address.get(field))
+			for field in ("address_line1", "address_line2", "city", "state", "pincode", "country")
+			if address.get(field)
+		)
+
+	def set_filing_title(self) -> None:
+		number = cint(self.additional_filing_no) if self.filing_type == "Additional Filing" else 0
+		abbr = frappe.get_cached_value("Company", self.company, "abbr")
+		self.filing_title = (
+			f"{self.pnd_type.replace(' ', '')}-{abbr}{str(self.company_branch_code).zfill(5)}-"
+			f"{cint(self.tax_year):04d}{cint(self.tax_month):02d}-{number}"
+		)
 
 	def set_item_snapshots(self) -> None:
 		for item in self.items:

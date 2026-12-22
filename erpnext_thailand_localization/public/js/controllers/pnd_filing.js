@@ -18,7 +18,9 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 
 	refresh() {
 		const frm = this.frm;
-		this.add_get_withholding_tax_entries_button();
+		this.add_payment_button();
+		this.add_completion_actions();
+		this.set_status_indicator();
 		if (frm.doc.docstatus === 1 && frm.perm.some((permission) => permission.read)) {
 			frm.add_custom_button(__("Export for RDPrep"), () => {
 				if (frm.is_dirty()) {
@@ -45,6 +47,147 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		}
 	}
 
+	add_completion_actions() {
+		const frm = this.frm;
+		if (frm.doc.docstatus !== 1 || !frm.perm.some((perm) => perm.submit)) return;
+		const service = "erpnext_thailand_localization.thai_wht.service.pnd_status";
+		const payable_fields = ["total_tax_amount", "surcharge_amount", "grand_total"];
+		if (
+			frm.doc.filing_status === "Submitted" &&
+			!payable_fields.some((field) => flt(frm.doc[field]) > 0)
+		) {
+			frm.page.set_primary_action(__("Mark Complete"), () => {
+				frappe.prompt(
+					[
+						{
+							fieldname: "confirmation_date",
+							fieldtype: "Date",
+							label: __("Confirmation Date"),
+							reqd: 1,
+							default: frappe.datetime.get_today(),
+						},
+						{
+							fieldname: "note",
+							fieldtype: "Small Text",
+							label: __("Confirmation Reference / Note"),
+							reqd: 1,
+						},
+					],
+					async (values) => {
+						await frappe.call({
+							method: `${service}.complete_no_payment`,
+							args: { doctype: frm.doc.doctype, name: frm.doc.name, ...values },
+						});
+						await frm.reload_doc();
+					},
+					__("Confirm No Payment Due")
+				);
+			});
+		}
+		if (frm.doc.filing_status === "Complete (No-Payment)") {
+			frm.add_custom_button(__("Undo No-Payment Completion"), () => {
+				frappe.prompt(
+					{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
+					async (values) => {
+						await frappe.call({
+							method: `${service}.undo_no_payment_completion`,
+							args: {
+								doctype: frm.doc.doctype,
+								name: frm.doc.name,
+								reason: values.reason,
+							},
+						});
+						await frm.reload_doc();
+					}
+				);
+			});
+		}
+	}
+
+	set_status_indicator() {
+		const colors = {
+			Draft: "red",
+			Submitted: "blue",
+			"Complete (Paid)": "green",
+			"Complete (No-Payment)": "green",
+			Cancelled: "gray",
+		};
+		if (this.frm.doc.filing_status) {
+			this.frm.page.set_indicator(
+				__(this.frm.doc.filing_status),
+				colors[this.frm.doc.filing_status]
+			);
+		}
+	}
+
+	add_payment_button() {
+		const frm = this.frm;
+		if (frm.doc.docstatus === 1 && frm.doc.grand_total > 0) {
+			if (frappe.model.can_create("Journal Entry")) {
+				frm.add_custom_button(
+					__("Payment Journal Entry"),
+					() => {
+						if (frm.is_dirty()) {
+							frappe.msgprint(__("Save your changes before creating a payment."));
+							return;
+						}
+						frappe.prompt(
+							[
+								{
+									fieldname: "bank_account",
+									fieldtype: "Link",
+									options: "Account",
+									label: __("Bank Account"),
+									reqd: 1,
+									get_query: () => ({
+										filters: {
+											company: frm.doc.company,
+											account_type: "Bank",
+											account_currency: "THB",
+											is_group: 0,
+											disabled: 0,
+										},
+									}),
+								},
+								{
+									fieldname: "reference_no",
+									fieldtype: "Data",
+									label: __("Payment Reference"),
+									reqd: 1,
+								},
+								{
+									fieldname: "reference_date",
+									fieldtype: "Date",
+									label: __("Reference Date"),
+									reqd: 1,
+									default: frappe.datetime.get_today(),
+								},
+							],
+							async ({ bank_account, reference_no, reference_date }) => {
+								const { message } = await frappe.call({
+									method: "erpnext_thailand_localization.thai_wht.service.pnd_payment.make_payment",
+									args: {
+										filing_doctype: frm.doc.doctype,
+										source_name: frm.doc.name,
+										bank_account,
+										reference_no,
+										reference_date,
+									},
+								});
+								await frm.reload_doc();
+								const [doc] = frappe.model.sync(message);
+								frappe.set_route("Form", doc.doctype, doc.name);
+							},
+							__("Pay PND"),
+							__("Create")
+						);
+					},
+					__("Create")
+				);
+			}
+		}
+	}
+
 	company() {
 		this.clear_company_address();
 	}
@@ -55,6 +198,15 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 
 	set_queries() {
 		const frm = this.frm;
+		frm.set_query("surcharge_account", () => ({
+			filters: {
+				company: frm.doc.company,
+				root_type: "Expense",
+				account_currency: "THB",
+				is_group: 0,
+				disabled: 0,
+			},
+		}));
 		frm.set_query("company_address", () => ({
 			query: "frappe.contacts.doctype.address.address.address_query",
 			filters: { link_doctype: "Company", link_name: frm.doc.company },
@@ -63,25 +215,47 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 
 	set_default_tax_period() {
 		const frm = this.frm;
-		if (
-			frm.is_new() &&
-			(!frm.doc.tax_period || frm.doc.tax_period === frappe.datetime.get_today())
-		) {
-			frm.set_value("tax_period", frappe.datetime.month_start());
+		const period = frm.doc.tax_period || frappe.datetime.month_start();
+		const [year, month] = period.split("-");
+		const values = {};
+		if (!frm.doc.tax_year) values.tax_year = Number(year) + 543;
+		if (!frm.doc.tax_month) values.tax_month = month;
+		if (frm.doc.docstatus === 0) {
+			return frm.set_value(values).then(() => this.update_tax_period());
 		}
+		// Display legacy periods without changing submitted records in the database.
+		Object.assign(frm.doc, values);
+		frm.refresh_field("tax_year");
+		frm.refresh_field("tax_month");
 	}
 
-	add_get_withholding_tax_entries_button() {
-		const frm = this.frm;
-		if (frm.doc.docstatus !== 0) {
-			return;
-		}
+	tax_year() {
+		return this.update_tax_period();
+	}
 
-		frm.add_custom_button(
-			__("Purchase WHT Entry"),
-			() => this.get_items(),
-			__("Get Items From")
-		);
+	tax_month() {
+		return this.update_tax_period();
+	}
+
+	update_tax_period() {
+		const frm = this.frm;
+		if (frm.doc.docstatus !== 0) return;
+		const year = Number(frm.doc.tax_year);
+		const month = frm.doc.tax_month;
+		if (
+			!Number.isInteger(year) ||
+			year < 2400 ||
+			year > 2999 ||
+			!/^(0[1-9]|1[0-2])$/.test(month || "")
+		) {
+			return frm.set_value("tax_period", null);
+		}
+		return frm.set_value("tax_period", `${year - 543}-${month}-01`);
+	}
+
+	get_purchase_wht_entry() {
+		if (this.frm.doc.docstatus !== 0) return;
+		return this.get_items();
 	}
 
 	clear_company_address() {
@@ -94,7 +268,7 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 	get_items() {
 		const frm = this.frm;
 		if (!frm.doc.company || !frm.doc.tax_period) {
-			frappe.msgprint(__("Please set Company and Tax Period first."));
+			frappe.msgprint(__("Please set Company, Tax Year and Tax Month first."));
 			return;
 		}
 

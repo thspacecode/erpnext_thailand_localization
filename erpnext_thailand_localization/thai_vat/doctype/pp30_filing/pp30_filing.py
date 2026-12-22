@@ -51,15 +51,23 @@ class PP30Filing(Document):
 		company: DF.Link
 		company_address_display: DF.SmallText | None
 		company_tax_address: DF.Link
+		completion_date: DF.Date | None
+		completion_note: DF.SmallText | None
 		excess_vat: DF.Currency
 		excess_vat_before_credit: DF.Currency
 		exempt_sales: DF.Currency
 		filing_date: DF.Date | None
+		filing_notes: DF.SmallText | None
+		filing_status: DF.Literal[
+			"Draft", "Submitted", "Complete (Paid)", "Complete (No-Payment)", "Cancelled"
+		]
 		filing_timeliness: DF.Literal["", "Within Deadline", "After Deadline"]
 		filing_title: DF.Data | None
 		filing_type: DF.Literal["Regular Filing", "Additional Filing"]
 		input_vat: DF.Currency
 		no_accounting_entry_reason: DF.SmallText | None
+		no_payment_confirmed_by: DF.Link | None
+		no_payment_confirmed_on: DF.Datetime | None
 		original_filing: DF.Link | None
 		output_vat: DF.Currency
 		payment_journal_entry: DF.Link | None

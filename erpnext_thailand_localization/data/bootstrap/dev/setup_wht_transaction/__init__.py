@@ -320,7 +320,7 @@ class SetupWhtTransaction(SetupTransaction):
 				"company": self.company,
 				"company_address": self.company_address,
 				"tax_period": tax_period,
-				"filing_type": "Normal",
+				"filing_type": "Regular Filing",
 				"legal_basis": "Section 3 Tredecim",
 				"filing_status": "Filed",
 				"filed_date": add_days(add_months(tax_period, 1), 6),

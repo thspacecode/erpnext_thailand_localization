@@ -25,6 +25,32 @@ class PNDFilingTest:
 			"""Return a new document for the concrete PND filing type."""
 			pass
 
+		def test_set_filing_title(self):
+			"""Include the form, company, branch, Buddhist period, and additional number."""
+			# Arrange: Use the existing company and an explicit branch and tax period.
+			doc = self.get_base_doc()
+			doc.update(
+				{
+					"company": "Dunder Mifflin",
+					"company_branch_code": "1",
+					"tax_year": 2569,
+					"tax_month": "08",
+					"filing_type": "Regular Filing",
+					"additional_filing_no": 4,
+				}
+			)
+			prefix = doc.pnd_type.replace(" ", "")
+			abbr = frappe.get_cached_value("Company", doc.company, "abbr")
+
+			# Act and assert: Normal filings always use zero, even with a stale additional number.
+			doc.set_filing_title()
+			self.assertEqual(doc.filing_title, f"{prefix}-{abbr}00001-256908-0")
+
+			# Act and assert: Additional filings retain their own filing number.
+			doc.filing_type = "Additional Filing"
+			doc.set_filing_title()
+			self.assertEqual(doc.filing_title, f"{prefix}-{abbr}00001-256908-4")
+
 		def create_company_address(self) -> "Address":
 			pnd_type = self.get_base_doc().pnd_type
 			return CompanyAddressFactory.create(address_title=f"Dunder Mifflin {pnd_type} Test")
@@ -49,7 +75,7 @@ class PNDFilingTest:
 				{
 					"company": "Dunder Mifflin",
 					"tax_period": "2026-08-01",
-					"filing_type": "Normal",
+					"filing_type": "Regular Filing",
 					"legal_basis": doc.legal_bases[0],
 				}
 			)
@@ -125,7 +151,7 @@ class PNDFilingTest:
 		def test_validate_filing_details(self) -> None:
 			doc = self.get_base_doc()
 			doc.legal_basis = doc.legal_bases[0]
-			doc.filing_type = "Normal"
+			doc.filing_type = "Regular Filing"
 			doc.additional_filing_no = 2
 
 			with self.subTest("normal filing resets the additional filing number"):
@@ -139,7 +165,7 @@ class PNDFilingTest:
 
 			with self.subTest("invalid additional filing number"):
 				doc.legal_basis = doc.legal_bases[0]
-				doc.filing_type = "Additional"
+				doc.filing_type = "Additional Filing"
 				doc.additional_filing_no = 0
 				with self.assertRaisesRegex(frappe.ValidationError, "must be greater than zero"):
 					doc.validate_filing_details()
@@ -150,7 +176,7 @@ class PNDFilingTest:
 					{
 						"company": "Dunder Mifflin",
 						"tax_period": "2026-08-01",
-						"filing_type": "Additional",
+						"filing_type": "Additional Filing",
 						"additional_filing_no": 1,
 					}
 				)
@@ -177,6 +203,15 @@ class PNDFilingTest:
 			self.assertEqual(doc.company_branch_code, "00000")
 			self.assertEqual(doc.company_address_line1, "1725 Slough Avenue")
 			self.assertEqual(doc.company_province, "Bangkok")
+			address = frappe.get_doc("Address", doc.company_address)
+			self.assertEqual(
+				doc.company_address_display,
+				", ".join(
+					str(address.get(field))
+					for field in ("address_line1", "address_line2", "city", "state", "pincode", "country")
+					if address.get(field)
+				),
+			)
 
 		def test_set_item_snapshots(self) -> None:
 			source = self.create_source()
