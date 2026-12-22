@@ -1,6 +1,3 @@
 [pre_model_sync]
 
 [post_model_sync]
-erpnext_thailand_localization.patches.v16_0.set_pnd_company_address_display
-erpnext_thailand_localization.patches.v16_0.align_pnd_filing_types
-erpnext_thailand_localization.patches.v16_0.set_pnd_filing_titles
