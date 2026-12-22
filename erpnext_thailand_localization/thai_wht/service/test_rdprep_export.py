@@ -144,6 +144,7 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 	def test_download_rdprep(self):
 		"""Check permission and submitted status; verify BOM bytes with a mocked document lookup."""
 		doc = self.build_filing()
+		doc.filing_title = "PND3-DM00000-256301-0"
 		module = "erpnext_thailand_localization.thai_wht.service.rdprep_export"
 		# Arrange: Mock lookup, not serialization. This does not prove HTTP routing or real permissions.
 		with (
@@ -153,7 +154,7 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 			download_rdprep(doc.doctype, "TEST-FILING")
 			permission.assert_called_once_with("read")
 			self.assertTrue(frappe.response.filecontent.startswith(b"\xef\xbb\xbf"))
-			self.assertEqual(frappe.response.filename, "PND3-2020-01.txt")
+			self.assertEqual(frappe.response.filename, "PND3-DM00000-256301-0.txt")
 			doc.docstatus = 0
 			with self.assertRaisesRegex(frappe.ValidationError, "Submit the filing"):
 				download_rdprep(doc.doctype, "TEST-FILING")
