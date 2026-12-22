@@ -70,6 +70,8 @@ def build_rdprep_text(doc: "PNDFiling") -> str:
 		"netAmt1",
 		"condition1",
 	)
+	if doc.pnd_type == "PND 53":
+		columns = columns[:5] + columns[7:]
 	lines = ["|".join(columns)]
 	for index, item in enumerate(doc.items, 1):
 		lines.append("|".join(build_rdprep_row(doc, item, index, period)))
@@ -141,7 +143,7 @@ def build_rdprep_row(doc, item, index, period):
 	]
 	if values[10] and not re.fullmatch(r"[0-9]{5}", values[10]):
 		frappe.throw(_("{0}: Postcode must contain five digits.").format(label))
-	return values
+	return values if is_pnd3 else values[:5] + values[7:]
 
 
 def rdprep_text(value: str | None, label: str, field: str, limit: int, *, required: bool = False) -> str:
