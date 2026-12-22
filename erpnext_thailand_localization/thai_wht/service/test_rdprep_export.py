@@ -50,7 +50,7 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 		return doc
 
 	def test_build_rdprep_text(self):
-		"""Serialize both forms, repeated recipients, and reference-only addresses."""
+		"""Serialize both forms and repeated recipients without free-form address columns."""
 		for pnd53 in (False, True):
 			with self.subTest(pnd53=pnd53):
 				# Arrange: Two income items may refer to the same recipient.
@@ -62,13 +62,15 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 				# Assert: Output preserves Thai text, zeros, amounts, and trailing columns.
 				self.assertEqual(len(rows), 3)
 				self.assertEqual([row[0] for row in rows[1:]], ["1", "2"])
-				self.assertEqual(len(rows[0]), 19)
+				self.assertEqual(len(rows[0]), 17)
 				self.assertEqual(rows[1][2], "00001")
 				self.assertEqual(rows[1][4], "บริษัท ทดสอบ จำกัด" if pnd53 else "สมชาย")
 				self.assertEqual(
 					rows[1][11:17], ["2020-01-15", "ค่าบริการ", "3", "1000.00", "30.00", "1" if pnd53 else "0"]
 				)
-				self.assertEqual(rows[1][-2:], ["12/3 อาคาร ทดสอบ", "ถนน สีลม"])
+				self.assertNotIn("addressLine1Reference", rows[0])
+				self.assertNotIn("addressLine2Reference", rows[0])
+				self.assertEqual(len(rows[1]), 17)
 				self.assertNotIn("houseNo", rows[0])
 				self.assertTrue(text.endswith("\r\n"))
 				self.assertEqual(text.count("\n"), text.count("\r\n"))
@@ -86,7 +88,6 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 			("recipient_branch_code", "1", "five digits"),
 			("recipient_first_name", 'Bad"Name', "characters"),
 			("income_description", "x" * 201, "exceeds 200"),
-			("address_line1", "First\nSecond", "characters"),
 			("recipient_tax_id", "0105550000015", "must differ"),
 			("tax_payment_condition", "Other", "Unsupported tax payment condition"),
 		):
@@ -131,11 +132,7 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 					rdprep_decimal(value, "Row 1")
 
 	def test_rdprep_text(self):
-		"""Forbid separators and mapped special characters, but retain reference punctuation."""
-		# Act and assert: Unmapped reference columns can retain original punctuation.
-		self.assertEqual(
-			rdprep_text('O\'Brien "Building"', "Row 1", "reference", 0, reference=True), 'O\'Brien "Building"'
-		)
+		"""Forbid separators and unsupported characters in mapped text."""
 		for value in ("a|b", "a\nb", "a\rb", "a\x00b", "O'Brien", "a?b"):
 			with self.subTest(value=value):
 				with self.assertRaisesRegex(frappe.ValidationError, "contains characters"):
@@ -239,3 +236,14 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 		self.assertEqual(rows[0][3], "titleName")
 		self.assertEqual(rows[1][3], "")
 		self.assertEqual(len(rows[1]), len(rows[0]))
+
+	def test_export_omits_free_form_addresses(self):
+		"""Do not export or validate address text that RDPrep does not map."""
+		# Arrange: The unused addresses contain delimiters and line breaks.
+		doc = self.build_filing()
+		doc.items[0].address_line1 = "Unused|street"
+		doc.items[0].address_line2 = "Unused\naddress"
+		# Act and assert: Neither unused address can affect the exported columns.
+		text = build_rdprep_text(doc)
+		self.assertNotIn("Unused", text)
+		self.assertEqual(len(text.splitlines()[1].split("|")), 17)

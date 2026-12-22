@@ -69,8 +69,6 @@ def build_rdprep_text(doc: "PNDFiling") -> str:
 		"incomeAmt1",
 		"netAmt1",
 		"condition1",
-		"addressLine1Reference",
-		"addressLine2Reference",
 	)
 	lines = ["|".join(columns)]
 	for index, item in enumerate(doc.items, 1):
@@ -79,7 +77,7 @@ def build_rdprep_text(doc: "PNDFiling") -> str:
 
 
 def build_rdprep_row(doc, item, index, period):
-	"""Validate one recipient snapshot and keep free-form addresses unmapped."""
+	"""Validate one recipient snapshot and omit free-form address lines."""
 	label = _("Row {0}").format(index)
 	validate_rdprep_tax_id(item.recipient_tax_id, label)
 	if item.recipient_tax_id == doc.company_tax_id:
@@ -140,17 +138,13 @@ def build_rdprep_row(doc, item, index, period):
 		f"{income:.2f}",
 		f"{tax:.2f}",
 		condition,
-		rdprep_text(item.address_line1, label, "addressLine1Reference", 0, reference=True),
-		rdprep_text(item.address_line2, label, "addressLine2Reference", 0, reference=True),
 	]
 	if values[10] and not re.fullmatch(r"[0-9]{5}", values[10]):
 		frappe.throw(_("{0}: Postcode must contain five digits.").format(label))
 	return values
 
 
-def rdprep_text(
-	value: str | None, label: str, field: str, limit: int, *, required: bool = False, reference: bool = False
-) -> str:
+def rdprep_text(value: str | None, label: str, field: str, limit: int, *, required: bool = False) -> str:
 	"""Reject unsafe values instead of silently changing names or addresses."""
 	value = (value or "").strip()
 	if required and not value:
@@ -158,7 +152,7 @@ def rdprep_text(
 	if limit and len(value) > limit:
 		frappe.throw(_("{0}: {1} exceeds {2} characters.").format(label, field, limit))
 	if re.search(r"[|\r\n\x00-\x1f]", value) or (
-		not reference and re.search(r"[^\u0E00-\u0E7F0-9a-zA-Z,.`~!@#$%&*()\-_=+\\;:/ \t]", value)
+		re.search(r"[^\u0E00-\u0E7F0-9a-zA-Z,.`~!@#$%&*()\-_=+\\;:/ \t]", value)
 	):
 		frappe.throw(_("{0}: {1} contains characters that RDPrep cannot import.").format(label, field))
 	return value
