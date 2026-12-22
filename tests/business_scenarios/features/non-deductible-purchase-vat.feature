@@ -19,14 +19,17 @@ Feature: Non-deductible purchase VAT
       | category       | Total        |
       | add_deduct_tax | Add          |
       | rate           | 7            |
-    And "Item" "INSTALLATION-SERVICE" has field values:
+    And "Item" "LEGAL-CONSULTING-SERVICE" has field values:
       | Field         | Value |
       | is_stock_item | 0     |
+    And "Item" "LEGAL-CONSULTING-SERVICE" has one row in "item_defaults" where "company" is "Dunder Mifflin" with field values:
+      | Field           | Value           |
+      | expense_account | Legal Fees - DM |
 
   Scenario Outline: Mark unfiled regular expense VAT as non-deductible
     When I add "Purchase Invoice"
     And I select "Hammermill Paper Company" in link field "Supplier"
-    And I select "INSTALLATION-SERVICE" in field "Item" [fieldname=item_code] of row 1 in "Items" [fieldname=items]
+    And I select "LEGAL-CONSULTING-SERVICE" in field "Item" [fieldname=item_code] of row 1 in "Items" [fieldname=items]
     And I enter "1" in field "Quantity" [fieldname=qty] of row 1 in "Items" [fieldname=items]
     And I enter "1000" in field "Rate" [fieldname=rate] of row 1 in "Items" [fieldname=items]
     And I select "Thai VAT Regular - DM" in link field "Purchase Taxes and Charges Template" [fieldname=taxes_and_charges]
@@ -38,7 +41,7 @@ Feature: Non-deductible purchase VAT
     And the API confirms the "Purchase Invoice" ledger:
       | Account                 | Debit   | Credit  | Party Type | Party                    |
       | Creditors - DM          | 0.00    | 1070.00 | Supplier   | Hammermill Paper Company |
-      | Cost of Goods Sold - DM | 1000.00 | 0.00    |            |                          |
+      | Legal Fees - DM | 1000.00 | 0.00    |            |                          |
       | Input VAT - DM          | 70.00   | 0.00    |            |                          |
     And action "Mark as Non-Deductible" is absent
     When I remember this document as "purchase-invoice"
@@ -81,12 +84,12 @@ Feature: Non-deductible purchase VAT
     Examples:
       | Expense Allowed | Allowed Value | Expense Account                               |
       | cleared         | 0             | Non-claimable VAT Non-deductible Expense - DM |
-      | selected        | 1             | Cost of Goods Sold - DM                       |
+      | selected        | 1             | Legal Fees - DM                       |
 
   Scenario: Purchase Invoice submission does not mark VAT as non-deductible
     When I add "Purchase Invoice"
     And I select "Hammermill Paper Company" in link field "Supplier"
-    And I select "INSTALLATION-SERVICE" in field "Item" [fieldname=item_code] of row 1 in "Items" [fieldname=items]
+    And I select "LEGAL-CONSULTING-SERVICE" in field "Item" [fieldname=item_code] of row 1 in "Items" [fieldname=items]
     And I enter "1" in field "Quantity" [fieldname=qty] of row 1 in "Items" [fieldname=items]
     And I enter "1000" in field "Rate" [fieldname=rate] of row 1 in "Items" [fieldname=items]
     And I select "Thai VAT Regular - DM" in link field "Purchase Taxes and Charges Template" [fieldname=taxes_and_charges]
@@ -98,7 +101,7 @@ Feature: Non-deductible purchase VAT
     And the API confirms the "Purchase Invoice" ledger:
       | Account                 | Debit   | Credit  | Party Type | Party                    |
       | Creditors - DM          | 0.00    | 1070.00 | Supplier   | Hammermill Paper Company |
-      | Cost of Goods Sold - DM | 1000.00 | 0.00    |            |                          |
+      | Legal Fees - DM | 1000.00 | 0.00    |            |                          |
       | Input VAT - DM          | 70.00   | 0.00    |            |                          |
     And action "Mark as Non-Deductible" is absent
     When I remember this document as "purchase-invoice"
