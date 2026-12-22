@@ -52,6 +52,8 @@ class PND53Filing(PNDFiling):
 		items: DF.Table[ThaiPND53FilingItem]
 		legal_basis: DF.Literal["Section 3 Tredecim", "Section 65 Quater", "Section 69 Bis"]
 		naming_series: DF.Literal["PND53-.YYYY.-.#####"]
+		payment_journal_entry: DF.Link | None
+		payment_status: DF.Literal["Unpaid", "Draft", "Paid", "Cancelled"]
 		recipient_count: DF.Int
 		surcharge_amount: DF.Currency
 		tax_period: DF.Date

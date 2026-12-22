@@ -19,6 +19,8 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 	refresh() {
 		const frm = this.frm;
 		this.add_get_withholding_tax_entries_button();
+		this.add_payment_button();
+		this.add_liability_button();
 		if (frm.doc.docstatus === 1 && frm.perm.some((permission) => permission.read)) {
 			frm.add_custom_button(__("Export for RDPrep"), () => {
 				if (frm.is_dirty()) {
@@ -42,6 +44,94 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 					}
 				);
 			});
+		}
+	}
+
+	add_liability_button() {
+		const frm = this.frm;
+		if (frm.doc.docstatus !== 1 || !frappe.model.can_create("Journal Entry")) return;
+		frm.add_custom_button(
+			__("Liability Journal Entry"),
+			() => {
+				if (frm.is_dirty()) {
+					frappe.msgprint(__("Save your changes before creating a Journal Entry."));
+					return;
+				}
+				const module = frm.doc.doctype === "PND3 Filing" ? "pnd3_filing" : "pnd53_filing";
+				frappe.model.open_mapped_doc({
+					method: `erpnext_thailand_localization.thai_wht.doctype.${module}.${module}.make_journal_entry`,
+					frm,
+				});
+			},
+			__("Create")
+		);
+	}
+
+	add_payment_button() {
+		const frm = this.frm;
+		if (frm.doc.docstatus === 1 && frm.doc.grand_total > 0) {
+			if (frappe.model.can_create("Journal Entry")) {
+				frm.add_custom_button(
+					__("Payment Journal Entry"),
+					() => {
+						if (frm.is_dirty()) {
+							frappe.msgprint(__("Save your changes before creating a payment."));
+							return;
+						}
+						frappe.prompt(
+							[
+								{
+									fieldname: "bank_account",
+									fieldtype: "Link",
+									options: "Account",
+									label: __("Bank Account"),
+									reqd: 1,
+									get_query: () => ({
+										filters: {
+											company: frm.doc.company,
+											account_type: "Bank",
+											account_currency: "THB",
+											is_group: 0,
+											disabled: 0,
+										},
+									}),
+								},
+								{
+									fieldname: "reference_no",
+									fieldtype: "Data",
+									label: __("Payment Reference"),
+									reqd: 1,
+								},
+								{
+									fieldname: "reference_date",
+									fieldtype: "Date",
+									label: __("Reference Date"),
+									reqd: 1,
+									default: frappe.datetime.get_today(),
+								},
+							],
+							async ({ bank_account, reference_no, reference_date }) => {
+								const { message } = await frappe.call({
+									method: "erpnext_thailand_localization.thai_wht.service.pnd_payment.make_payment",
+									args: {
+										filing_doctype: frm.doc.doctype,
+										source_name: frm.doc.name,
+										bank_account,
+										reference_no,
+										reference_date,
+									},
+								});
+								await frm.reload_doc();
+								const [doc] = frappe.model.sync(message);
+								frappe.set_route("Form", doc.doctype, doc.name);
+							},
+							__("Pay PND"),
+							__("Create")
+						);
+					},
+					__("Create")
+				);
+			}
 		}
 	}
 

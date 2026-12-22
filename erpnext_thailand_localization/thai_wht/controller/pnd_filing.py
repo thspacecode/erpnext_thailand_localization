@@ -12,6 +12,7 @@ from erpnext_thailand_localization.service.utils import (
 	validate_branch_code,
 	validate_tax_id,
 )
+from erpnext_thailand_localization.thai_wht.service import pnd_payment
 from erpnext_thailand_localization.thai_wht.service.pnd_filing import get_income_type_pnd
 
 
@@ -22,6 +23,7 @@ class PNDFiling(Document):
 	rows_per_attachment_page = 6
 
 	def validate(self) -> None:
+		pnd_payment.validate_payment_link(self)
 		self.normalize_period()
 		self.validate_filing_details()
 		self.set_company_snapshot()
@@ -32,6 +34,12 @@ class PNDFiling(Document):
 		self.validate_required_tax_data()
 		self.validate_sources()
 		self.validate_duplicate_sources()
+
+	def before_update_after_submit(self):
+		pnd_payment.validate_payment_link(self)
+
+	def before_cancel(self):
+		pnd_payment.before_cancel_filing(self)
 
 	def normalize_period(self) -> None:
 		if self.tax_period:
