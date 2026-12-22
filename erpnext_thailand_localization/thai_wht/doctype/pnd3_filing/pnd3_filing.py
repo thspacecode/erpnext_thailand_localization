@@ -63,7 +63,9 @@ class PND3Filing(PNDFiling):
 		recipient_count: DF.Int
 		surcharge_account: DF.Link | None
 		surcharge_amount: DF.Currency
-		tax_period: DF.Date
+		tax_month: DF.Literal["", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"]
+		tax_period: DF.Date | None
+		tax_year: DF.Int
 		total_base_amount: DF.Currency
 		total_tax_amount: DF.Currency
 	# end: auto-generated types

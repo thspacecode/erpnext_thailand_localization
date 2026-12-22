@@ -216,12 +216,42 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 
 	set_default_tax_period() {
 		const frm = this.frm;
-		if (
-			frm.is_new() &&
-			(!frm.doc.tax_period || frm.doc.tax_period === frappe.datetime.get_today())
-		) {
-			frm.set_value("tax_period", frappe.datetime.month_start());
+		const period = frm.doc.tax_period || frappe.datetime.month_start();
+		const [year, month] = period.split("-");
+		const values = {};
+		if (!frm.doc.tax_year) values.tax_year = Number(year) + 543;
+		if (!frm.doc.tax_month) values.tax_month = month;
+		if (frm.doc.docstatus === 0) {
+			return frm.set_value(values).then(() => this.update_tax_period());
 		}
+		// Display legacy periods without changing submitted records in the database.
+		Object.assign(frm.doc, values);
+		frm.refresh_field("tax_year");
+		frm.refresh_field("tax_month");
+	}
+
+	tax_year() {
+		return this.update_tax_period();
+	}
+
+	tax_month() {
+		return this.update_tax_period();
+	}
+
+	update_tax_period() {
+		const frm = this.frm;
+		if (frm.doc.docstatus !== 0) return;
+		const year = Number(frm.doc.tax_year);
+		const month = frm.doc.tax_month;
+		if (
+			!Number.isInteger(year) ||
+			year < 2400 ||
+			year > 2999 ||
+			!/^(0[1-9]|1[0-2])$/.test(month || "")
+		) {
+			return frm.set_value("tax_period", null);
+		}
+		return frm.set_value("tax_period", `${year - 543}-${month}-01`);
 	}
 
 	add_get_withholding_tax_entries_button() {
@@ -247,7 +277,7 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 	get_items() {
 		const frm = this.frm;
 		if (!frm.doc.company || !frm.doc.tax_period) {
-			frappe.msgprint(__("Please set Company and Tax Period first."));
+			frappe.msgprint(__("Please set Company, Tax Year and Tax Month first."));
 			return;
 		}
 

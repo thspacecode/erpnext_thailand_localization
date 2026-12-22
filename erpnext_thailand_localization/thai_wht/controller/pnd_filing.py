@@ -1,10 +1,11 @@
+from datetime import date
 from math import ceil
 
 import frappe
 from frappe import _
 from frappe.contacts.doctype.address.address import get_default_address
 from frappe.model.document import Document
-from frappe.utils import flt, get_first_day, getdate
+from frappe.utils import cint, flt, get_first_day, getdate
 
 from erpnext_thailand_localization.service.utils import (
 	normalize_branch_code,
@@ -61,8 +62,29 @@ class PNDFiling(Document):
 			frappe.throw(_("Cancel the legacy PND liability Journal Entry before cancelling this filing."))
 
 	def normalize_period(self) -> None:
-		if self.tax_period:
-			self.tax_period = get_first_day(getdate(self.tax_period))
+		"""Derive the internal Gregorian date from the PP30-style Buddhist year and month."""
+		if not self.tax_year and not self.tax_month and self.tax_period:
+			period = get_first_day(getdate(self.tax_period))
+			self.tax_year = period.year + 543
+			self.tax_month = f"{period.month:02d}"
+		if not 2400 <= cint(self.tax_year) <= 2999 or self.tax_month not in (
+			"01",
+			"02",
+			"03",
+			"04",
+			"05",
+			"06",
+			"07",
+			"08",
+			"09",
+			"10",
+			"11",
+			"12",
+		):
+			frappe.throw(
+				_("Enter a Tax Year from 2400 to 2999 (Buddhist Era) and a Tax Month from 01 to 12.")
+			)
+		self.tax_period = date(cint(self.tax_year) - 543, cint(self.tax_month), 1)
 
 	def validate_filing_details(self) -> None:
 		if self.legal_basis not in self.legal_bases:

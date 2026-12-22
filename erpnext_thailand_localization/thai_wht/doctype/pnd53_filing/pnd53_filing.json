@@ -15,6 +15,8 @@
   "filing_type",
   "additional_filing_no",
   "filing_details_column",
+  "tax_year",
+  "tax_month",
   "tax_period",
   "legal_basis",
   "filing_section",
@@ -97,13 +99,12 @@
   },
   {
    "default": "Today",
-   "description": "Filing month; defaults to the first day of the current month.",
+   "description": "Internal first day of the filing month, derived from Tax Year and Tax Month.",
    "fieldname": "tax_period",
    "fieldtype": "Date",
-   "in_list_view": 1,
-   "in_standard_filter": 1,
+   "hidden": 1,
    "label": "Tax Period",
-   "reqd": 1
+   "read_only": 1
   },
   {
    "default": "Normal",
@@ -269,7 +270,7 @@
    "collapsible": 1,
    "fieldname": "filing_tracking_section",
    "fieldtype": "Section Break",
-   "label": "Filing Tracking"
+   "label": "Filing Detail"
   },
   {
    "allow_on_submit": 1,
@@ -323,7 +324,7 @@
   {
    "fieldname": "filing_details_section",
    "fieldtype": "Section Break",
-   "label": "Filing Detail"
+   "label": "Filing Period"
   },
   {
    "fieldname": "filing_details_column",
@@ -421,6 +422,23 @@
    "fieldtype": "Tab Break",
    "label": "Connections",
    "show_dashboard": 1
+  },
+  {
+   "fieldname": "tax_year",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Tax Year (Buddhist Era)",
+   "mandatory_depends_on": "eval:doc.docstatus == 0"
+  },
+  {
+   "fieldname": "tax_month",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Tax Month",
+   "mandatory_depends_on": "eval:doc.docstatus == 0",
+   "options": "\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12"
   }
  ],
  "grid_page_length": 50,
@@ -428,7 +446,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-22 14:44:27.440058",
+ "modified": "2026-12-22 14:50:51.086284",
  "modified_by": "Administrator",
  "module": "Thai WHT",
  "name": "PND53 Filing",
@@ -480,7 +498,7 @@
  ],
  "row_format": "Dynamic",
  "rows_threshold_for_grid_search": 20,
- "search_fields": "company,tax_period,filing_type,filing_status",
+ "search_fields": "company,tax_year,tax_month,filing_type,filing_status",
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
