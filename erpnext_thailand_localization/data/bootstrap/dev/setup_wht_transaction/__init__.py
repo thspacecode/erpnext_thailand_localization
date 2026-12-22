@@ -11,6 +11,9 @@ from erpnext_thailand_localization.tests.factories import (
 	PurchaseInvoiceFactory,
 	SalesInvoiceFactory,
 )
+from erpnext_thailand_localization.thai_wht.service.journal_entry import (
+	add_pnd_filing_to_journal_entry,
+)
 from erpnext_thailand_localization.thai_wht.service.pnd_filing import (
 	add_purchase_withholding_tax_entry_to_filing,
 )
@@ -43,7 +46,7 @@ class SetupWhtTransaction(SetupTransaction):
 		sales_invoices = self.make_sales_invoice()
 		for invoice in sales_invoices:
 			# Keep Vance Refrigeration as an unpaid sales invoice scenario.
-			if invoice.customer == "Vance Refrigeration":
+			if invoice.po_no == "DM-MOCK-VANCE-WAREHOUSE-RENT":
 				continue
 			payment_entry = self.make_payment_entry(invoice, invoice.posting_date)
 			self.make_sales_withholding_tax_entry(invoice, payment_entry)
@@ -51,8 +54,8 @@ class SetupWhtTransaction(SetupTransaction):
 		purchase_invoices = self.make_purchase_invoice()
 		purchase_entries = {}
 		for invoice in purchase_invoices:
-			# Keep one Aaron Grandy purchase invoice unpaid for payment-entry development.
-			if invoice.bill_no == "AG-LEGAL-CONSULTING-UNPAID-001":
+			# Keep an unpaid invoice for each PND form for payment practice.
+			if "-UNPAID-" in invoice.bill_no:
 				continue
 			payment_entry = self.make_payment_entry(invoice, invoice.posting_date)
 			purchase_entries[invoice.bill_no] = self.make_purchase_withholding_tax_entry(payment_entry)
@@ -62,12 +65,18 @@ class SetupWhtTransaction(SetupTransaction):
 		self.make_pnd_filing(
 			"PND3 Filing",
 			two_months_ago,
-			[purchase_entries[f"AG-LEGAL-CONSULTING-{period_key}"]],
+			[
+				purchase_entries[f"AG-LEGAL-CONSULTING-{period_key}"],
+				purchase_entries[f"AG-AUDIT-FEE-{period_key}"],
+			],
 		)
 		self.make_pnd_filing(
 			"PND53 Filing",
 			two_months_ago,
-			[purchase_entries[f"HPC-DELIVERY-SERVICE-{period_key}"]],
+			[
+				purchase_entries[f"HPC-DELIVERY-SERVICE-{period_key}"],
+				purchase_entries[f"SBJ-WAREHOUSE-RENT-{period_key}"],
+			],
 		)
 
 		return self.report
@@ -91,6 +100,12 @@ class SetupWhtTransaction(SetupTransaction):
 				po_no="DM-MOCK-VANCE-WAREHOUSE-RENT",
 				posting_date=current_month,
 				items=[self.invoice_item("WAREHOUSE-RENT", 12000)],
+			),
+			self.make_sales_invoice_record(
+				customer="Vance Refrigeration",
+				po_no="DM-MOCK-VANCE-RENT-CERTIFICATE-PENDING",
+				posting_date=current_month,
+				items=[self.invoice_item("WAREHOUSE-RENT", 16000)],
 			),
 			self.make_sales_invoice_record(
 				customer="Lackawanna County",
@@ -154,6 +169,36 @@ class SetupWhtTransaction(SetupTransaction):
 				items=[self.invoice_item("WAREHOUSE-RENT", 24000)],
 			),
 			self.make_purchase_invoice_record(
+				supplier="Aaron Grandy",
+				bill_no=f"AG-AUDIT-FEE-{two_months_ago:%Y-%m}",
+				posting_date=two_months_ago,
+				items=[self.invoice_item("AUDIT-FEE", 9000)],
+			),
+			self.make_purchase_invoice_record(
+				supplier="Serenity by Jan",
+				bill_no=f"SBJ-WAREHOUSE-RENT-{two_months_ago:%Y-%m}",
+				posting_date=two_months_ago,
+				items=[self.invoice_item("WAREHOUSE-RENT", 24000)],
+			),
+			self.make_purchase_invoice_record(
+				supplier="Aaron Grandy",
+				bill_no=f"AG-LEGAL-CONSULTING-{previous_month:%Y-%m}",
+				posting_date=previous_month,
+				items=[self.invoice_item("LEGAL-CONSULTING-SERVICE", 7500)],
+			),
+			self.make_purchase_invoice_record(
+				supplier="Hammermill Paper Company",
+				bill_no=f"HPC-DELIVERY-SERVICE-{previous_month:%Y-%m}",
+				posting_date=previous_month,
+				items=[self.invoice_item("DELIVERY-SERVICE", 18000)],
+			),
+			self.make_purchase_invoice_record(
+				supplier="Athlead",
+				bill_no="ATHLEAD-INSTALLATION-UNPAID-001",
+				posting_date=current_month,
+				items=[self.invoice_item("INSTALLATION-SERVICE", 15000)],
+			),
+			self.make_purchase_invoice_record(
 				supplier="Athlead",
 				bill_no=f"ATHLEAD-INSTALLATION-{current_month:%Y-%m}",
 				posting_date=current_month,
@@ -215,11 +260,14 @@ class SetupWhtTransaction(SetupTransaction):
 		invoice: "SalesInvoice",
 		payment_entry: "PaymentEntry",
 	) -> "SalesWHTEntry | None":
-		"""Create certificates only for customers eligible to withhold tax."""
+		"""Keep one paid WHT example pending and attach mock evidence to the others."""
 		if not is_withholding_tax_payer_eligible("Customer", invoice.customer, invoice.company):
 			return None
 		certificate_number = f"SWHT-{invoice.po_no}"
 		doc = self.get_payment_withholding_tax_entry(payment_entry, "Sales WHT Entry")
+		self.record_change("created", doc.doctype, doc.name)
+		if invoice.po_no.endswith("-CERTIFICATE-PENDING"):
+			return doc
 		doc.certificate_number = certificate_number
 		doc.certificate_date = payment_entry.posting_date
 
@@ -240,7 +288,6 @@ class SetupWhtTransaction(SetupTransaction):
 		)
 		doc.certificate_attachment = certificate_file.file_url
 		doc.save()
-		self.record_change("created", doc.doctype, doc.name)
 		return doc
 
 	@staticmethod
@@ -286,4 +333,40 @@ class SetupWhtTransaction(SetupTransaction):
 		filing.insert()
 		filing.submit()
 		self.record_change("created", filing.doctype, filing.name)
+		self.pay_pnd_filing(filing)
 		return filing
+
+	def pay_pnd_filing(self, filing: "PNDFiling") -> None:
+		"""Post the mapped Revenue Department payable, then settle it through bank."""
+		journal = add_pnd_filing_to_journal_entry(filing.doctype, filing.name)
+		journal.insert().submit()
+		self.record_change("created", journal.doctype, journal.name)
+		payable = journal.accounts[-1]
+		payment = frappe.new_doc("Payment Entry")
+		payment.update(
+			{
+				"company": filing.company,
+				"payment_type": "Pay",
+				"party_type": payable.party_type,
+				"party": payable.party,
+				"set_posting_time": 1,
+				"posting_date": filing.filed_date,
+				"paid_from": "Development Bank - DM",
+				"paid_to": payable.account,
+				"paid_amount": filing.grand_total,
+				"received_amount": filing.grand_total,
+				"source_exchange_rate": 1,
+				"target_exchange_rate": 1,
+				"reference_no": f"MOCK-PAY-{filing.name}",
+				"reference_date": filing.filed_date,
+				"references": [
+					{
+						"reference_doctype": journal.doctype,
+						"reference_name": journal.name,
+						"allocated_amount": filing.grand_total,
+					}
+				],
+			}
+		)
+		payment.insert().submit()
+		self.record_change("created", payment.doctype, payment.name)
