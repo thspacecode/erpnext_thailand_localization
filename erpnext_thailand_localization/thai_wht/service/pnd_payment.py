@@ -6,7 +6,11 @@ from erpnext_thailand_localization.thai_vat.service.reverse_vat import amount
 
 
 def get_liability_voucher(filing):
-	"""Require the submitted Revenue Department liability journal before payment."""
+	"""Use direct filing GL; retain payment support for legacy liability journals."""
+	if frappe.db.exists(
+		"GL Entry", {"voucher_type": filing.doctype, "voucher_no": filing.name, "is_cancelled": 0}
+	):
+		return {"voucher_type": filing.doctype, "voucher_no": filing.name}
 	name = frappe.db.get_value(
 		"Journal Entry",
 		{"custom_reference_doctype": filing.doctype, "custom_reference_doc": filing.name, "docstatus": 1},
@@ -79,8 +83,6 @@ def make_payment(
 					"account": get_payable(filing)[0],
 					"party_type": "Supplier",
 					"party": party,
-					"reference_type": "Journal Entry",
-					"reference_name": get_liability_voucher(filing)["voucher_no"],
 					"debit_in_account_currency": amount(filing.grand_total),
 				},
 				{"account": bank.name, "credit_in_account_currency": amount(filing.grand_total)},
@@ -144,11 +146,8 @@ def validate_payment_details(doc, filing):
 		frappe.throw(_("Payment must equal the full PND tax payable amount."))
 	if debit.party_type != "Supplier" or debit.party != get_posted_party(filing):
 		frappe.throw(_("Payment Supplier must match the PND payable ledger."))
-	if (
-		debit.reference_type != "Journal Entry"
-		or debit.reference_name != get_liability_voucher(filing)["voucher_no"]
-	):
-		frappe.throw(_("Payment must settle the PND liability Journal Entry."))
+	if debit.reference_type or debit.reference_name:
+		frappe.throw(_("Do not set a reference on the PND payment payable row."))
 	if credit.reference_type or credit.reference_name:
 		frappe.throw(_("Do not set a reference on the payment Bank row."))
 	if credit.party_type or credit.party:

@@ -3,7 +3,7 @@ import uuid
 import frappe
 
 from erpnext_thailand_localization.tests.utils import ERPNextThaiTestSuite
-from erpnext_thailand_localization.thai_wht.service import pnd_payment
+from erpnext_thailand_localization.thai_wht.service import pnd_ledger, pnd_payment
 from erpnext_thailand_localization.thai_wht.service.journal_entry import add_pnd_filing_to_journal_entry
 
 
@@ -88,3 +88,33 @@ class TestPNDPayment(ERPNextThaiTestSuite):
 		payment.accounts[1].credit_in_account_currency = 10
 		with self.assertRaisesRegex(frappe.ValidationError, "full PND tax payable"):
 			payment.save()
+
+	def test_direct_filing_payment(self):
+		"""Post filing-owned GL, pay it, and reverse payment before liability."""
+		for doctype in ("PND3 Filing", "PND53 Filing"):
+			with self.subTest(doctype=doctype):
+				# Arrange: Isolate accounting from tax item selection using a filing stub.
+				filing = self.create_filing(doctype)
+				pnd_ledger.post_gl_entries(filing)
+				self.assertTrue(
+					frappe.db.exists(
+						"GL Entry", {"voucher_type": doctype, "voucher_no": filing.name, "is_cancelled": 0}
+					)
+				)
+				# Act: Submit the Bank Entry against the filing's posted Supplier balance.
+				payment = pnd_payment.make_payment(
+					doctype, filing.name, self.get_bank(), "DIRECT", "2026-09-07"
+				)
+				payment.submit()
+				filing.reload()
+				self.assertEqual(filing.filing_status, "Complete (Paid)")
+				with self.assertRaisesRegex(frappe.ValidationError, "Cancel the submitted PND payment"):
+					pnd_payment.before_cancel_filing(filing)
+				payment.cancel()
+				# Assert: Reverse direct GL only after payment reversal.
+				pnd_ledger.cancel_gl_entries(filing)
+				self.assertFalse(
+					frappe.db.exists(
+						"GL Entry", {"voucher_type": doctype, "voucher_no": filing.name, "is_cancelled": 0}
+					)
+				)

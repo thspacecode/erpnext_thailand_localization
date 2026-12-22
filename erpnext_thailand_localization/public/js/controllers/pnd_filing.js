@@ -22,7 +22,6 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		this.add_payment_button();
 		this.add_completion_actions();
 		this.set_status_indicator();
-		this.add_liability_button();
 		if (frm.doc.docstatus === 1 && frm.perm.some((permission) => permission.read)) {
 			frm.add_custom_button(__("Export for RDPrep"), () => {
 				if (frm.is_dirty()) {
@@ -122,26 +121,6 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		}
 	}
 
-	add_liability_button() {
-		const frm = this.frm;
-		if (frm.doc.docstatus !== 1 || !frappe.model.can_create("Journal Entry")) return;
-		frm.add_custom_button(
-			__("Liability Journal Entry"),
-			() => {
-				if (frm.is_dirty()) {
-					frappe.msgprint(__("Save your changes before creating a Journal Entry."));
-					return;
-				}
-				const module = frm.doc.doctype === "PND3 Filing" ? "pnd3_filing" : "pnd53_filing";
-				frappe.model.open_mapped_doc({
-					method: `erpnext_thailand_localization.thai_wht.doctype.${module}.${module}.make_journal_entry`,
-					frm,
-				});
-			},
-			__("Create")
-		);
-	}
-
 	add_payment_button() {
 		const frm = this.frm;
 		if (frm.doc.docstatus === 1 && frm.doc.grand_total > 0) {
@@ -220,6 +199,15 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 
 	set_queries() {
 		const frm = this.frm;
+		frm.set_query("surcharge_account", () => ({
+			filters: {
+				company: frm.doc.company,
+				root_type: "Expense",
+				account_currency: "THB",
+				is_group: 0,
+				disabled: 0,
+			},
+		}));
 		frm.set_query("company_address", () => ({
 			query: "frappe.contacts.doctype.address.address.address_query",
 			filters: { link_doctype: "Company", link_name: frm.doc.company },

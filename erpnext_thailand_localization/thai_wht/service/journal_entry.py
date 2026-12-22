@@ -25,6 +25,10 @@ def add_pnd_filing_to_journal_entry(
 
 	filing: "PNDFiling" = frappe.get_doc(filing_doctype, source_name)
 	filing.check_permission("read")
+	if frappe.db.exists(
+		"GL Entry", {"voucher_type": filing.doctype, "voucher_no": filing.name, "is_cancelled": 0}
+	):
+		frappe.throw(_("This PND Filing already posted its liability directly. Use Payment Journal Entry."))
 	if filing.docstatus != 1:
 		frappe.throw(_("PND Filing {0} must be submitted.").format(frappe.bold(source_name)))
 

@@ -61,6 +61,7 @@ class PND3Filing(PNDFiling):
 		payment_journal_entry: DF.Link | None
 		payment_status: DF.Literal["Unpaid", "Draft", "Paid", "Cancelled"]
 		recipient_count: DF.Int
+		surcharge_account: DF.Link | None
 		surcharge_amount: DF.Currency
 		tax_period: DF.Date
 		total_base_amount: DF.Currency

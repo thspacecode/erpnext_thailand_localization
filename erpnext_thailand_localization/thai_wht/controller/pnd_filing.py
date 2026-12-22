@@ -12,7 +12,7 @@ from erpnext_thailand_localization.service.utils import (
 	validate_branch_code,
 	validate_tax_id,
 )
-from erpnext_thailand_localization.thai_wht.service import pnd_payment, pnd_status
+from erpnext_thailand_localization.thai_wht.service import pnd_ledger, pnd_payment, pnd_status
 from erpnext_thailand_localization.thai_wht.service.pnd_filing import get_income_type_pnd
 
 
@@ -38,17 +38,27 @@ class PNDFiling(Document):
 		self.validate_duplicate_sources()
 
 	def before_update_after_submit(self):
+		previous = self.get_doc_before_save()
+		if previous and previous.filed_date != self.filed_date:
+			frappe.throw(_("Cancel and amend the filing to change its posted Filed Date."))
 		pnd_payment.validate_payment_link(self)
 		pnd_status.validate_completion_fields(self)
 
 	def on_submit(self):
+		pnd_ledger.post_gl_entries(self)
 		pnd_status.update_status(self)
 
 	def on_cancel(self):
+		pnd_ledger.cancel_gl_entries(self)
 		pnd_status.update_status(self)
 
 	def before_cancel(self):
 		pnd_payment.before_cancel_filing(self)
+		if frappe.db.exists(
+			"Journal Entry",
+			{"custom_reference_doctype": self.doctype, "custom_reference_doc": self.name, "docstatus": 1},
+		):
+			frappe.throw(_("Cancel the legacy PND liability Journal Entry before cancelling this filing."))
 
 	def normalize_period(self) -> None:
 		if self.tax_period:
