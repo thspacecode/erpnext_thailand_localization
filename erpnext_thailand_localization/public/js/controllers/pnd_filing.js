@@ -147,9 +147,13 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 
 	add_payment_button() {
 		const frm = this.frm;
+		if (this.payment_journal_action) {
+			this.payment_journal_action.closest("li").remove();
+			this.payment_journal_action = null;
+		}
 		if (frm.doc.docstatus === 1 && frm.doc.grand_total > 0) {
 			if (frappe.model.can_create("Journal Entry")) {
-				frm.add_custom_button(
+				this.payment_journal_action = frm.page.add_action_item(
 					__("Payment Journal Entry"),
 					() => {
 						if (frm.is_dirty()) {
@@ -206,8 +210,7 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 							__("Pay PND"),
 							__("Create")
 						);
-					},
-					__("Make")
+					}
 				);
 			}
 		}
