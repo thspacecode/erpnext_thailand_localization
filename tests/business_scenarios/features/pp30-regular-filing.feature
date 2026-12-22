@@ -1,5 +1,5 @@
 Feature: Create PP30 regular and additional filings
-  Tests automatic Company and address selection, the stated previous-month bootstrap VAT entries, purchase VAT allocation, and bank payment.
+  Tests automatic Company and address selection, separate three-months-ago and previous-month bootstrap VAT entries, purchase VAT allocation, and bank payment.
   These scenarios run in order, once per bootstrap dataset.
   The additional filing removes whole entries from the regular filing and adds late-discovered invoices.
   Settlement boxes are mutually exclusive; box 10 is not allowed for additional filings.
@@ -18,6 +18,57 @@ Feature: Create PP30 regular and additional filings
       | custom_purchase_value_added_tax_account   | Input VAT - DM                  |
       | custom_vat_payable_account                | VAT Payable - DM                |
       | custom_vat_credit_carried_forward_account | VAT Credit Carried Forward - DM |
+
+
+  Scenario: Submit and complete a regular filing when purchase VAT exceeds sales VAT
+    Given these unfiled bootstrap VAT invoices exist for the three-months-ago month:
+      | Doctype          | Reference | Party             | Base  | VAT  | VAT Entry Alias |
+      | Sales Invoice    | EXCESS    | Lackawanna County | 14500 | 1015 | excess-sales    |
+      | Purchase Invoice | EXCESS    | Athlead           | 33800 | 2366 | excess-purchase |
+    When I add "PP30 Filing"
+    And I select "Regular Filing" in select field "Filing Type"
+    And I enter the Buddhist year from 3 months ago in field "Tax Year (Buddhist Era)"
+    And I select the month from 3 months ago in select field "Tax Month"
+    And I select "After Deadline" in select field "Filing Timeliness"
+    And I enter today's date in field "Filing Date"
+    And I click the "Sales VAT" tab
+    And I click "Get Sales VAT Entry"
+    And I select these remembered documents in the entry selector:
+      | Alias        |
+      | excess-sales |
+    And I click "Get Entries" in the dialog
+    Then table "Sales VAT Entry" [fieldname=sales_entries] has 1 row
+    And field "5. Output VAT" [fieldname=output_vat] has numeric value 1015
+    When I click the "Purchase VAT" tab
+    And I click "Get Purchase VAT Entry"
+    And I select these remembered documents in the entry selector:
+      | Alias           |
+      | excess-purchase |
+    And I click "Get Entries" in the dialog
+    Then table "Purchase VAT Entry" [fieldname=purchase_entries] has 1 row
+    And field "6. Monthly Purchases" [fieldname=purchase_amount] has numeric value 33800
+    And field "7. Input VAT" [fieldname=input_vat] has numeric value 2366
+    When I click the "VAT Summary" tab
+    Then field "8. VAT Payable Before Credit" [fieldname=vat_payable_before_credit] has numeric value 0
+    And field "9. Excess VAT Before Credit" [fieldname=excess_vat_before_credit] has numeric value 1351
+    And field "10. Credit Carried Forward" [fieldname=carried_forward_credit] has numeric value 0
+    And field "11. VAT Payable After Credit" [fieldname=vat_payable] has numeric value 0
+    And field "12. Excess VAT After Credit" [fieldname=excess_vat] has numeric value 1351
+    And field "15. Total Payable Including Surcharge and Penalty" [fieldname=total_payable] has numeric value 0
+    And field "16. Excess After Surcharge and Penalty" [fieldname=total_excess] has numeric value 1351
+    When I save and submit "PP30 Filing"
+    Then the current document is a submitted "PP30 Filing"
+    And the API confirms the "PP30 Filing" ledger:
+      | Account                         | Debit | Credit | Party Type | Party |
+      | Output VAT - DM                  | 1015  | 0      |            |       |
+      | Input VAT - DM                   | 0     | 2366   |            |       |
+      | VAT Credit Carried Forward - DM  | 1351  | 0      |            |       |
+    When I click "Mark Complete"
+    And I enter today's date in field "Confirmation Date" in the dialog
+    And I enter "Excess input VAT carried forward. No payment due." in field "Confirmation Reference / Note" in the dialog
+    And I click "Submit" in the dialog
+    And I click the "More Info" tab
+    Then field "Filing Status" [fieldname=filing_status] is filled with "Complete (No-Payment)"
 
 
   Scenario: Submit a regular filing with VAT payable

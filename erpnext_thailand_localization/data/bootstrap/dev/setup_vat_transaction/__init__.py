@@ -24,6 +24,7 @@ class SetupVatTransaction(SetupTransaction):
 		replacements = {
 			"current_month": self.get_month_date(0).strftime("%Y-%m"),
 			"two_months_ago": self.get_month_date(-2).strftime("%Y-%m"),
+			"three_months_ago": self.get_month_date(-3).strftime("%Y-%m"),
 			"previous_month": self.get_month_date(-1).strftime("%Y-%m"),
 		}
 		self.make_from_csv(

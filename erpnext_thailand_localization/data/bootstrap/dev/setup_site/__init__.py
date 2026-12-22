@@ -24,7 +24,7 @@ class SetupSiteDev(SetupSite):
 			}
 		)
 
-		if now_datetime().month <= 2:
+		if now_datetime().month <= 3:
 			previous_year = current_year - 1
 			self.insert_record(
 				"Fiscal Year",
