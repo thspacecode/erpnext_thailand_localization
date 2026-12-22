@@ -245,7 +245,10 @@ def cancel_conversion(journal):
 
 def get_allocation_gl_entries(entry, ratio, posting_date):
 	"""Move pending VAT to input VAT and item expenses before normal PP30 settlement."""
-	from erpnext_thailand_localization.thai_vat.service.reverse_vat import get_reverse_vat_gl_entries
+	from erpnext_thailand_localization.thai_vat.service.reverse_vat import (
+		get_claimable_vat,
+		get_reverse_vat_gl_entries,
+	)
 
 	invoice = frappe.get_doc(entry.voucher_type, entry.voucher_no)
 	invoice.check_permission("read")
@@ -260,15 +263,16 @@ def get_allocation_gl_entries(entry, ratio, posting_date):
 		frappe.throw(_("PP30 filing date must not be before the pending allocation posting date."))
 	regular = frappe.get_cached_value("Company", entry.company, "custom_purchase_value_added_tax_account")
 	value = amount(entry.tax_amount)
+
+	claimable = get_claimable_vat(entry, ratio)
 	rows = [
 		frappe._dict(account=account, debit=max(debit, 0), credit=max(-debit, 0))
-		for account, debit in ((regular, value), (entry.pending_allocation_account, -value))
+		for account, debit in ((regular, claimable), (entry.pending_allocation_account, -value))
+		if debit
 	]
 	expenses = get_reverse_vat_gl_entries(entry, ratio)
-	for row in expenses:
-		if row.account == entry.account:
-			row.account = regular
-	return rows + expenses, regular
+	rows.extend(row for row in expenses if row.account != entry.account)
+	return rows, regular
 
 
 def validate_invoice(invoice):

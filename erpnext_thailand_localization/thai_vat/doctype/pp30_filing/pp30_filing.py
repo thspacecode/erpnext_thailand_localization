@@ -477,6 +477,7 @@ class PP30Filing(Document):
 				if doctype == "Purchase VAT Entry":
 					if entry.get("non_deductible"):
 						frappe.throw(_("Non-deductible VAT cannot be selected in PP30."))
+					row.pending_allocation = entry.get("allocate_purchase_vat") or 0
 					self.set_purchase_allocation(row, entry)
 				target = branch_amounts[entry.company_tax_address]
 				if doctype == "Purchase VAT Entry":
