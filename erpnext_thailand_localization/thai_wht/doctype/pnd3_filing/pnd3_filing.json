@@ -8,19 +8,21 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
+  "details_tab",
+  "filing_details_section",
+  "filed_date",
   "naming_series",
+  "filing_type",
+  "additional_filing_no",
+  "filing_details_column",
+  "tax_period",
+  "legal_basis",
   "filing_section",
   "company",
   "company_address",
   "period_column",
   "company_tax_id",
   "company_branch_code",
-  "filing_details_section",
-  "filing_type",
-  "additional_filing_no",
-  "legal_basis",
-  "filing_details_column",
-  "tax_period",
   "company_snapshot_section",
   "company_name",
   "company_identity_column",
@@ -39,24 +41,25 @@
   "total_base_amount",
   "total_tax_amount",
   "surcharge_amount",
+  "surcharge_account",
   "grand_total",
+  "more_info_tab",
   "filing_tracking_section",
   "filing_status",
-  "filed_date",
   "filing_reference",
+  "payment_journal_entry",
+  "payment_status",
   "filing_tracking_column",
   "filing_receipt",
   "filing_notes",
-  "amended_from",
-  "currency_section",
-  "currency",
-  "payment_journal_entry",
-  "payment_status",
   "completion_date",
   "completion_note",
   "no_payment_confirmed_on",
   "no_payment_confirmed_by",
-  "surcharge_account"
+  "amended_from",
+  "currency_section",
+  "currency",
+  "connections_tab"
  ],
  "fields": [
   {
@@ -320,7 +323,7 @@
   {
    "fieldname": "filing_details_section",
    "fieldtype": "Section Break",
-   "label": "Filing Details"
+   "label": "Filing Detail"
   },
   {
    "fieldname": "filing_details_column",
@@ -402,6 +405,22 @@
    "label": "Surcharge Expense Account",
    "mandatory_depends_on": "eval:doc.surcharge_amount > 0",
    "options": "Account"
+  },
+  {
+   "fieldname": "details_tab",
+   "fieldtype": "Tab Break",
+   "label": "Details"
+  },
+  {
+   "fieldname": "more_info_tab",
+   "fieldtype": "Tab Break",
+   "label": "More Info"
+  },
+  {
+   "fieldname": "connections_tab",
+   "fieldtype": "Tab Break",
+   "label": "Connections",
+   "show_dashboard": 1
   }
  ],
  "grid_page_length": 50,
@@ -409,7 +428,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-22 14:25:30.220910",
+ "modified": "2026-12-22 14:44:27.026977",
  "modified_by": "Administrator",
  "module": "Thai WHT",
  "name": "PND3 Filing",
