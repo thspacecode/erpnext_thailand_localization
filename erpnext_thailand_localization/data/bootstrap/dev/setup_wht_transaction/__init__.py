@@ -11,12 +11,10 @@ from erpnext_thailand_localization.tests.factories import (
 	PurchaseInvoiceFactory,
 	SalesInvoiceFactory,
 )
-from erpnext_thailand_localization.thai_wht.service.journal_entry import (
-	add_pnd_filing_to_journal_entry,
-)
 from erpnext_thailand_localization.thai_wht.service.pnd_filing import (
 	add_purchase_withholding_tax_entry_to_filing,
 )
+from erpnext_thailand_localization.thai_wht.service.pnd_payment import make_payment
 from erpnext_thailand_localization.thai_wht.service.withholding_tax import (
 	is_withholding_tax_payer_eligible,
 )
@@ -337,36 +335,14 @@ class SetupWhtTransaction(SetupTransaction):
 		return filing
 
 	def pay_pnd_filing(self, filing: "PNDFiling") -> None:
-		"""Post the mapped Revenue Department payable, then settle it through bank."""
-		journal = add_pnd_filing_to_journal_entry(filing.doctype, filing.name)
-		journal.insert().submit()
-		self.record_change("created", journal.doctype, journal.name)
-		payable = journal.accounts[-1]
-		payment = frappe.new_doc("Payment Entry")
-		payment.update(
-			{
-				"company": filing.company,
-				"payment_type": "Pay",
-				"party_type": payable.party_type,
-				"party": payable.party,
-				"set_posting_time": 1,
-				"posting_date": filing.filed_date,
-				"paid_from": "Development Bank - DM",
-				"paid_to": payable.account,
-				"paid_amount": filing.grand_total,
-				"received_amount": filing.grand_total,
-				"source_exchange_rate": 1,
-				"target_exchange_rate": 1,
-				"reference_no": f"MOCK-PAY-{filing.name}",
-				"reference_date": filing.filed_date,
-				"references": [
-					{
-						"reference_doctype": journal.doctype,
-						"reference_name": journal.name,
-						"allocated_amount": filing.grand_total,
-					}
-				],
-			}
+		"""Settle the filing's directly posted liability with a Payment Journal Entry."""
+		payment = make_payment(
+			filing.doctype,
+			filing.name,
+			"Development Bank - DM",
+			f"MOCK-PAY-{filing.name}",
+			filing.filed_date,
 		)
-		payment.insert().submit()
+		payment.posting_date = filing.filed_date
+		payment.save().submit()
 		self.record_change("created", payment.doctype, payment.name)
