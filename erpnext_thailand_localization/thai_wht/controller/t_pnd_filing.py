@@ -25,6 +25,92 @@ class PNDFilingTest:
 			"""Return a new document for the concrete PND filing type."""
 			pass
 
+		def test_validate_original_filing(self):
+			"""Accept only a submitted regular filing in the same filing context."""
+			# Arrange: Persist a baseline original without exercising GL posting here.
+			original = self.get_base_doc()
+			original.update(
+				{
+					"company": "Dunder Mifflin",
+					"company_address": "Original branch",
+					"tax_period": "2026-08-01",
+					"filing_type": "Regular Filing",
+					"docstatus": 1,
+				}
+			)
+			original.db_insert()
+			doc = self.get_base_doc()
+			doc.update(
+				{
+					"company": original.company,
+					"company_address": original.company_address,
+					"tax_period": original.tax_period,
+					"filing_type": "Additional Filing",
+					"original_filing": original.name,
+					"additional_filing_no": 1,
+				}
+			)
+
+			# Act and assert: Accept the baseline, then change one context value at a time.
+			doc.validate_original_filing()
+			for field, value in (
+				("company", "Other company"),
+				("company_address", "Other branch"),
+				("tax_period", "2026-09-01"),
+			):
+				with self.subTest(field=field):
+					doc.set(field, value)
+					with self.assertRaisesRegex(frappe.ValidationError, "must match"):
+						doc.validate_original_filing()
+					doc.set(field, original.get(field))
+
+			for status in (0, 2):
+				with self.subTest(status=status):
+					original.db_set("docstatus", status)
+					with self.assertRaisesRegex(frappe.ValidationError, "submitted regular filing"):
+						doc.validate_original_filing()
+			original.db_set("docstatus", 1)
+			original.db_set("filing_type", "Additional Filing")
+			with self.assertRaisesRegex(frappe.ValidationError, "submitted regular filing"):
+				doc.validate_original_filing()
+			doc.original_filing = None
+			with self.assertRaisesRegex(frappe.ValidationError, "Select Original Filing"):
+				doc.validate_original_filing()
+			doc.original_filing = original.name
+			doc.filing_type = "Regular Filing"
+			doc.validate_original_filing()
+			self.assertIsNone(doc.original_filing)
+
+		def test_additional_filing_submission(self):
+			"""Persist only new WHT items in the linked additional filing."""
+			# Arrange: Submit a regular filing and create a separate omitted WHT item.
+			original = self.get_valid_filing(submit_source=True)
+			original.insert().submit()
+			source = self.create_source(submit=True)
+			doc = self.get_filing_for_source(source)
+			doc.update(
+				{
+					"company_address": original.company_address,
+					"filing_type": "Additional Filing",
+					"additional_filing_no": 1,
+					"original_filing": original.name,
+				}
+			)
+
+			# Act: Use the real validation, persistence, and GL lifecycle.
+			doc.insert().submit()
+			doc.reload()
+
+			# Assert: Do not carry the original tax or sources into the additional filing.
+			self.assertEqual(doc.original_filing, original.name)
+			self.assertEqual(doc.docstatus, 1)
+			self.assertEqual(doc.total_tax_amount, 30)
+			self.assertEqual(len(doc.items), 1)
+			self.assertEqual(doc.items[0].withholding_tax_entry_item, source.items[0].name)
+			doc.append("items", {"withholding_tax_entry_item": original.items[0].withholding_tax_entry_item})
+			with self.assertRaisesRegex(frappe.ValidationError, "already filed"):
+				doc.validate_duplicate_sources()
+
 		def test_set_filing_title(self):
 			"""Include the form, company, branch, Buddhist period, and additional number."""
 			# Arrange: Use the existing company and an explicit branch and tax period.

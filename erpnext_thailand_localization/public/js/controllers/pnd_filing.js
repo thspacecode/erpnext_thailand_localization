@@ -12,8 +12,9 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		this.set_queries();
 	}
 
-	onload() {
-		this.set_default_tax_period();
+	async onload() {
+		await this.set_default_tax_period();
+		await this.set_default_company_address();
 	}
 
 	refresh() {
@@ -188,8 +189,27 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		}
 	}
 
-	company() {
-		this.clear_company_address();
+	async company() {
+		if (this.frm.doc.docstatus !== 0) return;
+		await this.clear_company_address();
+		await this.clear_original_filing();
+		await this.set_default_company_address();
+	}
+
+	filing_type() {
+		if (this.frm.doc.filing_type !== "Additional Filing") {
+			return this.frm.set_value({ original_filing: null, additional_filing_no: 0 });
+		}
+	}
+
+	company_address() {
+		this.clear_original_filing();
+	}
+
+	clear_original_filing() {
+		if (this.frm.doc.docstatus === 0 && this.frm.doc.original_filing) {
+			return this.frm.set_value("original_filing", null);
+		}
 	}
 
 	items_remove() {
@@ -198,6 +218,15 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 
 	set_queries() {
 		const frm = this.frm;
+		frm.set_query("original_filing", () => ({
+			filters: {
+				company: frm.doc.company,
+				company_address: frm.doc.company_address,
+				tax_period: frm.doc.tax_period,
+				filing_type: "Regular Filing",
+				docstatus: 1,
+			},
+		}));
 		frm.set_query("surcharge_account", () => ({
 			filters: {
 				company: frm.doc.company,
@@ -230,10 +259,12 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 	}
 
 	tax_year() {
+		this.clear_original_filing();
 		return this.update_tax_period();
 	}
 
 	tax_month() {
+		this.clear_original_filing();
 		return this.update_tax_period();
 	}
 
@@ -258,10 +289,28 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		return this.get_items();
 	}
 
+	async set_default_company_address() {
+		const frm = this.frm;
+		if (frm.doc.docstatus !== 0 || !frm.doc.company || frm.doc.company_address) return;
+		const company = frm.doc.company;
+		const { message } = await frappe.call({
+			method: "erpnext_thailand_localization.thai_wht.service.pnd_filing.get_default_company_address",
+			args: { return_doctype: frm.doc.doctype, company },
+		});
+		if (
+			frm.doc.docstatus === 0 &&
+			frm.doc.company === company &&
+			!frm.doc.company_address &&
+			message
+		) {
+			await frm.set_value("company_address", message);
+		}
+	}
+
 	clear_company_address() {
 		const frm = this.frm;
 		if (frm.doc.company_address) {
-			frm.set_value("company_address", null);
+			return frm.set_value("company_address", null);
 		}
 	}
 
