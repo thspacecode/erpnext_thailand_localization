@@ -32,15 +32,19 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 					__(
 						"Use pipe-delimited input with a header in RDPrep. Select Gregorian YYYY-MM-DD dates. Map columns by header name. Leave addressLine1Reference and addressLine2Reference unmapped. Review the street address in RDPrep before filing. Continue?"
 					),
-					() => {
+					async () => {
+						await frappe.call({
+							method: "erpnext_thailand_localization.thai_wht.service.rdprep_export.validate_rdprep_export",
+							args: { doctype: frm.doc.doctype, name: frm.doc.name },
+							freeze: true,
+							freeze_message: __("Checking RDPrep export..."),
+						});
 						const params = new URLSearchParams({
 							doctype: frm.doc.doctype,
 							name: frm.doc.name,
 						});
-						window.open(
-							`/api/method/erpnext_thailand_localization.thai_wht.service.rdprep_export.download_rdprep?${params}`,
-							"_blank",
-							"noopener"
+						window.location.assign(
+							`/api/method/erpnext_thailand_localization.thai_wht.service.rdprep_export.download_rdprep?${params}`
 						);
 					}
 				);
