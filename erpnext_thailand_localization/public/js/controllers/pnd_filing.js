@@ -29,9 +29,29 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 					return;
 				}
 				frappe.confirm(
-					__(
-						"Use pipe-delimited input with a header in RDPrep. Select Gregorian YYYY-MM-DD dates. Map columns by header name. Leave addressLine1Reference and addressLine2Reference unmapped. Review the street address in RDPrep before filing. Continue?"
-					),
+					`<p>${__(
+						"Use these settings when importing the exported file into RDPrep."
+					)}</p>
+					<div class="table-responsive">
+						<table class="table table-bordered table-sm">
+							<thead>
+								<tr><th scope="col">${__("Setting")}</th><th scope="col">${__("Value")}</th></tr>
+							</thead>
+							<tbody>
+								<tr><th scope="row">${__("Delimiter")}</th><td>${__("Pipe")} (<code>|</code>)</td></tr>
+								<tr><th scope="row">${__("Header row")}</th><td>${__("Included")}</td></tr>
+								<tr><th scope="row">${__("Date format")}</th><td>${__(
+						"Gregorian"
+					)} <code>YYYY-MM-DD</code></td></tr>
+								<tr><th scope="row">${__("Column mapping")}</th><td>${__("Map columns by header name.")}</td></tr>
+								<tr><th scope="row">${__("Reference columns")}</th><td>${__(
+						"Leave these columns unmapped:"
+					)}<br><code>addressLine1Reference</code><br><code>addressLine2Reference</code></td></tr>
+							</tbody>
+						</table>
+					</div>
+					<p><strong>${__("Before filing:")}</strong> ${__("Review the street address in RDPrep.")}</p>
+					<p>${__("Continue with the export?")}</p>`,
 					async () => {
 						await frappe.call({
 							method: "erpnext_thailand_localization.thai_wht.service.rdprep_export.validate_rdprep_export",
