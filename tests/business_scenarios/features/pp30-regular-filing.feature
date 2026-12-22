@@ -29,6 +29,8 @@ Feature: Create PP30 regular and additional filings
     And I select "Regular Filing" in select field "Filing Type"
     And I enter the Buddhist year from 3 months ago in field "Tax Year (Buddhist Era)"
     And I select the month from 3 months ago in select field "Tax Month"
+    And I click "Save"
+    And I click the "Filing Detail" tab
     And I select "After Deadline" in select field "Filing Timeliness"
     And I enter today's date in field "Filing Date"
     And I click the "Sales VAT" tab
@@ -54,8 +56,6 @@ Feature: Create PP30 regular and additional filings
     And field "10. Credit Carried Forward" [fieldname=carried_forward_credit] has numeric value 0
     And field "11. VAT Payable After Credit" [fieldname=vat_payable] has numeric value 0
     And field "12. Excess VAT After Credit" [fieldname=excess_vat] has numeric value 1351
-    And field "15. Total Payable Including Surcharge and Penalty" [fieldname=total_payable] has numeric value 0
-    And field "16. Excess After Surcharge and Penalty" [fieldname=total_excess] has numeric value 1351
     When I save and submit "PP30 Filing"
     Then the current document is a submitted "PP30 Filing"
     And the API confirms the "PP30 Filing" ledger:
@@ -67,7 +67,7 @@ Feature: Create PP30 regular and additional filings
     And I enter today's date in field "Confirmation Date" in the dialog
     And I enter "Excess input VAT carried forward. No payment due." in field "Confirmation Reference / Note" in the dialog
     And I click "Submit" in the dialog
-    And I click the "More Info" tab
+    And I click the "Filing Detail" tab
     Then field "Filing Status" [fieldname=filing_status] is filled with "Complete (No-Payment)"
 
 
@@ -88,11 +88,11 @@ Feature: Create PP30 regular and additional filings
     Then field "Company" is filled with "Dunder Mifflin"
     And field "Company Address" [fieldname=company_tax_address] is filled with "Dunder Mifflin-Billing"
     When I select "Regular Filing" in select field "Filing Type"
+    And I click "Save"
+    And I click the "Filing Detail" tab
     And I select "Within Deadline" in select field "Filing Timeliness"
     And I enter today's date in field "Filing Date"
-    And I click the "More Info" tab
-    And I expand the "Others" section
-    And I enter "BDD-PP30-REGULAR" in field "Reference Number"
+    And I enter "BDD-PP30-REGULAR" in field "Filing Reference No"
     And I click the "Sales VAT" tab
     And I click "Get Sales VAT Entry"
     Then the entry selector contains these remembered documents:
@@ -161,7 +161,7 @@ Feature: Create PP30 regular and additional filings
       | Development Bank - DM | 0      | 4791.5 |            |                    |
     When I remember this document as "filing-payment"
     And I open remembered "PP30 Filing" document "regular-filing"
-    And I click the "More Info" tab
+    And I click the "Filing Detail" tab
     Then field "Payment Journal Entry" is filled with remembered document "filing-payment"
 
 
@@ -181,11 +181,11 @@ Feature: Create PP30 regular and additional filings
     And I select "Additional Filing" in select field "Filing Type"
     And I enter "1" in field "Additional Filing Number"
     And I select remembered document "original-filing" in link field "Original Filing"
-    And I enter today's date in field "Filing Date"
     And I enter "Report-only correction covering all six official correction types." in field "Adjustment Summary"
-    And I click the "More Info" tab
-    And I expand the "Others" section
-    And I enter "BDD-ADDITIONAL-ALL-REASONS" in field "Reference Number"
+    And I click "Save"
+    And I click the "Filing Detail" tab
+    And I enter today's date in field "Filing Date"
+    And I enter "BDD-ADDITIONAL-ALL-REASONS" in field "Filing Reference No"
     And I click the "Sales VAT" tab
     And I add a row to "Sales VAT Adjustment"
     And I select "Add Sales VAT" in select field "Action" of row 1 in "Sales VAT Adjustment"

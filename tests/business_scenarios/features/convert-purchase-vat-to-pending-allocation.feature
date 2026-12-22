@@ -73,9 +73,12 @@ Feature: Convert regular purchase VAT to pending allocation
     And the API confirms one submitted "Journal Entry" linked through "custom_adjustment_reference_document" to this document and remembers it as "conversion-journal"
     When I open remembered "Journal Entry" document "conversion-journal"
     Then the current document is a submitted "Journal Entry"
-    And field "Adjustment Reference DocType" [fieldname=custom_adjustment_reference_doctype] is filled with "Purchase VAT Entry"
+    When I click the "More Info" tab
+    And I expand the "Adjustment Reference" section
+    Then field "Adjustment Reference DocType" [fieldname=custom_adjustment_reference_doctype] is filled with "Purchase VAT Entry"
     And field "Adjustment Reference Document" [fieldname=custom_adjustment_reference_document] is filled with remembered document "regular-purchase-vat-entry"
-    And field "Posting Date" is today's date
+    When I click the "Details" tab
+    Then field "Posting Date" is today's date
     And the API confirms the "Journal Entry" ledger:
       | Account                   | Debit | Credit | Party Type | Party |
       | Pending Purchase VAT - DM | 70.00 | 0.00   |            |       |
