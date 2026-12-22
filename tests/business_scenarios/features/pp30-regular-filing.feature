@@ -144,7 +144,7 @@ Feature: Create PP30 regular and additional filings
     And the API confirms the "PP30 Filing" ledger:
       | Account                                       | Debit | Credit | Party Type | Party              |
       | Output VAT - DM                               | 7525  | 0      |            |                    |
-      | Input VAT - DM                                | 0     | 2366   |            |                    |
+      | Input VAT - DM                                | 367.5 | 2733.5 |            |                    |
       | Pending Purchase VAT - DM                     | 0     | 1522.5 |            |                    |
       | Audit Fees - DM                       | 245   | 0      |            |                    |
       | Non-claimable VAT Deductible Expense - DM     | 399   | 0      |            |                    |
