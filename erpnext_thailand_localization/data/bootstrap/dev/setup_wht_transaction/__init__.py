@@ -341,7 +341,7 @@ class SetupWhtTransaction(SetupTransaction):
 			filing.name,
 			"Development Bank - DM",
 			f"MOCK-PAY-{filing.name}",
-			filing.filed_date,
+			str(filing.filed_date),
 		)
 		payment.posting_date = filing.filed_date
 		payment.save().submit()
