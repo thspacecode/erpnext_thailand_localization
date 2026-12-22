@@ -62,15 +62,15 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 				# Assert: Output preserves Thai text, zeros, amounts, and trailing columns.
 				self.assertEqual(len(rows), 3)
 				self.assertEqual([row[0] for row in rows[1:]], ["1", "2"])
-				self.assertEqual(len(rows[0]), 17)
+				self.assertEqual(len(rows[0]), 15 if pnd53 else 17)
 				self.assertEqual(rows[1][2], "00001")
 				self.assertEqual(rows[1][4], "บริษัท ทดสอบ จำกัด" if pnd53 else "สมชาย")
 				self.assertEqual(
-					rows[1][11:17], ["2020-01-15", "ค่าบริการ", "3", "1000.00", "30.00", "1" if pnd53 else "0"]
+					rows[1][-6:], ["2020-01-15", "ค่าบริการ", "3", "1000.00", "30.00", "1" if pnd53 else "0"]
 				)
 				self.assertNotIn("addressLine1Reference", rows[0])
 				self.assertNotIn("addressLine2Reference", rows[0])
-				self.assertEqual(len(rows[1]), 17)
+				self.assertEqual(len(rows[1]), len(rows[0]))
 				self.assertNotIn("houseNo", rows[0])
 				self.assertTrue(text.endswith("\r\n"))
 				self.assertEqual(text.count("\n"), text.count("\r\n"))
@@ -247,3 +247,22 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 		text = build_rdprep_text(doc)
 		self.assertNotIn("Unused", text)
 		self.assertEqual(len(text.splitlines()[1].split("|")), 17)
+
+	def test_export_form_specific_columns(self):
+		"""Keep personal-name columns only in PND3 and align all later values by header."""
+		# Arrange: Use valid synthetic snapshots for both form layouts.
+		for pnd53 in (False, True):
+			with self.subTest(pnd53=pnd53):
+				doc = self.build_filing(pnd53)
+				# Act: Parse the actual serialized header and recipient row.
+				header, row = [line.split("|") for line in build_rdprep_text(doc).splitlines()]
+				# Assert: Removing name columns must not shift address or income mappings.
+				self.assertEqual(len(header), len(row))
+				self.assertEqual("middleName" in header, not pnd53)
+				self.assertEqual("surname" in header, not pnd53)
+				mapped = dict(zip(header, row, strict=True))
+				self.assertEqual(mapped["subdistrict"], "บางรัก")
+				self.assertEqual(mapped["postCode"], "10500")
+				self.assertEqual(mapped["date1"], "2020-01-15")
+				self.assertEqual(mapped["incomeAmt1"], "1000.00")
+				self.assertEqual(mapped["condition1"], "1" if pnd53 else "0")
