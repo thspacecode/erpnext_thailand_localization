@@ -203,8 +203,6 @@ class PNDFiling(Document):
 			supplier = frappe.get_cached_doc("Supplier", source.supplier)
 			item.recipient_name = supplier.supplier_name
 			item.recipient_tax_id = normalize_digits(supplier.tax_id)
-			if self.pnd_type == "PND 3" and not (item.recipient_title or "").strip():
-				item.recipient_title = supplier.get("custom_thai_recipient_title")
 			if source.supplier_address:
 				self.validate_linked_address("Supplier", source.supplier, source.supplier_address)
 				address = frappe.get_cached_doc("Address", source.supplier_address)
