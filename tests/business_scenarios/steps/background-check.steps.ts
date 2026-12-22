@@ -95,3 +95,15 @@ Then(
 		bddForm.remembered.set(alias, records[0].name);
 	}
 );
+
+Then(
+	"the API confirms this document has field values:",
+	async ({ request, bddForm }, table: DataTable) => {
+		const doc = await bddForm.document();
+		const response = await request.get(
+			`/api/resource/${encodeURIComponent(doc.doctype)}/${encodeURIComponent(doc.name)}`
+		);
+		expect(response.ok()).toBeTruthy();
+		checkValues((await response.json()).data, table);
+	}
+);
