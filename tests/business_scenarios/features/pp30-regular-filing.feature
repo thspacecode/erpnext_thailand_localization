@@ -20,6 +20,44 @@ Feature: Create PP30 regular and additional filings
       | custom_vat_credit_carried_forward_account | VAT Credit Carried Forward - DM |
 
 
+  Scenario: Calculate a regular filing when purchase VAT exceeds sales VAT
+    Given these unfiled bootstrap VAT invoices exist for the previous month:
+      | Doctype          | Reference | Party               | Base  | VAT  | VAT Entry Alias |
+      | Sales Invoice    | OMITTED   | Lackawanna County   | 14500 | 1015 | excess-sales    |
+      | Purchase Invoice | REGULAR   | Athlead             | 12800 | 896  | excess-purchase |
+      | Purchase Invoice | ADD-ENTRY | Serenity by Jan     | 21000 | 1470 | excess-addition |
+    When I add "PP30 Filing"
+    And I select "Regular Filing" in select field "Filing Type"
+    And I select "Within Deadline" in select field "Filing Timeliness"
+    And I enter today's date in field "Filing Date"
+    And I click the "Sales VAT" tab
+    And I click "Get Sales VAT Entry"
+    And I select these remembered documents in the entry selector:
+      | Alias        |
+      | excess-sales |
+    And I click "Get Entries" in the dialog
+    Then table "Sales VAT Entry" [fieldname=sales_entries] has 1 row
+    And field "5. Output VAT" [fieldname=output_vat] has numeric value 1015
+    When I click the "Purchase VAT" tab
+    And I click "Get Purchase VAT Entry"
+    And I select these remembered documents in the entry selector:
+      | Alias           |
+      | excess-purchase |
+      | excess-addition |
+    And I click "Get Entries" in the dialog
+    Then table "Purchase VAT Entry" [fieldname=purchase_entries] has 2 rows
+    And field "6. Monthly Purchases" [fieldname=purchase_amount] has numeric value 33800
+    And field "7. Input VAT" [fieldname=input_vat] has numeric value 2366
+    When I click the "VAT Summary" tab
+    Then field "8. VAT Payable Before Credit" [fieldname=vat_payable_before_credit] has numeric value 0
+    And field "9. Excess VAT Before Credit" [fieldname=excess_vat_before_credit] has numeric value 1351
+    And field "10. Credit Carried Forward" [fieldname=carried_forward_credit] has numeric value 0
+    And field "11. VAT Payable After Credit" [fieldname=vat_payable] has numeric value 0
+    And field "12. Excess VAT After Credit" [fieldname=excess_vat] has numeric value 1351
+    And field "15. Total Payable Including Surcharge and Penalty" [fieldname=total_payable] has numeric value 0
+    And field "16. Excess After Surcharge and Penalty" [fieldname=total_excess] has numeric value 1351
+
+
   Scenario: Submit a regular filing with VAT payable
     Given these unfiled bootstrap VAT invoices exist for the previous month:
       | Doctype          | Reference                | Party                    | Base  | VAT   | VAT Entry Alias        |
