@@ -220,6 +220,10 @@ def before_cancel_journal_entry(journal):
 	if not entry.allocate_purchase_vat or entry.account == entry.pending_allocation_account:
 		return
 	conversion = get_conversion_journal(entry)
+	if conversion.name == journal.name and entry.non_deductible:
+		frappe.throw(
+			_("Cancel the non-deductible VAT Journal Entry before cancelling the pending conversion.")
+		)
 	if conversion.name == journal.name and is_filed(entry.name):
 		frappe.throw(_("Cancel the submitted PP30 before cancelling the pending allocation Journal Entry."))
 

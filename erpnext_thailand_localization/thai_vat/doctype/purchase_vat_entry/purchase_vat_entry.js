@@ -58,7 +58,7 @@ frappe.ui.form.on("Purchase VAT Entry", {
 						frappe.msgprint(__("Save the Purchase VAT Entry before conversion."));
 						return;
 					}
-					show_vat_adjustment_dialog(frm);
+					show_vat_adjustment_dialog(frm, true);
 				},
 				__("Actions")
 			);
@@ -66,7 +66,6 @@ frappe.ui.form.on("Purchase VAT Entry", {
 
 		if (
 			frm.doc.docstatus === 1 &&
-			!frm.doc.allocate_purchase_vat &&
 			!frm.doc.non_deductible &&
 			!frm.doc.__onload?.is_filed &&
 			frm.doc.voucher_type === "Purchase Invoice" &&
@@ -83,7 +82,7 @@ frappe.ui.form.on("Purchase VAT Entry", {
 						);
 						return;
 					}
-					show_vat_adjustment_dialog(frm, true);
+					show_vat_adjustment_dialog(frm);
 				},
 				__("Actions")
 			);

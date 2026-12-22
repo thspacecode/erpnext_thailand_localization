@@ -3,25 +3,29 @@ from frappe import _
 from frappe.utils import cint, getdate, nowdate
 
 from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import (
+	get_conversion_journal,
 	is_filed,
+	validate_entry,
 	validate_expense_source,
 )
 from erpnext_thailand_localization.thai_vat.service.reverse_vat import amount, get_reverse_vat_gl_entries
 
 
 def validate_source(entry):
-	"""Require unfiled regular invoice VAT before moving it out of input VAT."""
+	"""Require unfiled regular or pending invoice VAT before reclassification."""
 	entry.check_permission("write")
 	entry.check_permission("submit")
 	if entry.docstatus != 1 or entry.voucher_type != "Purchase Invoice":
 		frappe.throw(_("Select a submitted Purchase Invoice VAT Entry."))
-	if entry.non_deductible or entry.allocate_purchase_vat:
-		frappe.throw(_("VAT Entry is already non-deductible or pending allocation."))
+	if entry.non_deductible:
+		frappe.throw(_("VAT Entry is already non-deductible."))
 	if is_filed(entry.name):
 		frappe.throw(_("Cancel the submitted PP30 before marking this VAT Entry as non-deductible."))
 	company = frappe.get_cached_doc("Company", entry.company)
-	if entry.account != company.custom_purchase_value_added_tax_account:
-		frappe.throw(_("Only regular input VAT can be marked as non-deductible."))
+	if entry.allocate_purchase_vat:
+		validate_entry(entry)
+	elif entry.account != company.custom_purchase_value_added_tax_account:
+		frappe.throw(_("Only regular or pending input VAT can be marked as non-deductible."))
 	invoice = frappe.get_doc("Purchase Invoice", entry.voucher_no)
 	invoice.check_permission("read")
 	validate_expense_source(invoice)
@@ -65,13 +69,20 @@ def build_adjustment_journal(entry, posting_date, expense_allowed):
 	"""Build an unsaved journal shared by the preview and the posting action."""
 	company, invoice = validate_source(entry)
 	date = getdate(posting_date or nowdate())
+	conversion = get_conversion_journal(entry) if entry.allocate_purchase_vat else None
+	if conversion and date < getdate(conversion.posting_date):
+		frappe.throw(_("Adjustment date must be on or after the pending allocation conversion date."))
 	if date < getdate(entry.posting_date):
 		frappe.throw(_("Adjustment date must be on or after the Purchase VAT Entry posting date."))
 	allowed = cint(expense_allowed)
 	if allowed not in (0, 1):
 		frappe.throw(_("Expense Allowed must be checked or unchecked."))
+	credit_account = entry.pending_allocation_account if entry.allocate_purchase_vat else entry.account
 	if allowed:
 		rows = get_reverse_vat_gl_entries(entry, 0)
+		for row in rows:
+			if row.account == entry.account:
+				row.account = credit_account
 	else:
 		account_name = company.get("custom_non_deductible_purchase_vat_account")
 		if not account_name:
@@ -89,7 +100,7 @@ def build_adjustment_journal(entry, posting_date, expense_allowed):
 		value = amount(entry.tax_amount)
 		rows = [
 			frappe._dict(account=account, debit=max(debit, 0), credit=max(-debit, 0))
-			for account, debit in ((account_name, value), (entry.account, -value))
+			for account, debit in ((account_name, value), (credit_account, -value))
 		]
 	journal = frappe.get_doc(
 		doctype="Journal Entry",
