@@ -42,6 +42,15 @@ add_to_apps_screen = [
 
 # Set disable_auto_wht_entry = True in an installed app to keep WHT creation manual.
 extend_doctype_class = {
+	"Customer": [
+		"erpnext_thailand_localization.erpnext_thailand_localization.extend.customer.customer.CustomerMixin"
+	],
+	"Company": [
+		"erpnext_thailand_localization.erpnext_thailand_localization.extend.company.company.CompanyMixin"
+	],
+	"Supplier": [
+		"erpnext_thailand_localization.erpnext_thailand_localization.extend.supplier.supplier.SupplierMixin"
+	],
 	"Address": [
 		"erpnext_thailand_localization.erpnext_thailand_localization.extend.address.address.AddressMixin"
 	],

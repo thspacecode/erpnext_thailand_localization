@@ -8,19 +8,33 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, nowdate
 
+from erpnext_thailand_localization.service.utils import validate_tax_id_checksum
+
 if TYPE_CHECKING:
 	from erpnext_thailand_localization.thai_wht.controller.pnd_filing import PNDFiling
 
 
 @frappe.whitelist()
-def download_rdprep(doctype: str, name: str) -> None:
-	"""Download stored, submitted snapshots after checking read permission."""
+def validate_rdprep_export(doctype: str, name: str) -> None:
+	"""Check the stored export through Desk so validation errors appear in a dialog."""
+	build_rdprep_text(get_rdprep_filing(doctype, name))
+
+
+def get_rdprep_filing(doctype: str, name: str) -> "PNDFiling":
+	"""Load only supported, readable, submitted filings."""
 	if doctype not in ("PND3 Filing", "PND53 Filing"):
 		frappe.throw(_("Unsupported PND filing type."))
 	doc = frappe.get_doc(doctype, name)
 	doc.check_permission("read")
 	if doc.docstatus != 1:
 		frappe.throw(_("Submit the filing before exporting for RDPrep."))
+	return doc
+
+
+@frappe.whitelist()
+def download_rdprep(doctype: str, name: str) -> None:
+	"""Download stored, submitted snapshots after checking read permission."""
+	doc = get_rdprep_filing(doctype, name)
 
 	content = build_rdprep_text(doc)
 	frappe.response.filename = f"{doc.pnd_type.replace(' ', '')}-{getdate(doc.tax_period):%Y-%m}.txt"
@@ -193,6 +207,4 @@ def validate_rdprep_tax_id(value: str, label: str) -> None:
 	}
 	if not re.fullmatch(r"[0-9]{13}", value or "") or value in dummy_ids:
 		frappe.throw(_("{0}: Invalid RDPrep Tax ID.").format(label))
-	checksum = (11 - sum(int(digit) * (13 - index) for index, digit in enumerate(value[:12])) % 11) % 10
-	if checksum != int(value[-1]):
-		frappe.throw(_("{0}: Invalid RDPrep Tax ID checksum.").format(label))
+	validate_tax_id_checksum(value, label)

@@ -38,6 +38,7 @@ class PNDFiling(Document):
 	def before_submit(self) -> None:
 		self.validate_original_filing()
 		self.validate_required_tax_data()
+		self.validate_rdprep_recipient_titles()
 		self.validate_sources()
 		self.validate_duplicate_sources()
 
@@ -203,6 +204,8 @@ class PNDFiling(Document):
 			supplier = frappe.get_cached_doc("Supplier", source.supplier)
 			item.recipient_name = supplier.supplier_name
 			item.recipient_tax_id = normalize_digits(supplier.tax_id)
+			if self.pnd_type == "PND 3" and not (item.recipient_title or "").strip():
+				item.recipient_title = supplier.get("custom_thai_recipient_title")
 			if source.supplier_address:
 				self.validate_linked_address("Supplier", source.supplier, source.supplier_address)
 				address = frappe.get_cached_doc("Address", source.supplier_address)
@@ -260,6 +263,18 @@ class PNDFiling(Document):
 			if not 0 < flt(item.tax_rate) <= 100:
 				frappe.throw(
 					_("{0}: Tax Rate must be greater than zero and no greater than 100.").format(row_label)
+				)
+
+	def validate_rdprep_recipient_titles(self) -> None:
+		"""Require a PND3 recipient title before submission, not only during export."""
+		if self.pnd_type != "PND 3":
+			return
+		for item in self.items:
+			if not (item.recipient_title or "").strip():
+				frappe.throw(
+					_(
+						"Row {0}: Set Title in the filing row or Thai Recipient Title on Supplier before submitting for RDPrep."
+					).format(item.idx)
 				)
 
 	def validate_sources(self) -> None:

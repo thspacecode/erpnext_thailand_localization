@@ -5,6 +5,7 @@ from erpnext_thailand_localization.service.utils import (
 	normalize_digits,
 	validate_branch_code,
 	validate_tax_id,
+	validate_tax_id_checksum,
 )
 from erpnext_thailand_localization.tests.testsuite import ERPNextThaiTestSuite
 
@@ -39,3 +40,11 @@ class TestUtils(ERPNextThaiTestSuite):
 		with self.subTest("raises an error for an invalid value"):
 			with self.assertRaisesRegex(frappe.ValidationError, "Branch Code must contain exactly 5 digits"):
 				validate_branch_code("123", "Branch Code")
+
+	def test_validate_tax_id_checksum(self):
+		"""Accept formatted Thai IDs and reject incorrect check digits."""
+		# Act and assert: Formatting does not change the check digit rule.
+		validate_tax_id_checksum("0105550000015", "Tax ID")
+		validate_tax_id_checksum("0-1055-50000-01-5", "Tax ID")
+		with self.assertRaisesRegex(frappe.ValidationError, "Tax ID: Invalid Tax ID checksum"):
+			validate_tax_id_checksum("0105550000014", "Tax ID")

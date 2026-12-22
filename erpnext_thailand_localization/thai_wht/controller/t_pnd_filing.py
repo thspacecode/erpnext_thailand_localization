@@ -170,6 +170,7 @@ class PNDFilingTest:
 				{
 					"purchase_withholding_tax_entry": source.name,
 					"withholding_tax_entry_item": source.items[0].name,
+					"recipient_title": "นาย",
 				},
 			)
 			return doc
@@ -433,3 +434,37 @@ class PNDFilingTest:
 					doc.validate_linked_address(
 						"Company", "Dunder Mifflin", "Hammermill Paper Company-Billing"
 					)
+
+		def test_validate_rdprep_recipient_titles(self):
+			"""Require nonblank titles for PND3, while leaving PND53 unchanged."""
+			# Arrange: Isolate the title rule from unrelated tax and source checks.
+			doc = self.get_base_doc()
+			doc.append("items", {"recipient_title": "นาย"})
+			doc.validate_rdprep_recipient_titles()
+			doc.items[0].recipient_title = " "
+			# Act and assert: Only personal PND3 rows require a title.
+			if doc.pnd_type == "PND 3":
+				with self.assertRaisesRegex(frappe.ValidationError, "Row 1: Set Title"):
+					doc.validate_rdprep_recipient_titles()
+			else:
+				doc.validate_rdprep_recipient_titles()
+
+		def test_set_item_title_snapshot(self):
+			"""Fill missing PND3 titles from Supplier without replacing a manual row title."""
+			# Arrange: Update the existing test master within the test transaction.
+			source = self.create_source()
+			supplier = frappe.get_doc("Supplier", source.supplier)
+			supplier.tax_id = "1101700000001"
+			supplier.custom_thai_recipient_title = "นาย"
+			supplier.save()
+			doc = self.get_filing_for_source(source)
+			doc.items[0].recipient_title = None
+			# Act and assert: Only PND3 copies the master title into its snapshot.
+			doc.set_item_snapshots()
+			if doc.pnd_type == "PND 3":
+				self.assertEqual(doc.items[0].recipient_title, "นาย")
+				doc.items[0].recipient_title = "ดร."
+				doc.set_item_snapshots()
+				self.assertEqual(doc.items[0].recipient_title, "ดร.")
+			else:
+				self.assertFalse(doc.items[0].get("recipient_title"))

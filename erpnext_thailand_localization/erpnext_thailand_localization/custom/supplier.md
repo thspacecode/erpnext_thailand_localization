@@ -6,6 +6,7 @@
 
 | Name | Type | Insert After | Perm Level |
 | --- | --- | --- | --- |
+| custom_thai_recipient_title | Data | custom_thai_withholding_tax_category | 0 |
 | custom_thai_withholding_tax_category | Link | column_break_27 | 0 |
 
 ## Custom Permissions

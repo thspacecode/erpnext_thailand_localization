@@ -12,6 +12,7 @@ from erpnext_thailand_localization.thai_wht.service.rdprep_export import (
 	rdprep_condition,
 	rdprep_decimal,
 	rdprep_text,
+	validate_rdprep_export,
 	validate_rdprep_tax_id,
 )
 
@@ -118,7 +119,7 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 		validate_rdprep_tax_id("0105550000015", "Company")
 		for value in ("0105550000014", "1111111111119", "abc"):
 			with self.subTest(value=value):
-				with self.assertRaisesRegex(frappe.ValidationError, "Invalid RDPrep Tax ID"):
+				with self.assertRaisesRegex(frappe.ValidationError, "Invalid (RDPrep )?Tax ID"):
 					validate_rdprep_tax_id(value, "Company")
 
 	def test_rdprep_decimal(self):
@@ -207,3 +208,23 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 			with self.assertRaisesRegex(frappe.PermissionError, "^$"):
 				download_rdprep(doc.doctype, "TEST-FILING")
 			build.assert_not_called()
+
+	def test_validate_rdprep_export(self):
+		"""Use the real serializer in preflight without preparing a download response."""
+		doc = self.build_filing()
+		module = "erpnext_thailand_localization.thai_wht.service.rdprep_export"
+		# Arrange: Only document lookup and permission are mocked.
+		with (
+			patch(module + ".frappe.get_doc", return_value=doc),
+			patch.object(doc, "check_permission") as permission,
+		):
+			# Act and assert: Valid snapshots pass and invalid snapshots raise a Desk error.
+			validate_rdprep_export(doc.doctype, "TEST-FILING")
+			permission.assert_called_once_with("read")
+			doc.company_tax_id = "0105550000014"
+			with self.assertRaisesRegex(frappe.ValidationError, "Company Tax ID: Invalid Tax ID checksum"):
+				validate_rdprep_export(doc.doctype, "TEST-FILING")
+			doc.company_tax_id = "0105550000015"
+			doc.items[0].recipient_tax_id = "1101700207031"
+			with self.assertRaisesRegex(frappe.ValidationError, "Row 1: Invalid Tax ID checksum"):
+				validate_rdprep_export(doc.doctype, "TEST-FILING")
