@@ -207,7 +207,7 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 							__("Create")
 						);
 					},
-					__("Create")
+					__("Make")
 				);
 			}
 		}
