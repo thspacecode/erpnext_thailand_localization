@@ -170,6 +170,7 @@ class PNDFilingTest:
 				{
 					"purchase_withholding_tax_entry": source.name,
 					"withholding_tax_entry_item": source.items[0].name,
+					"recipient_title": "นาย",
 				},
 			)
 			return doc
@@ -229,9 +230,11 @@ class PNDFilingTest:
 			self.assertEqual(doc.total_tax_amount, 30)
 
 		def test_before_submit(self) -> None:
+			"""Accept a valid filing with a blank optional recipient title."""
 			doc = self.get_valid_filing(submit_source=True)
 			doc.validate()
 
+			doc.items[0].recipient_title = ""
 			doc.before_submit()
 
 		def test_validate_filing_details(self) -> None:

@@ -22,29 +22,63 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		this.add_payment_button();
 		this.add_completion_actions();
 		this.set_status_indicator();
-		if (frm.doc.docstatus === 1 && frm.perm.some((permission) => permission.read)) {
-			frm.add_custom_button(__("Export for RDPrep"), () => {
+		if (this.rdprep_export_action) {
+			this.rdprep_export_action.closest("li").remove();
+			this.rdprep_export_action = null;
+		}
+		if (
+			frm.doc.docstatus === 1 &&
+			frm.doc.filing_status === "Submitted" &&
+			frm.perm.some((permission) => permission.read)
+		) {
+			this.rdprep_export_action = frm.page.add_action_item(__("Export for RDPrep"), () => {
 				if (frm.is_dirty()) {
 					frappe.msgprint(__("Save your changes before exporting."));
 					return;
 				}
 				frappe.confirm(
-					__(
-						"Use pipe-delimited input with a header in RDPrep. Select Gregorian YYYY-MM-DD dates. Map columns by header name. Leave addressLine1Reference and addressLine2Reference unmapped. Review the street address in RDPrep before filing. Continue?"
-					),
-					() => {
+					`<p>${__(
+						"Use these settings when importing the exported file into RDPrep."
+					)}</p>
+					<div class="table-responsive">
+						<table class="table table-bordered table-sm">
+							<thead>
+								<tr><th scope="col">${__("Setting")}</th><th scope="col">${__("Value")}</th></tr>
+							</thead>
+							<tbody>
+								<tr><th scope="row">${__("Delimiter")}</th><td>${__("Pipe")} (<code>|</code>)</td></tr>
+								<tr><th scope="row">${__("Header row")}</th><td>${__("Included")}</td></tr>
+								<tr><th scope="row">${__("Date format")}</th><td>${__(
+						"Gregorian"
+					)} <code>YYYY-MM-DD</code></td></tr>
+								<tr><th scope="row">${__("Column mapping")}</th><td>${__("Map columns by header name.")}</td></tr>
+							</tbody>
+						</table>
+					</div>
+					<p>${__("Continue with the export?")}</p>`,
+					async () => {
+						await frappe.call({
+							method: "erpnext_thailand_localization.thai_wht.service.rdprep_export.validate_rdprep_export",
+							args: { doctype: frm.doc.doctype, name: frm.doc.name },
+							freeze: true,
+							freeze_message: __("Checking RDPrep export..."),
+						});
 						const params = new URLSearchParams({
 							doctype: frm.doc.doctype,
 							name: frm.doc.name,
 						});
-						window.open(
-							`/api/method/erpnext_thailand_localization.thai_wht.service.rdprep_export.download_rdprep?${params}`,
-							"_blank",
-							"noopener"
+						window.location.assign(
+							`/api/method/erpnext_thailand_localization.thai_wht.service.rdprep_export.download_rdprep?${params}`
 						);
 					}
 				);
 			});
+		}
+		if (
+			["Complete (Paid)", "Complete (No-Payment)"].includes(frm.doc.filing_status) ||
+			!frm.page.actions.find("li > a.dropdown-item").length
+		) {
+			frm.page.hide_actions_menu();
 		}
 	}
 
@@ -123,9 +157,17 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 
 	add_payment_button() {
 		const frm = this.frm;
-		if (frm.doc.docstatus === 1 && frm.doc.grand_total > 0) {
+		if (this.payment_journal_action) {
+			this.payment_journal_action.closest("li").remove();
+			this.payment_journal_action = null;
+		}
+		if (
+			frm.doc.docstatus === 1 &&
+			frm.doc.filing_status === "Submitted" &&
+			frm.doc.grand_total > 0
+		) {
 			if (frappe.model.can_create("Journal Entry")) {
-				frm.add_custom_button(
+				this.payment_journal_action = frm.page.add_action_item(
 					__("Payment Journal Entry"),
 					() => {
 						if (frm.is_dirty()) {
@@ -182,8 +224,7 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 							__("Pay PND"),
 							__("Create")
 						);
-					},
-					__("Create")
+					}
 				);
 			}
 		}

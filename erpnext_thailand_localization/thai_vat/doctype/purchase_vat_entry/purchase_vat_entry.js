@@ -16,8 +16,10 @@ frappe.ui.form.on("Purchase VAT Entry", {
 			"read_only",
 			Boolean(frm.doc.auto_generated) || frm.doc.docstatus !== 0
 		);
-		frm.remove_custom_button(__("Convert to Pending Allocation"), __("Actions"));
-		frm.remove_custom_button(__("Mark as Non-Deductible"), __("Actions"));
+		for (const action of frm.vat_adjustment_actions || []) {
+			action.closest("li").remove();
+		}
+		frm.vat_adjustment_actions = [];
 		const company = frm.doc.company;
 		let enabled = false;
 		if (company) {
@@ -51,16 +53,14 @@ frappe.ui.form.on("Purchase VAT Entry", {
 			frappe.model.can_create("Journal Entry") &&
 			frappe.model.can_submit("Journal Entry")
 		) {
-			frm.add_custom_button(
-				__("Convert to Pending Allocation"),
-				async () => {
+			frm.vat_adjustment_actions.push(
+				frm.page.add_action_item(__("Convert to Pending Allocation"), async () => {
 					if (frm.is_dirty()) {
 						frappe.msgprint(__("Save the Purchase VAT Entry before conversion."));
 						return;
 					}
 					show_vat_adjustment_dialog(frm, true);
-				},
-				__("Actions")
+				})
 			);
 		}
 
@@ -73,9 +73,8 @@ frappe.ui.form.on("Purchase VAT Entry", {
 			frappe.model.can_create("Journal Entry") &&
 			frappe.model.can_submit("Journal Entry")
 		) {
-			frm.add_custom_button(
-				__("Mark as Non-Deductible"),
-				() => {
+			frm.vat_adjustment_actions.push(
+				frm.page.add_action_item(__("Mark as Non-Deductible"), () => {
 					if (frm.is_dirty()) {
 						frappe.msgprint(
 							__("Save the Purchase VAT Entry before marking it as non-deductible.")
@@ -83,8 +82,7 @@ frappe.ui.form.on("Purchase VAT Entry", {
 						return;
 					}
 					show_vat_adjustment_dialog(frm);
-				},
-				__("Actions")
+				})
 			);
 		}
 
