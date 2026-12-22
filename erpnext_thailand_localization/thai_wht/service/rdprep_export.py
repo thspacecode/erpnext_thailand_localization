@@ -37,7 +37,7 @@ def download_rdprep(doctype: str, name: str) -> None:
 	doc = get_rdprep_filing(doctype, name)
 
 	content = build_rdprep_text(doc)
-	frappe.response.filename = f"{doc.pnd_type.replace(' ', '')}-{getdate(doc.tax_period):%Y-%m}.txt"
+	frappe.response.filename = f"{doc.get_title()}.txt"
 	frappe.response.filecontent = content.encode("utf-8-sig")
 	frappe.response.type = "download"
 	frappe.response.display_content_as = "attachment"
