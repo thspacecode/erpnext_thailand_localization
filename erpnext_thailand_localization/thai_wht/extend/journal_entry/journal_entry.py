@@ -1,5 +1,5 @@
 from erpnext_thailand_localization.mixins.document_mixin import DocumentMixin
-from erpnext_thailand_localization.thai_wht.service import pnd_payment
+from erpnext_thailand_localization.thai_wht.service import pnd_payment, pnd_status
 
 
 class JournalEntryWHTMixin(DocumentMixin):
@@ -14,10 +14,12 @@ class JournalEntryWHTMixin(DocumentMixin):
 	def on_submit(self):
 		super().on_submit()
 		pnd_payment.update_payment_status(self)
+		pnd_status.update_payment_status(self)
 
 	def on_cancel(self):
 		super().on_cancel()
 		pnd_payment.update_payment_status(self)
+		pnd_status.update_payment_status(self)
 
 	def before_cancel(self):
 		super().before_cancel()

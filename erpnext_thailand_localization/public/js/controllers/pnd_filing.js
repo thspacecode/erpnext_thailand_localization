@@ -20,6 +20,8 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		const frm = this.frm;
 		this.add_get_withholding_tax_entries_button();
 		this.add_payment_button();
+		this.add_completion_actions();
+		this.set_status_indicator();
 		this.add_liability_button();
 		if (frm.doc.docstatus === 1 && frm.perm.some((permission) => permission.read)) {
 			frm.add_custom_button(__("Export for RDPrep"), () => {
@@ -44,6 +46,79 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 					}
 				);
 			});
+		}
+	}
+
+	add_completion_actions() {
+		const frm = this.frm;
+		if (frm.doc.docstatus !== 1 || !frm.perm.some((perm) => perm.submit)) return;
+		const service = "erpnext_thailand_localization.thai_wht.service.pnd_status";
+		const payable_fields = ["total_tax_amount", "surcharge_amount", "grand_total"];
+		if (
+			frm.doc.filing_status === "Submitted" &&
+			!payable_fields.some((field) => flt(frm.doc[field]) > 0)
+		) {
+			frm.page.set_primary_action(__("Mark Complete"), () => {
+				frappe.prompt(
+					[
+						{
+							fieldname: "confirmation_date",
+							fieldtype: "Date",
+							label: __("Confirmation Date"),
+							reqd: 1,
+							default: frappe.datetime.get_today(),
+						},
+						{
+							fieldname: "note",
+							fieldtype: "Small Text",
+							label: __("Confirmation Reference / Note"),
+							reqd: 1,
+						},
+					],
+					async (values) => {
+						await frappe.call({
+							method: `${service}.complete_no_payment`,
+							args: { doctype: frm.doc.doctype, name: frm.doc.name, ...values },
+						});
+						await frm.reload_doc();
+					},
+					__("Confirm No Payment Due")
+				);
+			});
+		}
+		if (frm.doc.filing_status === "Complete (No-Payment)") {
+			frm.add_custom_button(__("Undo No-Payment Completion"), () => {
+				frappe.prompt(
+					{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
+					async (values) => {
+						await frappe.call({
+							method: `${service}.undo_no_payment_completion`,
+							args: {
+								doctype: frm.doc.doctype,
+								name: frm.doc.name,
+								reason: values.reason,
+							},
+						});
+						await frm.reload_doc();
+					}
+				);
+			});
+		}
+	}
+
+	set_status_indicator() {
+		const colors = {
+			Draft: "red",
+			Submitted: "blue",
+			"Complete (Paid)": "green",
+			"Complete (No-Payment)": "green",
+			Cancelled: "gray",
+		};
+		if (this.frm.doc.filing_status) {
+			this.frm.page.set_indicator(
+				__(this.frm.doc.filing_status),
+				colors[this.frm.doc.filing_status]
+			);
 		}
 	}
 

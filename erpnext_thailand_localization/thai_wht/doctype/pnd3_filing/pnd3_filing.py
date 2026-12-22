@@ -41,17 +41,23 @@ class PND3Filing(PNDFiling):
 		company_province: DF.Data | None
 		company_subdistrict: DF.Data | None
 		company_tax_id: DF.Data
+		completion_date: DF.Date | None
+		completion_note: DF.SmallText | None
 		currency: DF.Link
 		filed_date: DF.Date | None
 		filing_notes: DF.SmallText | None
 		filing_receipt: DF.Attach | None
 		filing_reference: DF.Data | None
-		filing_status: DF.Literal["Prepared", "Filed", "Accepted", "Rejected"]
+		filing_status: DF.Literal[
+			"Draft", "Submitted", "Complete (Paid)", "Complete (No-Payment)", "Cancelled"
+		]
 		filing_type: DF.Literal["Normal", "Additional"]
 		grand_total: DF.Currency
 		items: DF.Table[ThaiPND3FilingItem]
 		legal_basis: DF.Literal["Section 3 Tredecim", "Section 48 Bis", "Section 50 (3), (4), (5)"]
 		naming_series: DF.Literal["PND3-.YYYY.-.#####"]
+		no_payment_confirmed_by: DF.Link | None
+		no_payment_confirmed_on: DF.Datetime | None
 		payment_journal_entry: DF.Link | None
 		payment_status: DF.Literal["Unpaid", "Draft", "Paid", "Cancelled"]
 		recipient_count: DF.Int

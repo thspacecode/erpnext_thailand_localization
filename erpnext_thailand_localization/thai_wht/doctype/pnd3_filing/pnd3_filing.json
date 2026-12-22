@@ -51,7 +51,11 @@
   "currency_section",
   "currency",
   "payment_journal_entry",
-  "payment_status"
+  "payment_status",
+  "completion_date",
+  "completion_note",
+  "no_payment_confirmed_on",
+  "no_payment_confirmed_by"
  ],
  "fields": [
   {
@@ -265,13 +269,15 @@
   },
   {
    "allow_on_submit": 1,
-   "default": "Prepared",
+   "default": "Draft",
    "fieldname": "filing_status",
    "fieldtype": "Select",
+   "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Filing Status",
-   "options": "Prepared\nFiled\nAccepted\nRejected",
-   "reqd": 1
+   "no_copy": 1,
+   "options": "Draft\nSubmitted\nComplete (Paid)\nComplete (No-Payment)\nCancelled",
+   "read_only": 1
   },
   {
    "allow_on_submit": 1,
@@ -349,9 +355,43 @@
    "default": "Unpaid",
    "fieldname": "payment_status",
    "fieldtype": "Select",
+   "hidden": 1,
    "label": "Payment Status",
    "no_copy": 1,
    "options": "Unpaid\nDraft\nPaid\nCancelled",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "completion_date",
+   "fieldtype": "Date",
+   "label": "Completion Date",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "completion_note",
+   "fieldtype": "Small Text",
+   "label": "Completion Note",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "no_payment_confirmed_on",
+   "fieldtype": "Datetime",
+   "label": "No Payment Confirmed On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "no_payment_confirmed_by",
+   "fieldtype": "Link",
+   "label": "No Payment Confirmed By",
+   "no_copy": 1,
+   "options": "User",
    "read_only": 1
   }
  ],
@@ -360,7 +400,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-22 13:51:34.604697",
+ "modified": "2026-12-22 14:04:55.821438",
  "modified_by": "Administrator",
  "module": "Thai WHT",
  "name": "PND3 Filing",

@@ -66,12 +66,14 @@ class TestPNDPayment(ERPNextThaiTestSuite):
 				payment.submit()
 				filing.reload()
 				self.assertEqual(filing.payment_status, "Paid")
+				self.assertEqual(filing.filing_status, "Complete (Paid)")
 				# Assert: Liability cannot be reversed while its payment is submitted.
 				with self.assertRaisesRegex(frappe.ValidationError, "Cancel the submitted PND payment"):
 					journal.cancel()
 				payment.cancel()
 				filing.reload()
 				self.assertEqual(filing.payment_status, "Cancelled")
+				self.assertEqual(filing.filing_status, "Submitted")
 				journal.reload().cancel()
 
 	def test_validate_payment(self):
