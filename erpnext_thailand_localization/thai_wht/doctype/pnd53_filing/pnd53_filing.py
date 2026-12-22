@@ -32,6 +32,7 @@ class PND53Filing(PNDFiling):
 		attachment_page_count: DF.Int
 		company: DF.Link
 		company_address: DF.Link
+		company_address_display: DF.SmallText | None
 		company_address_line1: DF.Data | None
 		company_address_line2: DF.Data | None
 		company_branch_code: DF.Data
@@ -46,12 +47,13 @@ class PND53Filing(PNDFiling):
 		currency: DF.Link
 		filed_date: DF.Date | None
 		filing_notes: DF.SmallText | None
-		filing_receipt: DF.Attach | None
 		filing_reference: DF.Data | None
 		filing_status: DF.Literal[
 			"Draft", "Submitted", "Complete (Paid)", "Complete (No-Payment)", "Cancelled"
 		]
-		filing_type: DF.Literal["Normal", "Additional"]
+		filing_timeliness: DF.Literal["", "Within Deadline", "After Deadline"]
+		filing_title: DF.Data | None
+		filing_type: DF.Literal["Regular Filing", "Additional Filing"]
 		grand_total: DF.Currency
 		items: DF.Table[ThaiPND53FilingItem]
 		legal_basis: DF.Literal["Section 3 Tredecim", "Section 65 Quater", "Section 69 Bis"]
@@ -61,6 +63,7 @@ class PND53Filing(PNDFiling):
 		payment_journal_entry: DF.Link | None
 		payment_status: DF.Literal["Unpaid", "Draft", "Paid", "Cancelled"]
 		recipient_count: DF.Int
+		remarks: DF.SmallText | None
 		surcharge_account: DF.Link | None
 		surcharge_amount: DF.Currency
 		tax_month: DF.Literal["", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"]

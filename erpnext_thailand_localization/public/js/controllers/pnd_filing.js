@@ -18,7 +18,6 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 
 	refresh() {
 		const frm = this.frm;
-		this.add_get_withholding_tax_entries_button();
 		this.add_payment_button();
 		this.add_completion_actions();
 		this.set_status_indicator();
@@ -254,17 +253,9 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		return frm.set_value("tax_period", `${year - 543}-${month}-01`);
 	}
 
-	add_get_withholding_tax_entries_button() {
-		const frm = this.frm;
-		if (frm.doc.docstatus !== 0) {
-			return;
-		}
-
-		frm.add_custom_button(
-			__("Purchase WHT Entry"),
-			() => this.get_items(),
-			__("Get Items From")
-		);
+	get_purchase_wht_entry() {
+		if (this.frm.doc.docstatus !== 0) return;
+		return this.get_items();
 	}
 
 	clear_company_address() {

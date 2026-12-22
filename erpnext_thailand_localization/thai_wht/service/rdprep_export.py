@@ -95,7 +95,7 @@ def build_rdprep_row(doc, item, index, period):
 		income < 0
 		or tax < 0
 		or income == tax == 0
-		or (doc.filing_type == "Normal" and (income <= 0 or tax > income))
+		or (doc.filing_type == "Regular Filing" and (income <= 0 or tax > income))
 	):
 		frappe.throw(_("{0}: Income or tax amount is not valid for this filing type.").format(label))
 	if abs(tax - income * rate / 100) > Decimal("0.99"):

@@ -29,6 +29,7 @@ class PNDFiling(Document):
 		self.normalize_period()
 		self.validate_filing_details()
 		self.set_company_snapshot()
+		self.set_filing_title()
 		self.set_item_snapshots()
 		self.calculate_totals()
 		self.filing_status = pnd_status.get_status(self)
@@ -94,7 +95,7 @@ class PNDFiling(Document):
 				)
 			)
 
-		if self.filing_type == "Additional":
+		if self.filing_type == "Additional Filing":
 			if not self.additional_filing_no or self.additional_filing_no < 1:
 				frappe.throw(_("Additional Filing No. must be greater than zero for an additional filing."))
 		else:
@@ -140,6 +141,19 @@ class PNDFiling(Document):
 		self.company_district = address.county
 		self.company_province = address.state
 		self.company_postal_code = address.pincode
+		self.company_address_display = ", ".join(
+			str(address.get(field))
+			for field in ("address_line1", "address_line2", "city", "state", "pincode", "country")
+			if address.get(field)
+		)
+
+	def set_filing_title(self) -> None:
+		number = cint(self.additional_filing_no) if self.filing_type == "Additional Filing" else 0
+		abbr = frappe.get_cached_value("Company", self.company, "abbr")
+		self.filing_title = (
+			f"{self.pnd_type.replace(' ', '')}-{abbr}{str(self.company_branch_code).zfill(5)}-"
+			f"{cint(self.tax_year):04d}{cint(self.tax_month):02d}-{number}"
+		)
 
 	def set_item_snapshots(self) -> None:
 		for item in self.items:

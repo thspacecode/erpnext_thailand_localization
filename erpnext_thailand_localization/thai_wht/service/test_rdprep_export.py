@@ -20,7 +20,7 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 	def build_filing(self, pnd53=False):
 		"""Build unsaved synthetic snapshots; no linked masters are inserted."""
 		doc = (PND53FilingFactory if pnd53 else PND3FilingFactory).build(
-			company_tax_id="0105550000015", tax_period="2020-01-01", filing_type="Normal"
+			company_tax_id="0105550000015", tax_period="2020-01-01", filing_type="Regular Filing"
 		)
 		doc.docstatus = 1
 		doc.append(
@@ -191,7 +191,7 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 		doc.items[0].tax_amount = 0.50
 		with self.assertRaisesRegex(frappe.ValidationError, "not valid for this filing type"):
 			build_rdprep_text(doc)
-		doc.filing_type = "Additional"
+		doc.filing_type = "Additional Filing"
 		self.assertIn("|0.00|0.50|", build_rdprep_text(doc))
 
 	def test_download_permission(self):
