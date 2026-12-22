@@ -5,6 +5,9 @@ from frappe.utils import add_days, add_months, get_first_day, getdate
 from erpnext_thailand_localization.data.abc import Report
 from erpnext_thailand_localization.data.bootstrap.abc.setup_transaction import SetupTransaction
 from erpnext_thailand_localization.thai_vat.service.pp30_payment import make_payment
+from erpnext_thailand_localization.thai_vat.service.purchase_vat_allocation import (
+	convert_to_pending_allocation,
+)
 
 
 class SetupVatTransaction(SetupTransaction):
@@ -90,7 +93,14 @@ class SetupVatTransaction(SetupTransaction):
 				)
 				if not name:
 					frappe.throw(f"Missing submitted VAT Entry for {source_type} {source.name}.")
-				entries[direction].append((source[reference], frappe.get_doc(f"{direction} VAT Entry", name)))
+				entry = frappe.get_doc(f"{direction} VAT Entry", name)
+				if direction == "Purchase" and (
+					source[reference].endswith("-ALLOCATION") or "-DISALLOWED-" in source[reference]
+				):
+					journal = convert_to_pending_allocation(entry.name, str(entry.posting_date))
+					self.record_change("created", "Journal Entry", journal)
+					entry.reload()
+				entries[direction].append((source[reference], entry))
 				self.record_change("created", f"{direction} VAT Entry", name)
 		return entries
 

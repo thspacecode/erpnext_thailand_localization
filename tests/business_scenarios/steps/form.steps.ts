@@ -69,6 +69,7 @@ When(
 			.getByRole("dialog")
 			.getByRole("button", { name: "Yes", exact: true })
 			.click();
+		await expect(page.getByRole("dialog")).toBeHidden();
 		await bddForm.settle();
 	}
 );
