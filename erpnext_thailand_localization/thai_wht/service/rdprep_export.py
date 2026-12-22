@@ -120,7 +120,7 @@ def build_rdprep_row(doc, item, index, period):
 		str(index),
 		item.recipient_tax_id,
 		branch,
-		rdprep_text(item.get("recipient_title"), label, "titleName", 100, required=is_pnd3),
+		rdprep_text(item.get("recipient_title"), label, "titleName", 100),
 		rdprep_text(
 			item.recipient_first_name if is_pnd3 else item.recipient_name,
 			label,

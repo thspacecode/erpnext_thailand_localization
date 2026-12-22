@@ -230,9 +230,11 @@ class PNDFilingTest:
 			self.assertEqual(doc.total_tax_amount, 30)
 
 		def test_before_submit(self) -> None:
+			"""Accept a valid filing with a blank optional recipient title."""
 			doc = self.get_valid_filing(submit_source=True)
 			doc.validate()
 
+			doc.items[0].recipient_title = ""
 			doc.before_submit()
 
 		def test_validate_filing_details(self) -> None:
@@ -434,20 +436,6 @@ class PNDFilingTest:
 					doc.validate_linked_address(
 						"Company", "Dunder Mifflin", "Hammermill Paper Company-Billing"
 					)
-
-		def test_validate_rdprep_recipient_titles(self):
-			"""Require nonblank titles for PND3, while leaving PND53 unchanged."""
-			# Arrange: Isolate the title rule from unrelated tax and source checks.
-			doc = self.get_base_doc()
-			doc.append("items", {"recipient_title": "นาย"})
-			doc.validate_rdprep_recipient_titles()
-			doc.items[0].recipient_title = " "
-			# Act and assert: Only personal PND3 rows require a title.
-			if doc.pnd_type == "PND 3":
-				with self.assertRaisesRegex(frappe.ValidationError, "Row 1: Set Title"):
-					doc.validate_rdprep_recipient_titles()
-			else:
-				doc.validate_rdprep_recipient_titles()
 
 		def test_set_item_title_snapshot(self):
 			"""Fill missing PND3 titles from Supplier without replacing a manual row title."""
