@@ -24,6 +24,9 @@ class SetupAccountingDev(SetupAccounting):
 		self.sales_template = self.make_vat_template("Sales", "Output VAT - DM", is_default=True)
 		self.zero_sales_template = self.make_vat_template("Sales", "Output VAT - DM", rate=0)
 		self.purchase_template = self.make_vat_template("Purchase", "Input VAT - DM")
+		self.pending_purchase_template = self.make_vat_template(
+			"Purchase", "Pending Purchase VAT - DM", title="Thai Pending Allocation VAT"
+		)
 		self.undue_sales_template = self.make_vat_template("Sales", "Undue Output VAT - DM", undue=True)
 		self.undue_purchase_template = self.make_vat_template(
 			"Purchase", "Undue Input VAT - DM", undue=True, is_default=True
@@ -51,6 +54,9 @@ class SetupAccountingDev(SetupAccounting):
 					{"tax_template": self.zero_sales_template.name},
 				],
 				"custom_purchase_vat_templates": [{"tax_template": self.purchase_template.name}],
+				"custom_purchase_vat_pending_allocation_templates": [
+					{"tax_template": self.pending_purchase_template.name}
+				],
 				"custom_enable_undue_sales_vat": 1,
 				"custom_enable_undue_purchase_vat": 1,
 				"custom_undue_sales_value_added_tax_account": "Undue Output VAT - DM",

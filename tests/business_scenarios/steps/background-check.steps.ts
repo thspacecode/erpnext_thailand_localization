@@ -79,3 +79,19 @@ Given(
 		expect((await response.json()).data).toEqual([{ name: address }]);
 	}
 );
+
+Then(
+	"the API confirms one submitted {string} linked through {string} to this document and remembers it as {string}",
+	async ({ request, bddForm }, doctype: string, field: string, alias: string) => {
+		const doc = await bddForm.document();
+		const response = await request.get(`/api/resource/${encodeURIComponent(doctype)}`, {
+			params: {
+				filters: JSON.stringify({ [field]: doc.name, docstatus: 1 }),
+			},
+		});
+		expect(response.ok()).toBeTruthy();
+		const records = (await response.json()).data;
+		expect(records).toHaveLength(1);
+		bddForm.remembered.set(alias, records[0].name);
+	}
+);
