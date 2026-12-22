@@ -28,7 +28,6 @@ class PNDFiling(Document):
 		pnd_status.validate_completion_fields(self)
 		self.normalize_period()
 		self.validate_filing_details()
-		self.validate_original_filing()
 		self.set_company_snapshot()
 		self.set_filing_title()
 		self.set_item_snapshots()
@@ -36,7 +35,6 @@ class PNDFiling(Document):
 		self.filing_status = pnd_status.get_status(self)
 
 	def before_submit(self) -> None:
-		self.validate_original_filing()
 		self.validate_required_tax_data()
 		self.validate_sources()
 		self.validate_duplicate_sources()
@@ -120,24 +118,6 @@ class PNDFiling(Document):
 					frappe.bold(self.pnd_type), frappe.bold(duplicate)
 				)
 			)
-
-	def validate_original_filing(self) -> None:
-		"""Use PP30's original-filing context checks without its VAT adjustments."""
-		if self.filing_type != "Additional Filing":
-			self.original_filing = None
-			return
-		if not self.original_filing:
-			frappe.throw(_("Select Original Filing for an additional filing."))
-		original = frappe.get_doc(self.doctype, self.original_filing, for_update=True)
-		original.check_permission("read")
-		if original.name == self.name or original.docstatus != 1 or original.filing_type != "Regular Filing":
-			frappe.throw(_("Original Filing must be a submitted regular filing."))
-		if (
-			original.company != self.company
-			or original.company_address != self.company_address
-			or getdate(original.tax_period) != getdate(self.tax_period)
-		):
-			frappe.throw(_("Original Filing must match the Company, Company Address, and Tax Period."))
 
 	def set_company_snapshot(self) -> None:
 		if not self.company:

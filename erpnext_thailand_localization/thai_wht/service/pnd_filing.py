@@ -50,27 +50,6 @@ def get_filing_pnd_type(return_doctype: str) -> str:
 
 
 @frappe.whitelist()
-def get_default_company_address(return_doctype: str, company: str) -> str | None:
-	"""Use PP30 selection.get_defaults' unique, readable primary-address pattern."""
-	get_filing_pnd_type(return_doctype)
-	frappe.has_permission(return_doctype, "create", throw=True)
-	frappe.get_doc("Company", company).check_permission("read")
-	addresses = frappe.qb.get_query(
-		"Address",
-		fields=["name"],
-		filters={
-			"is_primary_address": 1,
-			"disabled": 0,
-			"links.link_doctype": "Company",
-			"links.link_name": company,
-		},
-		distinct=True,
-		ignore_permissions=False,
-	).run(as_dict=True)
-	return addresses[0].name if len(addresses) == 1 else None
-
-
-@frappe.whitelist()
 def get_eligible_items(
 	return_doctype: str,
 	company: str,

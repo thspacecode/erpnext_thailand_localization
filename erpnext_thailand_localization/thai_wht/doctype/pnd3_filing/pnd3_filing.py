@@ -60,7 +60,6 @@ class PND3Filing(PNDFiling):
 		naming_series: DF.Literal["PND3-.YYYY.-.#####"]
 		no_payment_confirmed_by: DF.Link | None
 		no_payment_confirmed_on: DF.Datetime | None
-		original_filing: DF.Link | None
 		payment_journal_entry: DF.Link | None
 		payment_status: DF.Literal["Unpaid", "Draft", "Paid", "Cancelled"]
 		recipient_count: DF.Int

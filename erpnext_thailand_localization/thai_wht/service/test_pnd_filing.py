@@ -4,13 +4,11 @@ import frappe
 from frappe.utils import getdate
 
 from erpnext_thailand_localization.tests.factories import (
-	CompanyAddressFactory,
 	PurchaseWHTEntryFactory,
 )
 from erpnext_thailand_localization.tests.utils import ERPNextThaiTestSuite
 from erpnext_thailand_localization.thai_wht.service.pnd_filing import (
 	add_purchase_withholding_tax_entry_to_filing,
-	get_default_company_address,
 	get_eligible_items,
 	get_income_type_pnd,
 	get_unfiled_purchase_withholding_tax_entries,
@@ -41,28 +39,6 @@ class TestPNDFiling(ERPNextThaiTestSuite):
 			pnd=pnd,
 			submit=submit,
 		)
-
-	def test_get_default_company_address(self):
-		"""Select only one active primary address linked to the requested company."""
-		# Arrange: Isolate address candidates from the existing company addresses.
-		for address in frappe.get_all("Address", pluck="name"):
-			frappe.db.set_value("Address", address, "is_primary_address", 0)
-		address = CompanyAddressFactory.create()
-		other = CompanyAddressFactory.create(address_title="Other primary candidate")
-
-		# Act and assert: Missing, unique, disabled, and ambiguous primary addresses.
-		for doctype in ("PND3 Filing", "PND53 Filing"):
-			with self.subTest(doctype=doctype):
-				self.assertIsNone(get_default_company_address(doctype, self.company))
-				frappe.db.set_value("Address", address.name, "is_primary_address", 1)
-				self.assertEqual(get_default_company_address(doctype, self.company), address.name)
-				frappe.db.set_value("Address", address.name, "disabled", 1)
-				self.assertIsNone(get_default_company_address(doctype, self.company))
-				frappe.db.set_value("Address", address.name, "disabled", 0)
-				frappe.db.set_value("Address", other.name, "is_primary_address", 1)
-				self.assertIsNone(get_default_company_address(doctype, self.company))
-				frappe.db.set_value("Address", address.name, "is_primary_address", 0)
-				frappe.db.set_value("Address", other.name, "is_primary_address", 0)
 
 	def test_get_income_type_pnd(self) -> None:
 		for income_type, category, expected in (
