@@ -19,6 +19,7 @@ class PP30PurchaseEntry(Document):
 		parent: DF.Data
 		parentfield: DF.Data
 		parenttype: DF.Data
+		pending_allocation: DF.Check
 		vat_entry: DF.Link
 	# end: auto-generated types
 

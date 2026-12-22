@@ -132,6 +132,9 @@ frappe.ui.form.on("PP30 Filing", {
 			},
 		}));
 		$(frm.wrapper).on("grid-row-render", (event, grid_row) => {
+			if (grid_row.doc.parentfield === "purchase_entries") {
+				update_purchase_allocation_editability(frm, grid_row);
+			}
 			const options = {
 				sales_vat_adjustment: ["Add Sales VAT", "Remove Purchase VAT"],
 				purchase_vat_adjustment: ["Add Purchase VAT", "Remove Sales VAT"],
@@ -303,10 +306,20 @@ frappe.ui.form.on("PP30 Filing", {
 });
 
 frappe.ui.form.on("PP30 Purchase Entry", {
+	form_render(frm, cdt, cdn) {
+		return update_purchase_allocation_editability(
+			frm,
+			frm.fields_dict.purchase_entries.grid.grid_rows_by_docname[cdn]
+		);
+	},
 	purchase_entries_remove(frm) {
 		return update_entry_summary(frm);
 	},
-	vat_entry(frm, cdt, cdn) {
+	async vat_entry(frm, cdt, cdn) {
+		await update_purchase_allocation_editability(
+			frm,
+			frm.fields_dict.purchase_entries.grid.grid_rows_by_docname[cdn]
+		);
 		return update_purchase_allocation(frm, cdt, cdn, "allocation_percentage");
 	},
 	allocation_percentage(frm, cdt, cdn) {
@@ -316,6 +329,33 @@ frappe.ui.form.on("PP30 Purchase Entry", {
 		return update_purchase_allocation(frm, cdt, cdn, "claimable_vat");
 	},
 });
+
+async function update_purchase_allocation_editability(frm, grid_row) {
+	if (!grid_row) return;
+	const entry_name = grid_row.doc.vat_entry;
+	const fields = ["allocation_percentage", "claimable_vat"];
+	for (const field of fields) {
+		grid_row.docfields.find((df) => df.fieldname === field).read_only = 1;
+		grid_row.toggle_editable(field, false);
+	}
+	if (!entry_name) {
+		grid_row.doc.pending_allocation = 0;
+		return;
+	}
+	const { message } = await frappe.db.get_value(
+		"Purchase VAT Entry",
+		entry_name,
+		"allocate_purchase_vat"
+	);
+	if (grid_row.doc.vat_entry !== entry_name) return;
+	grid_row.doc.pending_allocation = message?.allocate_purchase_vat ? 1 : 0;
+	grid_row.refresh_field("pending_allocation");
+	for (const field of fields) {
+		const editable = frm.doc.docstatus === 0 && Boolean(message?.allocate_purchase_vat);
+		grid_row.docfields.find((df) => df.fieldname === field).read_only = editable ? 0 : 1;
+		grid_row.toggle_editable(field, editable);
+	}
+}
 
 async function update_purchase_allocation(frm, cdt, cdn, changed_field) {
 	const row = locals[cdt][cdn];

@@ -289,6 +289,8 @@ class TestPurchaseVATAllocation(ERPNextThaiTestSuite):
 			balances[row.account] = balances.get(row.account, 0) + row.debit - row.credit
 		# Assert: The exact requested accounting uses the original item expense.
 		self.assertEqual(balances[regular], 56)
+		self.assertEqual(len(rows), 3)
+		self.assertFalse(any(row.debit and row.credit for row in rows))
 		self.assertEqual(balances[self.pending], -70)
 		self.assertEqual(balances[invoice.items[0].expense_account], 14)
 		self.assertEqual(sum(balances.values()), 0)
@@ -316,8 +318,14 @@ class TestPurchaseVATAllocation(ERPNextThaiTestSuite):
 		rows = frappe.get_all(
 			"GL Entry",
 			filters={"voucher_type": "PP30 Filing", "voucher_no": filing.name, "is_cancelled": 0},
-			fields=["account", "debit", "credit"],
+			fields=["account", "debit", "credit", "remarks"],
 		)
+		allocation = [row for row in rows if row.remarks == "1. Pending purchase VAT allocation"]
+		settlement = [row for row in rows if row.remarks == "2. VAT settlement"]
+		self.assertEqual(len(allocation), 3)
+		self.assertEqual(len(settlement), 2)
+		self.assertEqual(sum(row.debit - row.credit for row in allocation), 0)
+		self.assertEqual(sum(row.debit - row.credit for row in settlement), 0)
 		self.assertEqual(sum(row.credit - row.debit for row in rows if row.account == self.pending), 70)
 		self.assertEqual(sum(row.debit - row.credit for row in rows if row.account == self.credit), 56)
 		with self.assertRaisesRegex(frappe.ValidationError, "Cancel the submitted PP30"):

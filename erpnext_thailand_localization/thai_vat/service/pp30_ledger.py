@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 import frappe
-from erpnext.accounts.general_ledger import make_gl_entries
+from erpnext.accounts.general_ledger import make_gl_entries, merge_similar_entries
 from frappe import _
 
 from erpnext_thailand_localization.thai_vat.service.reverse_vat import (
@@ -61,6 +61,8 @@ def get_gl_entries(filing):
 					allocation, settlement_account = get_allocation_gl_entries(
 						entry, ratio, filing.filing_date
 					)
+					for allocation_row in allocation:
+						allocation_row.remarks = _("1. Pending purchase VAT allocation")
 					rows.extend(allocation)
 				else:
 					rows.extend(get_reverse_vat_gl_entries(entry, ratio))
@@ -119,20 +121,27 @@ def get_gl_entries(filing):
 			debit_in_transaction_currency=row.debit,
 			credit_in_transaction_currency=row.credit,
 			cost_center=row.get("cost_center") or company.cost_center,
-			remarks=_("PP30 VAT settlement"),
+			remarks=row.get("remarks") or _("2. VAT settlement"),
 			is_opening="No",
 		)
 		result.append(row)
 	if sum((row.debit - row.credit for row in result), Decimal(0)) != 0:
 		frappe.throw(_("PP30 accounting entries must balance."))
-	return result
+	return sorted(result, key=lambda row: row.remarks)
 
 
 def post_gl_entries(filing):
 	"""Use ERPNext posting in the caller's submission transaction."""
 	if not filing.filing_date:
 		frappe.throw(_("Set Filing Date before submitting PP30."))
-	make_gl_entries(get_gl_entries(filing), merge_entries=True)
+	rows = get_gl_entries(filing)
+	groups = {}
+	for row in rows:
+		groups.setdefault(row.remarks, []).append(row)
+	merged = []
+	for group in groups.values():
+		merged.extend(merge_similar_entries(group))
+	make_gl_entries(merged, merge_entries=False)
 
 
 def get_revenue_department():
