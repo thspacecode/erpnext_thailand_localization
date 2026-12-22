@@ -123,3 +123,23 @@ When(
 		await bddForm.settle();
 	}
 );
+
+When(
+	"I enter the date range from {int} months ago in field {formField} in the dialog",
+	async ({ page, bddForm }, months: number, field: Field) => {
+		const date = new Date(`${await bddForm.today()}T12:00:00Z`);
+		date.setUTCDate(1);
+		date.setUTCMonth(date.getUTCMonth() - months);
+		const start = date.toISOString().slice(0, 10);
+		date.setUTCMonth(date.getUTCMonth() + 1);
+		date.setUTCDate(0);
+		const end = date.toISOString().slice(0, 10);
+		const value = await page.evaluate(({ start, end }) => {
+			const desk = window as unknown as {
+				frappe: { datetime: { str_to_user(value: string): string } };
+			};
+			return `${desk.frappe.datetime.str_to_user(start)},${desk.frappe.datetime.str_to_user(end)}`;
+		}, { start, end });
+		await bddForm.enter(field, value, page.getByRole("dialog"));
+	}
+);

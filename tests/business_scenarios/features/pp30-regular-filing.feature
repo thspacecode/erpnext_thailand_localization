@@ -35,7 +35,7 @@ Feature: Create PP30 regular and additional filings
     And I enter today's date in field "Filing Date"
     And I click the "Sales VAT" tab
     And I click "Get Sales VAT Entry"
-    And I enter "" in field "Tax Invoice Date" [fieldname=invoice_range] in the dialog
+    And I enter the date range from 3 months ago in field "Tax Invoice Date" [fieldname=invoice_range] in the dialog
     And I select these remembered documents in the entry selector:
       | Alias        |
       | excess-sales |
@@ -44,7 +44,7 @@ Feature: Create PP30 regular and additional filings
     And field "5. Output VAT" [fieldname=output_vat] has numeric value 1015
     When I click the "Purchase VAT" tab
     And I click "Get Purchase VAT Entry"
-    And I enter "" in field "Tax Invoice Date" [fieldname=invoice_range] in the dialog
+    And I enter the date range from 3 months ago in field "Tax Invoice Date" [fieldname=invoice_range] in the dialog
     And I select these remembered documents in the entry selector:
       | Alias           |
       | excess-purchase |
