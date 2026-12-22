@@ -22,8 +22,12 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		this.add_payment_button();
 		this.add_completion_actions();
 		this.set_status_indicator();
+		if (this.rdprep_export_action) {
+			this.rdprep_export_action.closest("li").remove();
+			this.rdprep_export_action = null;
+		}
 		if (frm.doc.docstatus === 1 && frm.perm.some((permission) => permission.read)) {
-			frm.add_custom_button(__("Export for RDPrep"), () => {
+			this.rdprep_export_action = frm.page.add_action_item(__("Export for RDPrep"), () => {
 				if (frm.is_dirty()) {
 					frappe.msgprint(__("Save your changes before exporting."));
 					return;
