@@ -190,6 +190,23 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 
 	company() {
 		this.clear_company_address();
+		this.clear_original_filing();
+	}
+
+	filing_type() {
+		if (this.frm.doc.filing_type !== "Additional Filing") {
+			return this.frm.set_value({ original_filing: null, additional_filing_no: 0 });
+		}
+	}
+
+	company_address() {
+		this.clear_original_filing();
+	}
+
+	clear_original_filing() {
+		if (this.frm.doc.docstatus === 0 && this.frm.doc.original_filing) {
+			return this.frm.set_value("original_filing", null);
+		}
 	}
 
 	items_remove() {
@@ -198,6 +215,15 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 
 	set_queries() {
 		const frm = this.frm;
+		frm.set_query("original_filing", () => ({
+			filters: {
+				company: frm.doc.company,
+				company_address: frm.doc.company_address,
+				tax_period: frm.doc.tax_period,
+				filing_type: "Regular Filing",
+				docstatus: 1,
+			},
+		}));
 		frm.set_query("surcharge_account", () => ({
 			filters: {
 				company: frm.doc.company,
@@ -230,10 +256,12 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 	}
 
 	tax_year() {
+		this.clear_original_filing();
 		return this.update_tax_period();
 	}
 
 	tax_month() {
+		this.clear_original_filing();
 		return this.update_tax_period();
 	}
 
