@@ -70,6 +70,9 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 				);
 			});
 		}
+		if (!frm.page.actions.find("li > a.dropdown-item").length) {
+			frm.page.hide_actions_menu();
+		}
 	}
 
 	add_completion_actions() {
