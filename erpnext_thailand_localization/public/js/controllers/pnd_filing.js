@@ -44,9 +44,6 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 						"Gregorian"
 					)} <code>YYYY-MM-DD</code></td></tr>
 								<tr><th scope="row">${__("Column mapping")}</th><td>${__("Map columns by header name.")}</td></tr>
-								<tr><th scope="row">${__("Reference columns")}</th><td>${__(
-						"Leave these columns unmapped:"
-					)}<br><code>addressLine1Reference</code><br><code>addressLine2Reference</code></td></tr>
 							</tbody>
 						</table>
 					</div>
