@@ -242,6 +242,13 @@ When(
 	}
 );
 
+When(
+	"I enter {string} in field {formField} in the dialog",
+	async ({ page, bddForm }, value: string, field: Field) => {
+		await bddForm.enter(field, value, page.getByRole("dialog"));
+	}
+);
+
 When("I click {string} in the dialog", async ({ page, bddForm }, label: string) => {
 	await page.getByRole("dialog").getByRole("button", { name: label, exact: true }).click();
 	await expect(page.getByRole("dialog")).toBeHidden();

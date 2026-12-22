@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import type { DataTable } from "playwright-bdd";
-import { Given } from "../fixtures";
+import { Given, When } from "../fixtures";
+import type { Field } from "../pages/doctype-form";
 
 Given(
 	"these {word} bootstrap VAT invoices exist for the {word} month:",
@@ -8,8 +9,9 @@ Given(
 		expect(["filed", "unfiled"]).toContain(status);
 		const date = new Date(`${await bddForm.today()}T12:00:00Z`);
 		date.setUTCDate(1);
-		expect(["previous", "current"]).toContain(month);
-		date.setUTCMonth(date.getUTCMonth() - (month === "previous" ? 1 : 0));
+		expect(["previous", "current", "three-months-ago"]).toContain(month);
+		const offset = month === "three-months-ago" ? 3 : month === "previous" ? 1 : 0;
+		date.setUTCMonth(date.getUTCMonth() - offset);
 		const period = date.toISOString().slice(0, 7);
 		const filedEntries: string[] = [];
 		for (const row of table.hashes()) {
@@ -98,5 +100,26 @@ Given(
 		expect(records).toHaveLength(1);
 		expect(records[0].filing_timeliness).toBe("Within Deadline");
 		bddForm.remembered.set(alias, records[0].name);
+	}
+);
+
+When(
+	"I enter the Buddhist year from {int} months ago in field {formField}",
+	async ({ bddForm }, months: number, field: Field) => {
+		const date = new Date(`${await bddForm.today()}T12:00:00Z`);
+		date.setUTCDate(1);
+		date.setUTCMonth(date.getUTCMonth() - months);
+		await bddForm.enter(field, String(date.getUTCFullYear() + 543));
+	}
+);
+
+When(
+	"I select the month from {int} months ago in select field {formField}",
+	async ({ bddForm }, months: number, field: Field) => {
+		const date = new Date(`${await bddForm.today()}T12:00:00Z`);
+		date.setUTCDate(1);
+		date.setUTCMonth(date.getUTCMonth() - months);
+		await (await bddForm.input(field)).selectOption(String(date.getUTCMonth() + 1).padStart(2, "0"));
+		await bddForm.settle();
 	}
 );
