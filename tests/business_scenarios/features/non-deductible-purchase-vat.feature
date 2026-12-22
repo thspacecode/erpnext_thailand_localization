@@ -1,5 +1,5 @@
 Feature: Non-deductible purchase VAT
-  Reclassify regular VAT only after an expense Purchase Invoice is submitted.
+  Record prohibited purchase VAT on invoice submission or after creating a regular VAT entry.
   Expense Allowed selects source item expenses instead of the company non-deductible account.
 
   Background:
@@ -26,7 +26,47 @@ Feature: Non-deductible purchase VAT
       | Field           | Value           |
       | expense_account | Legal Fees - DM |
 
-  Scenario Outline: Mark unfiled regular expense VAT as non-deductible
+  Scenario: Record purchase tax as prohibited tax on Purchase Invoice submission
+    Given "Purchase Taxes and Charges Template" "Thai Non-Deductible VAT - DM" has one row in "taxes" where "account_head" is "Non-claimable VAT Non-deductible Expense - DM" with field values:
+      | Field | Value |
+      | rate  | 7     |
+    When I add "Purchase Invoice"
+    And I select "Hammermill Paper Company" in link field "Supplier"
+    And I select "LEGAL-CONSULTING-SERVICE" in field "Item" [fieldname=item_code] of row 1 in "Items" [fieldname=items]
+    And I enter "1" in field "Quantity" [fieldname=qty] of row 1 in "Items" [fieldname=items]
+    And I enter "1000" in field "Rate" [fieldname=rate] of row 1 in "Items" [fieldname=items]
+    And I select "Thai Non-Deductible VAT - DM" in link field "Purchase Taxes and Charges Template" [fieldname=taxes_and_charges]
+    And I enter a unique value in field "Supplier Invoice No" [fieldname=bill_no] and remember it as "supplier-tax-invoice"
+    And I enter today's date in field "Supplier Invoice Date" [fieldname=bill_date]
+    Then table "Purchase Taxes and Charges" [fieldname=taxes] has 1 rows
+    When I save and submit "Purchase Invoice"
+    Then the current document is a submitted "Purchase Invoice"
+    And the API confirms no "Purchase VAT Entry" linked through "voucher_no" to this document
+    And the API confirms the "Purchase Invoice" ledger:
+      | Account                                       | Debit   | Credit  | Party Type | Party                    |
+      | Creditors - DM                                | 0.00    | 1070.00 | Supplier   | Hammermill Paper Company |
+      | Legal Fees - DM                               | 1000.00 | 0.00    |            |                          |
+      | Non-claimable VAT Non-deductible Expense - DM | 70.00   | 0.00    |            |                          |
+
+  Scenario: Record purchase tax as expense with no VAT on Purchase Invoice submission
+    When I add "Purchase Invoice"
+    And I select "Hammermill Paper Company" in link field "Supplier"
+    And I select "LEGAL-CONSULTING-SERVICE" in field "Item" [fieldname=item_code] of row 1 in "Items" [fieldname=items]
+    And I enter "1" in field "Quantity" [fieldname=qty] of row 1 in "Items" [fieldname=items]
+    And I enter "1070" in field "Rate" [fieldname=rate] of row 1 in "Items" [fieldname=items]
+    And I select "Thai Non-VAT - DM" in link field "Purchase Taxes and Charges Template" [fieldname=taxes_and_charges]
+    And I enter a unique value in field "Supplier Invoice No" [fieldname=bill_no] and remember it as "supplier-tax-invoice"
+    And I enter today's date in field "Supplier Invoice Date" [fieldname=bill_date]
+    Then table "Purchase Taxes and Charges" [fieldname=taxes] has 0 rows
+    When I save and submit "Purchase Invoice"
+    Then the current document is a submitted "Purchase Invoice"
+    And the API confirms no "Purchase VAT Entry" linked through "voucher_no" to this document
+    And the API confirms the "Purchase Invoice" ledger:
+      | Account         | Debit   | Credit  | Party Type | Party                    |
+      | Creditors - DM  | 0.00    | 1070.00 | Supplier   | Hammermill Paper Company |
+      | Legal Fees - DM | 1070.00 | 0.00    |            |                          |
+
+  Scenario Outline: Record prohibited purchase VAT after creating a regular Purchase VAT Entry
     When I add "Purchase Invoice"
     And I select "Hammermill Paper Company" in link field "Supplier"
     And I select "LEGAL-CONSULTING-SERVICE" in field "Item" [fieldname=item_code] of row 1 in "Items" [fieldname=items]
@@ -39,10 +79,10 @@ Feature: Non-deductible purchase VAT
     When I save and submit "Purchase Invoice"
     Then the current document is a submitted "Purchase Invoice"
     And the API confirms the "Purchase Invoice" ledger:
-      | Account                 | Debit   | Credit  | Party Type | Party                    |
-      | Creditors - DM          | 0.00    | 1070.00 | Supplier   | Hammermill Paper Company |
+      | Account         | Debit   | Credit  | Party Type | Party                    |
+      | Creditors - DM  | 0.00    | 1070.00 | Supplier   | Hammermill Paper Company |
       | Legal Fees - DM | 1000.00 | 0.00    |            |                          |
-      | Input VAT - DM          | 70.00   | 0.00    |            |                          |
+      | Input VAT - DM  | 70.00   | 0.00    |            |                          |
     And action "Mark as Non-Deductible" is absent
     When I remember this document as "purchase-invoice"
     And I open the document in link field "Purchase VAT Entry" [fieldname=custom_purchase_vat_entry]
@@ -84,34 +124,4 @@ Feature: Non-deductible purchase VAT
     Examples:
       | Expense Allowed | Allowed Value | Expense Account                               |
       | cleared         | 0             | Non-claimable VAT Non-deductible Expense - DM |
-      | selected        | 1             | Legal Fees - DM                       |
-
-  Scenario: Purchase Invoice submission does not mark VAT as non-deductible
-    When I add "Purchase Invoice"
-    And I select "Hammermill Paper Company" in link field "Supplier"
-    And I select "LEGAL-CONSULTING-SERVICE" in field "Item" [fieldname=item_code] of row 1 in "Items" [fieldname=items]
-    And I enter "1" in field "Quantity" [fieldname=qty] of row 1 in "Items" [fieldname=items]
-    And I enter "1000" in field "Rate" [fieldname=rate] of row 1 in "Items" [fieldname=items]
-    And I select "Thai VAT Regular - DM" in link field "Purchase Taxes and Charges Template" [fieldname=taxes_and_charges]
-    And I enter a unique value in field "Supplier Invoice No" [fieldname=bill_no] and remember it as "supplier-tax-invoice"
-    And I enter today's date in field "Supplier Invoice Date" [fieldname=bill_date]
-    Then action "Mark as Non-Deductible" is absent
-    When I save and submit "Purchase Invoice"
-    Then the current document is a submitted "Purchase Invoice"
-    And the API confirms the "Purchase Invoice" ledger:
-      | Account                 | Debit   | Credit  | Party Type | Party                    |
-      | Creditors - DM          | 0.00    | 1070.00 | Supplier   | Hammermill Paper Company |
-      | Legal Fees - DM | 1000.00 | 0.00    |            |                          |
-      | Input VAT - DM          | 70.00   | 0.00    |            |                          |
-    And action "Mark as Non-Deductible" is absent
-    When I remember this document as "purchase-invoice"
-    And I open the document in link field "Purchase VAT Entry" [fieldname=custom_purchase_vat_entry]
-    Then the current document is a submitted "Purchase VAT Entry"
-    And the API confirms this document has field values:
-      | Field                 | Value |
-      | non_deductible        | 0     |
-      | expense_allowed       | 0     |
-      | allocate_purchase_vat | 0     |
-    And field "VAT Account" is filled with "Input VAT - DM"
-    And the API confirms no "Journal Entry" linked through "custom_adjustment_reference_document" to this document
-    And the API confirms no ledger entries for the "Purchase VAT Entry"
+      | selected        | 1             | Legal Fees - DM                               |

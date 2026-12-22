@@ -36,6 +36,14 @@ class SetupAccountingDev(SetupAccounting):
 			"Non-claimable VAT Non-deductible Expense - DM",
 			title="Thai Non-Deductible VAT",
 		)
+		self.insert_record(
+			"Purchase Taxes and Charges Template",
+			{
+				"title": "Thai Non-VAT",
+				"company": self.company,
+				"taxes": [],
+			},
+		)
 		self.make_exempt_item_tax_template()
 
 	def update_company(self) -> None:
