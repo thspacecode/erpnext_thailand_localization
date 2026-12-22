@@ -37,7 +37,7 @@ Feature: Create pending-allocation purchase VAT from an expense invoice
     And the API confirms the "Purchase Invoice" ledger:
       | Account            | Debit   | Credit  | Party Type | Party                    |
       | Creditors - DM     | 0.00    | 1070.00 | Supplier   | Hammermill Paper Company |
-      | Cost of Goods Sold - DM | 1000.00 | 0.00 |          |                          |
+      | Installation Expense - DM | 1000.00 | 0.00 |          |                          |
       | Pending Purchase VAT - DM | 70.00 | 0.00 |            |                          |
     When I remember this document as "purchase-invoice"
     And I open the document in link field "Purchase VAT Entry" [fieldname=custom_purchase_vat_entry]

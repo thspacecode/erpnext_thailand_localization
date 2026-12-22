@@ -410,3 +410,13 @@ Then("section {formField} is visible", async ({ bddForm }, field: Field) => {
 Then("action {string} is absent", async ({ page }, label: string) => {
 	await expect(page.locator(".page-actions .menu-item-label").filter({ hasText: label })).toHaveCount(0);
 });
+
+When(
+	"I set the {formField} checkbox in the dialog to {string}",
+	async ({ page, bddForm }, field: Field, state: string) => {
+		expect(["selected", "cleared"]).toContain(state);
+		const control = await bddForm.control(field, page.getByRole("dialog"));
+		await control.locator("input[type=checkbox][data-fieldname]").setChecked(state === "selected");
+		await bddForm.settle();
+	}
+);

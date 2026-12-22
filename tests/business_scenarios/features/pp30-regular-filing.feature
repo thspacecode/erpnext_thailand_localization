@@ -92,7 +92,7 @@ Feature: Create PP30 regular and additional filings
       | Account                                       | Debit | Credit | Party Type | Party              |
       | Output VAT - DM                               | 7525  | 0      |            |                    |
       | Input VAT - DM                                | 0     | 3888.5 |            |                    |
-      | Cost of Goods Sold - DM                       | 245   | 0      |            |                    |
+      | Audit Fees - DM                       | 245   | 0      |            |                    |
       | Non-claimable VAT Deductible Expense - DM     | 399   | 0      |            |                    |
       | Non-claimable VAT Non-deductible Expense - DM | 511   | 0      |            |                    |
       | VAT Payable - DM                              | 0     | 4791.5 | Supplier   | Revenue Department |

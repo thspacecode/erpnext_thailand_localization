@@ -181,7 +181,13 @@ export class DoctypeForm {
 			"input:visible, select:visible, textarea:visible"
 		);
 		if (await input.count()) {
-			if (typeof value === "number") {
+			if ((await input.first().getAttribute("type")) === "checkbox") {
+				if (await input.first().isDisabled()) {
+					await expect(input.first()).toHaveClass(value ? "disabled-selected" : "disabled-deselected");
+				} else {
+					await expect(input.first()).toBeChecked({ checked: Boolean(value) });
+				}
+			} else if (typeof value === "number") {
 				await expect.poll(async () =>
 					Number((await input.first().inputValue()).replace(/,/g, ""))
 				).toBe(value);

@@ -14,3 +14,8 @@ Undue Output VAT - DM,Undue Output VAT,Dunder Mifflin,{{ liability_root }},0,Tax
 Development Bank - DM,Development Bank,Dunder Mifflin,{{ asset_root }},0,Bank
 Non-claimable VAT Deductible Expense - DM,Non-claimable VAT Deductible Expense,Dunder Mifflin,{{ expense_root }},0,Expense Account
 Non-claimable VAT Non-deductible Expense - DM,Non-claimable VAT Non-deductible Expense,Dunder Mifflin,{{ expense_root }},0,Expense Account
+Delivery Expense - DM,Delivery Expense,Dunder Mifflin,{{ expense_root }},0,Expense Account
+Installation Expense - DM,Installation Expense,Dunder Mifflin,{{ expense_root }},0,Expense Account
+Audit Fees - DM,Audit Fees,Dunder Mifflin,{{ expense_root }},0,Expense Account
+Warehouse Rent Expense - DM,Warehouse Rent Expense,Dunder Mifflin,{{ expense_root }},0,Expense Account
+Legal Fees - DM,Legal Fees,Dunder Mifflin,{{ expense_root }},0,Expense Account
