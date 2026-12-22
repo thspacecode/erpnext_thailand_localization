@@ -47,7 +47,6 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 							</tbody>
 						</table>
 					</div>
-					<p><strong>${__("Before filing:")}</strong> ${__("Review the street address in RDPrep.")}</p>
 					<p>${__("Continue with the export?")}</p>`,
 					async () => {
 						await frappe.call({
