@@ -84,7 +84,6 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 			("payment_date", "2099-01-01", "cannot be in the future"),
 			("postal_code", "AB123", "Postcode"),
 			("recipient_branch_code", "1", "five digits"),
-			("recipient_title", "", "titleName is required"),
 			("recipient_first_name", 'Bad"Name', "characters"),
 			("income_description", "x" * 201, "exceeds 200"),
 			("address_line1", "First\nSecond", "characters"),
@@ -228,3 +227,14 @@ class TestRDPrepExport(ERPNextThaiTestSuite):
 			doc.items[0].recipient_tax_id = "1101700207031"
 			with self.assertRaisesRegex(frappe.ValidationError, "Row 1: Invalid Tax ID checksum"):
 				validate_rdprep_export(doc.doctype, "TEST-FILING")
+
+	def test_export_optional_title(self):
+		"""Export a blank title while keeping the title column in the mapped text."""
+		# Arrange: Keep the valid recipient snapshot except for its optional title.
+		doc = self.build_filing()
+		doc.items[0].recipient_title = ""
+		# Act and assert: RDPrep accepts an empty title field, not a shifted row.
+		rows = [line.split("|") for line in build_rdprep_text(doc).splitlines()]
+		self.assertEqual(rows[0][3], "titleName")
+		self.assertEqual(rows[1][3], "")
+		self.assertEqual(len(rows[1]), len(rows[0]))
