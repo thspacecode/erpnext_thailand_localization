@@ -1,5 +1,3 @@
 [pre_model_sync]
 
 [post_model_sync]
-
-erpnext_thailand_localization.patches.v16.set_entry_filing_status

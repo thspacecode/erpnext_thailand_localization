@@ -59,14 +59,6 @@ def update_linked_entries(doc, method=None):
 					entry.db_set("filing_status", status, update_modified=False)
 
 
-def backfill_entry_status():
-	"""Set status for saved entries after the schema update."""
-	for doctype in get_filing_links():
-		for name in frappe.get_all(doctype, pluck="name"):
-			doc = frappe.get_doc(doctype, name)
-			frappe.db.set_value(doctype, name, "filing_status", get_entry_status(doc), update_modified=False)
-
-
 def refresh_entry_status(doc, method=None):
 	"""Keep status in sync with VAT actions that use db_set."""
 	status = get_entry_status(doc)
