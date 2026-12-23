@@ -8,6 +8,14 @@ from erpnext_thailand_localization.thai_vat.service.reverse_vat import amount
 
 def get_liability_voucher(filing):
 	"""Use direct filing GL; retain payment support for legacy liability journals."""
+	if filing.filing_type == "Additional Filing":
+		if not filing.adjustment_journal_entry:
+			frappe.throw(_("Additional filing payment requires a submitted Adjustment Journal Entry."))
+		journal = frappe.get_doc("Journal Entry", filing.adjustment_journal_entry, for_update=True)
+		journal.check_permission("read")
+		if journal.docstatus != 1 or journal.company != filing.company:
+			frappe.throw(_("Adjustment Journal Entry must be submitted in the filing Company."))
+		return {"voucher_type": "Journal Entry", "voucher_no": journal.name}
 	if frappe.db.exists(
 		"GL Entry", {"voucher_type": filing.doctype, "voucher_no": filing.name, "is_cancelled": 0}
 	):

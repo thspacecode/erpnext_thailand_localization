@@ -28,6 +28,8 @@ class PND53Filing(PNDFiling):
 		)
 
 		additional_filing_no: DF.Int
+		adjustment_journal_entry: DF.Link | None
+		adjustment_without_accounting_entry: DF.Check
 		amended_from: DF.Link | None
 		attachment_page_count: DF.Int
 		company: DF.Link
@@ -58,6 +60,7 @@ class PND53Filing(PNDFiling):
 		items: DF.Table[ThaiPND53FilingItem]
 		legal_basis: DF.Literal["Section 3 Tredecim", "Section 65 Quater", "Section 69 Bis"]
 		naming_series: DF.Literal["PND53-.YYYY.-.#####"]
+		no_accounting_entry_reason: DF.SmallText | None
 		no_payment_confirmed_by: DF.Link | None
 		no_payment_confirmed_on: DF.Datetime | None
 		original_filing: DF.Link | None
