@@ -65,9 +65,9 @@ Feature: Create PP30 regular and additional filings
       | Input VAT - DM                   | 0     | 2366   |            |       |
       | VAT Credit Carried Forward - DM  | 1351  | 0      |            |       |
     When I click "Mark Complete"
-    And I enter today's date in field "Confirmation Date" in the dialog
+    And I enter today's date in field "Confirmation Date" [fieldname=confirmation_date] in the dialog
     And I enter "Excess input VAT carried forward. No payment due." in field "Confirmation Reference / Note" in the dialog
-    And I click "Submit" in the dialog
+    And I click "Mark Complete" in the dialog
     And I click the "Filing Detail" tab
     Then field "Filing Status" [fieldname=filing_status] is filled with "Complete (No-Payment)"
 
@@ -149,11 +149,11 @@ Feature: Create PP30 regular and additional filings
       | Non-claimable VAT Non-deductible Expense - DM | 511   | 0      |            |                    |
       | VAT Payable - DM                              | 0     | 4791.5 | Supplier   | Revenue Department |
     When I remember this document as "regular-filing"
-    And I click "Payment Journal Entry" in the "Create" menu
+    And I click "Make Payment" in the "Actions" menu
     And I select "Development Bank - DM" in link field "Bank Account" [fieldname=bank_account] in the dialog
     And I enter a unique value in field "Payment Reference" [fieldname=reference_no] in the dialog and remember it as "payment-reference"
     And I enter today's date in field "Reference Date" [fieldname=reference_date] in the dialog
-    And I click "Create" in the dialog
+    And I click "Make Payment" in the dialog
     And I submit "Journal Entry"
     Then the current document is a submitted "Journal Entry"
     And the API confirms the "Journal Entry" ledger:

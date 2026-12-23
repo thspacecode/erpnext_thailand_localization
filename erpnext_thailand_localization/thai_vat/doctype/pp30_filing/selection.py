@@ -9,7 +9,7 @@ def get_defaults(company: str | None = None) -> dict:
 	frappe.has_permission("PP30 Filing", "create", throw=True)
 	previous = getdate(add_months(nowdate(), -1))
 	values = frappe._dict(
-		tax_year=previous.year + 543,
+		tax_year=str(previous.year + 543),
 		tax_month=f"{previous.month:02}",
 		filing_date=nowdate(),
 	)

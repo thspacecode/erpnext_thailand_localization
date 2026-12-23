@@ -18,7 +18,7 @@ class TestPP30Selection(TestCase):
 			# Act: Request new-form defaults at the calendar year boundary.
 			values = selection.get_defaults()
 		# Assert: The period belongs to the previous year, not today's year.
-		self.assertEqual(values.tax_year, 2569)
+		self.assertEqual(values.tax_year, "2569")
 		self.assertEqual(values.tax_month, "12")
 		self.assertEqual(values.filing_date, "2027-01-05")
 		self.assertNotIn("company", values)

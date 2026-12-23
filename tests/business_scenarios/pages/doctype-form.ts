@@ -52,7 +52,8 @@ export class DoctypeForm {
 		if (scope && !field.fieldname && (await scope.getAttribute("role")) === "dialog") {
 			return scope.evaluate((dialog, label) => {
 				const control = [...dialog.querySelectorAll(".frappe-control")].find(
-					(element) => element.querySelector(".control-label")?.textContent?.trim() === label
+					(element) =>
+						element.querySelector(".control-label")?.textContent?.replace(/\s*\*\s*$/, "").trim() === label
 				);
 				const name = control?.getAttribute("data-fieldname");
 				if (!name) throw new Error(`No dialog field labelled ${label}`);
