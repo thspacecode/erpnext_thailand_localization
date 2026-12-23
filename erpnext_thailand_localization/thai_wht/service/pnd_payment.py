@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, nowdate
 
+from erpnext_thailand_localization.service.monthly_filing import validate_filing_reference
 from erpnext_thailand_localization.thai_vat.service.reverse_vat import amount
 
 
@@ -61,8 +62,14 @@ def make_payment(
 		frappe.throw(_("Not permitted to create Journal Entry."), frappe.PermissionError)
 	filing = get_filing(filing_doctype, source_name)
 	filing.check_permission("write")
-	if filing.payment_journal_entry:
-		payment = frappe.get_doc("Journal Entry", filing.payment_journal_entry)
+	validate_filing_reference(filing)
+	from erpnext_thailand_localization.thai_wht.service.pnd_status import get_status
+
+	if get_status(filing) != "Submitted":
+		frappe.throw(_("Only a submitted, incomplete filing can be paid."))
+	payment_name = filing.pending_payment_journal_entry or filing.payment_journal_entry
+	if payment_name:
+		payment = frappe.get_doc("Journal Entry", payment_name)
 		payment.check_permission("read")
 		if payment.docstatus != 2:
 			return payment
@@ -91,7 +98,7 @@ def make_payment(
 	)
 	validate_payment_details(payment, filing)
 	payment.insert()
-	filing.db_set({"payment_journal_entry": payment.name, "payment_status": "Draft"})
+	filing.db_set({"pending_payment_journal_entry": payment.name, "payment_status": "Draft"})
 	return payment
 
 
@@ -118,6 +125,7 @@ def validate_payment(doc, method=None):
 	if not name:
 		return
 	filing = get_filing(doctype, name)
+	validate_filing_reference(filing)
 	validate_payment_details(doc, filing)
 
 
@@ -171,7 +179,9 @@ def on_trash_payment(doc, method=None):
 		filing = frappe.get_doc(doctype, name, for_update=True)
 		if doc.docstatus != 0:
 			frappe.throw(_("Only a draft PND payment can be deleted."))
-		filing.db_set({"payment_journal_entry": None, "payment_status": "Unpaid"})
+		filing.db_set(
+			{"payment_journal_entry": None, "pending_payment_journal_entry": None, "payment_status": "Unpaid"}
+		)
 
 
 def before_cancel_payment(doc, method=None):
@@ -187,9 +197,11 @@ def validate_payment_link(doc, method=None):
 	previous = doc.get_doc_before_save()
 	if not previous:
 		doc.payment_journal_entry = None
+		doc.pending_payment_journal_entry = None
 		doc.payment_status = "Unpaid"
 	if previous and (
 		previous.payment_journal_entry != doc.payment_journal_entry
+		or previous.pending_payment_journal_entry != doc.pending_payment_journal_entry
 		or previous.payment_status != doc.payment_status
 	):
 		frappe.throw(_("Use Create Payment Journal Entry to change the payment link."))
@@ -204,9 +216,10 @@ def validate_doctype(doctype):
 def find_payment(name):
 	"""Find the filing that owns this payment link."""
 	for doctype in ("PND3 Filing", "PND53 Filing"):
-		filing = frappe.db.get_value(doctype, {"payment_journal_entry": name}, "name")
-		if filing:
-			return doctype, filing
+		for field in ("payment_journal_entry", "pending_payment_journal_entry"):
+			filing = frappe.db.get_value(doctype, {field: name}, "name")
+			if filing:
+				return doctype, filing
 	return None, None
 
 
@@ -224,3 +237,11 @@ def before_cancel_liability(doc, method=None):
 		return
 	filing = frappe.get_doc(doc.custom_reference_doctype, doc.custom_reference_doc, for_update=True)
 	before_cancel_filing(filing)
+
+
+def update_payment_link(doc):
+	"""Expose the payment link only after successful Journal Entry submission."""
+	doctype, name = find_payment(doc.name)
+	if name and doc.docstatus == 1:
+		filing = frappe.get_doc(doctype, name, for_update=True)
+		filing.db_set({"payment_journal_entry": doc.name, "pending_payment_journal_entry": None})

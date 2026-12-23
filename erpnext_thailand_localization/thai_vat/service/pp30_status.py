@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, now_datetime, nowdate
 
+from erpnext_thailand_localization.service.monthly_filing import validate_filing_reference
 from erpnext_thailand_localization.thai_vat.service.reverse_vat import amount
 
 
@@ -49,6 +50,7 @@ def complete_no_payment(name: str, confirmation_date: str, note: str):
 	"""Record confirmation only when no amount remains payable."""
 	doc = frappe.get_doc("PP30 Filing", name, for_update=True)
 	doc.check_permission("submit")
+	validate_filing_reference(doc)
 	if doc.docstatus != 1 or get_status(doc) != "Submitted":
 		frappe.throw(_("Only a submitted, incomplete filing can be completed without payment."))
 	payable_fields = (
