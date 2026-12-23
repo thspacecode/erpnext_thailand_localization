@@ -32,6 +32,7 @@ Feature: Create PP30 regular and additional filings
     And I click the "Filing Detail" tab
     And I select "Late Filing" in select field "Filing Timeliness"
     And I enter today's date in field "Filing Date"
+    And I enter "BDD-PP30-EXCESS" in field "Filing Reference No"
     And I click the "Sales VAT" tab
     And I click "Get Sales VAT Entry"
     And I enter the date range from 3 months ago in field "Tax Invoice Date" [fieldname=invoice_range] in the dialog
