@@ -116,7 +116,9 @@ export class DoctypeForm {
 		await input.fill(value);
 		await this.page
 			.getByRole("option")
-			.filter({ has: this.page.getByText(value, { exact: true }) })
+			.filter({ has: this.page.getByText(value, { exact: true }).or(
+				this.page.locator("span.small").filter({ hasText: new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")},`) })
+			) })
 			.first()
 			.click();
 		await this.settle();
