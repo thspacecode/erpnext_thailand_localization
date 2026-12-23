@@ -61,7 +61,7 @@ test.describe("Set up Thai withholding tax", () => {
 			await page.setViewportSize({ width: 1440, height: 1000 });
 			await desk.goToDoc("Supplier", THAI_WHT_SETUP.supplier.name);
 			await form.openTab("Tax");
-			await form.expectValue("tax_id", "0105555000003");
+			await form.expectValue("tax_id", "0105555000030");
 			await form.expectValue(
 				"custom_thai_withholding_tax_category",
 				THAI_WHT_SETUP.supplier.category,
@@ -73,7 +73,7 @@ test.describe("Set up Thai withholding tax", () => {
 			await page.setViewportSize({ width: 1440, height: 900 });
 			await desk.goToDoc("Company", THAI_WHT_SETUP.company.name);
 			await form.openTab("Details");
-			await form.expectValue("tax_id", "0105555000001");
+			await form.expectValue("tax_id", "0105555000013");
 			await form.expectValue(
 				"custom_thai_withholding_tax_category",
 				THAI_WHT_SETUP.company.category,

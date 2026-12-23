@@ -225,7 +225,7 @@ class PNDFilingTest:
 
 			self.assertEqual(str(doc.tax_period), "2026-08-01")
 			self.assertEqual(doc.company_name, "Dunder Mifflin")
-			self.assertEqual(doc.company_tax_id, "0105555000001")
+			self.assertEqual(doc.company_tax_id, "0105555000013")
 			self.assertEqual(doc.items[0].base_amount, 1000)
 			self.assertEqual(doc.total_tax_amount, 30)
 
@@ -288,7 +288,7 @@ class PNDFilingTest:
 
 			self.assertEqual(doc.company_name, "Dunder Mifflin")
 			self.assertEqual(doc.currency, "THB")
-			self.assertEqual(doc.company_tax_id, "0105555000001")
+			self.assertEqual(doc.company_tax_id, "0105555000013")
 			self.assertEqual(doc.company_branch_code, "00000")
 			self.assertEqual(doc.company_address_line1, "1725 Slough Avenue")
 			self.assertEqual(doc.company_province, "Bangkok")

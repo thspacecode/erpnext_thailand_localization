@@ -50,7 +50,7 @@ class SetupAccountingDev(SetupAccounting):
 		company = frappe.get_doc("Company", self.company)
 		company.update(
 			{
-				"tax_id": "0105555000001",
+				"tax_id": "0105555000013",
 				"custom_enable_vat": 1,
 				"custom_enable_purchase_vat_pending_allocation": 1,
 				"custom_purchase_vat_pending_allocation_account": "Pending Purchase VAT - DM",

@@ -26,7 +26,7 @@ class TestPP30Selection(TestCase):
 	def test_primary_address(self):
 		"""Use the sole readable Company and its unique primary Address."""
 		# Arrange: Mock master reads only; this does not test Address joins.
-		company = MagicMock(company_name="Example", tax_id="0105555000001")
+		company = MagicMock(company_name="Example", tax_id="0105555000013")
 		query = MagicMock()
 		query.run.return_value = [frappe._dict(name="Office", custom_branch_code="00001")]
 		with (
