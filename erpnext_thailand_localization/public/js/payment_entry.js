@@ -95,7 +95,7 @@ frappe.ui.form.on("Payment Entry", {
 	},
 
 	async custom_get_withholding_tax_from_references(frm) {
-		await frm.trigger("get_withholding_tax_from_references");
+		await frm.events.get_withholding_tax_from_references(frm);
 	},
 
 	add_purchase_withholding_tax_entry_button(frm) {
