@@ -35,13 +35,14 @@ Feature: File and pay PND withholding tax
     And I remember this document as "pnd-filing"
     And I click the "Filing Detail" tab
     And I enter today's date in field "Filed Date"
-    And I enter a unique value in field "Filing Reference No" [fieldname=filing_reference] and remember it as "filing-reference"
     And I select "On-time Filing" in select field "Filing Timeliness"
-    And I click "Save"
     And I submit "<Doctype>"
     Then the current document is a submitted "<Doctype>"
     And field "Filing Status" is filled with "Submitted"
-    When I click "Make Payment" in the "Actions" menu
+    And field "Filing Reference No" [fieldname=filing_reference] is empty
+    When I enter a unique value in field "Filing Reference No" [fieldname=filing_reference] and remember it as "filing-reference"
+    And I click "Update"
+    And I click "Make Payment" in the "Actions" menu
     And I select "Development Bank - DM" in link field "Bank Account" [fieldname=bank_account] in the dialog
     And I enter a unique value in field "Payment Reference" [fieldname=reference_no] in the dialog and remember it as "payment-reference"
     And I enter today's date in field "Reference Date" [fieldname=reference_date] in the dialog
@@ -103,12 +104,13 @@ Feature: File and pay PND withholding tax
     And I open remembered "<Doctype>" document "pnd-filing"
     And I click the "Filing Detail" tab
     And I enter today's date in field "Filed Date"
-    And I enter a unique value in field "Filing Reference No" [fieldname=filing_reference] and remember it as "filing-reference"
-    And I click "Save"
     And I submit "<Doctype>"
     Then the current document is a submitted "<Doctype>"
     And field "Filing Status" is filled with "Submitted"
-    When I click "Make Payment" in the "Actions" menu
+    And field "Filing Reference No" [fieldname=filing_reference] is empty
+    When I enter a unique value in field "Filing Reference No" [fieldname=filing_reference] and remember it as "filing-reference"
+    And I click "Update"
+    And I click "Make Payment" in the "Actions" menu
     And I select "Development Bank - DM" in link field "Bank Account" [fieldname=bank_account] in the dialog
     And I enter a unique value in field "Payment Reference" [fieldname=reference_no] in the dialog and remember it as "payment-reference"
     And I enter today's date in field "Reference Date" [fieldname=reference_date] in the dialog
