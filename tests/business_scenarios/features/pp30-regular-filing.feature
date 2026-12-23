@@ -29,7 +29,6 @@ Feature: Create PP30 regular and additional filings
     And I select "Regular Filing" in select field "Filing Type"
     And I enter the Buddhist year from 3 months ago in field "Tax Year (Buddhist Era)"
     And I select the month from 3 months ago in select field "Tax Month"
-    And I click "Save"
     And I click the "Filing Detail" tab
     And I select "Late Filing" in select field "Filing Timeliness"
     And I enter today's date in field "Filing Date"
@@ -90,7 +89,6 @@ Feature: Create PP30 regular and additional filings
     Then field "Company" is filled with "Dunder Mifflin"
     And field "Company Address" [fieldname=company_tax_address] is filled with "Dunder Mifflin-Billing"
     When I select "Regular Filing" in select field "Filing Type"
-    And I click "Save"
     And I click the "Filing Detail" tab
     And I select "On-time Filing" in select field "Filing Timeliness"
     And I enter today's date in field "Filing Date"
