@@ -16,7 +16,10 @@
   "reference_doc",
   "reference_item_column",
   "reference_doc_item_doctype",
-  "reference_doc_item"
+  "reference_doc_item",
+  "tax_payment_condition",
+  "agreed_income",
+  "payer_borne_tax"
  ],
  "fields": [
   {
@@ -84,13 +87,36 @@
    "fieldtype": "Dynamic Link",
    "label": "Reference Item",
    "options": "reference_doc_item_doctype"
+  },
+  {
+   "default": "Withheld",
+   "fieldname": "tax_payment_condition",
+   "fieldtype": "Select",
+   "label": "Tax Payment Condition",
+   "options": "Withheld\nPayer Bears Tax One Time\nPayer Bears Tax Continuously",
+   "read_only": 1
+  },
+  {
+   "fieldname": "agreed_income",
+   "fieldtype": "Currency",
+   "label": "Agreed Income",
+   "options": "company_currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payer_borne_tax",
+   "fieldtype": "Currency",
+   "label": "Payer-borne Tax",
+   "options": "company_currency",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "istable": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-08-06 19:16:47.014724",
+ "modified": "2026-12-23 15:17:41.909363",
  "modified_by": "Administrator",
  "module": "Thai WHT",
  "name": "Withholding Tax Entry Item",

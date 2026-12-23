@@ -8,6 +8,8 @@
 | --- | --- | --- | --- |
 | custom_get_withholding_tax_from_references | Button | deductions_or_loss_section | 0 |
 | custom_is_tax_invoice | Check | party | 0 |
+| custom_payer_borne_tax_account | Link | custom_tax_payment_condition | 0 |
+| custom_tax_payment_condition | Select | custom_get_withholding_tax_from_references | 0 |
 | custom_vat_conversions | Table | references | 0 |
 
 ## Custom Permissions

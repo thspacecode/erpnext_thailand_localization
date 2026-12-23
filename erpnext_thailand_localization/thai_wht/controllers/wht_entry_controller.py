@@ -5,6 +5,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from erpnext_thailand_localization.thai_wht.service.withholding_tax import calculate_tax_payment
+
 if TYPE_CHECKING:
 	from erpnext_thailand_localization.thai_wht.doctype.withholding_tax_entry_item.withholding_tax_entry_item import (
 		WithholdingTaxEntryItem,
@@ -33,6 +35,9 @@ class WHTEntryController(Document):
 	def validate(self) -> None:
 		self.validate_payment_entry_deductions()
 		self.calculate_totals()
+		conditions = {item.get("tax_payment_condition") or "Withheld" for item in self.items}
+		if len(conditions) > 1:
+			frappe.throw(_("A WHT certificate must use one tax payment condition."))
 
 	def before_submit(self) -> None:
 		self.validate_party_address()
@@ -112,6 +117,13 @@ class WHTEntryController(Document):
 					).format(row_label, frappe.bold(item.reference_doc_item))
 				)
 
+			item.income_type = deduction.custom_income_type
+			item.base_amount = deduction.custom_base_amount
+			item.tax_rate = deduction.custom_tax_rate
+			item.tax_payment_condition = deduction.get("custom_tax_payment_condition") or "Withheld"
+			item.agreed_income = deduction.get("custom_agreed_income") or deduction.custom_base_amount
+			item.payer_borne_tax = deduction.get("custom_payer_borne_tax") or 0
+
 		existing_references = frappe.get_all(
 			"Withholding Tax Entry Item",
 			filters={
@@ -139,7 +151,9 @@ class WHTEntryController(Document):
 	def calculate_totals(self) -> None:
 		precision = self.precision("tax_amount", "items")
 		for item in self.items:
-			item.tax_amount = flt(flt(item.base_amount) * flt(item.tax_rate) / 100, precision)
+			item.tax_amount = calculate_tax_payment(
+				flt(item.base_amount), flt(item.tax_rate), precision=precision
+			).wht_amount
 
 		self.total_base_amount = flt(
 			sum(flt(item.base_amount) for item in self.items), self.precision("total_base_amount")

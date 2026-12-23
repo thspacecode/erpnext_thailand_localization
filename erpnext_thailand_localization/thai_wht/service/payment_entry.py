@@ -9,6 +9,7 @@ from erpnext_thailand_localization.thai_wht.service.pnd_filing import (
 	get_income_type_pnd,
 )
 from erpnext_thailand_localization.thai_wht.service.withholding_tax import (
+	get_payer_borne_tax_deductions,
 	get_reference_withholding_tax_deductions,
 )
 from erpnext_thailand_localization.types import Json
@@ -77,7 +78,7 @@ def get_withholding_tax_from_references(
 			)
 		deductions.extend(get_reference_withholding_tax_deductions(payment_entry, reference_document))
 
-	return deductions
+	return deductions + get_payer_borne_tax_deductions(payment_entry, deductions)
 
 
 @frappe.whitelist()
@@ -220,6 +221,9 @@ def map_payment_entry_deductions(
 				"income_type": deduction.custom_income_type,
 				"base_amount": deduction.custom_base_amount,
 				"tax_rate": deduction.custom_tax_rate,
+				"tax_payment_condition": deduction.get("custom_tax_payment_condition") or "Withheld",
+				"agreed_income": deduction.get("custom_agreed_income") or deduction.custom_base_amount,
+				"payer_borne_tax": deduction.get("custom_payer_borne_tax") or 0,
 				"reference_doc_doctype": "Payment Entry",
 				"reference_doc": payment_entry.name,
 				"reference_doc_item_doctype": "Payment Entry Deduction",

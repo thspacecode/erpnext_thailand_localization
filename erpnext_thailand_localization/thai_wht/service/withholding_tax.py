@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Literal, TypedDict
 
 import frappe
@@ -161,6 +162,83 @@ def is_withholding_tax_enabled(
 	return bool(frappe.get_cached_value("Company", company, fieldname))
 
 
+def calculate_tax_payment(agreed_income, tax_rate, condition="Withheld", precision=2):
+	"""Calculate fixed-rate WHT, including the payer's taxable contribution."""
+	amount = Decimal(str(agreed_income))
+	rate = Decimal(str(tax_rate)) / 100
+	unit = Decimal(1).scaleb(-precision)
+
+	def money(value):
+		return value.quantize(unit, rounding=ROUND_HALF_UP)
+
+	if condition not in ("Withheld", "Payer Bears Tax One Time", "Payer Bears Tax Continuously"):
+		frappe.throw(_("Unsupported tax payment condition."))
+	if not 0 <= rate <= 1 or (condition == "Payer Bears Tax Continuously" and rate == 1):
+		frappe.throw(_("Tax rate is not valid for this tax payment condition."))
+	payer_tax = Decimal(0)
+	if condition == "Payer Bears Tax One Time":
+		payer_tax = money(amount * rate)
+	elif condition == "Payer Bears Tax Continuously":
+		payer_tax = money(amount * rate / (1 - rate))
+	taxable = money(amount + payer_tax)
+	tax = money(taxable * rate)
+	return frappe._dict(
+		agreed_income=float(money(amount)),
+		taxable_income=float(taxable),
+		payer_borne_tax=float(payer_tax),
+		wht_amount=float(tax),
+		recipient_borne_tax=float(tax - payer_tax),
+		net_payment=float(taxable - tax),
+	)
+
+
+def get_withholding_cash_adjustment(deductions):
+	"""Return the cash reduction, excluding the payer-funded contribution."""
+	return sum(
+		abs(flt(row.get("amount"))) - flt(row.get("custom_payer_borne_tax"))
+		for row in deductions
+		if row.get("custom_is_withholding_tax_entry")
+	)
+
+
+def get_payer_borne_tax_deductions(payment_entry, deductions):
+	"""Post payer expense for payments, or the additional income for receipts."""
+	contribution = flt(
+		sum(Decimal(str(row.get("custom_payer_borne_tax") or 0)) for row in deductions),
+		payment_entry.precision("amount", "deductions"),
+	)
+	if not contribution:
+		return []
+	account = payment_entry.get("custom_payer_borne_tax_account")
+	if not account:
+		frappe.throw(_("Please set Payer-borne Tax Account."))
+	account_doc = frappe.get_cached_doc("Account", account)
+	currency = frappe.get_cached_value("Company", payment_entry.company, "default_currency")
+	expected_type = "Expense" if payment_entry.payment_type == "Pay" else "Income"
+	if (
+		account_doc.company != payment_entry.company
+		or account_doc.is_group
+		or account_doc.disabled
+		or account_doc.root_type != expected_type
+		or account_doc.account_currency != currency
+	):
+		frappe.throw(
+			_("Payer-borne Tax Account must be an active {0} account in company currency.").format(
+				expected_type
+			)
+		)
+	return [
+		dict(
+			account=account,
+			cost_center=payment_entry.cost_center
+			or frappe.get_cached_value("Company", payment_entry.company, "cost_center"),
+			amount=contribution if payment_entry.payment_type == "Pay" else -contribution,
+			custom_is_payer_borne_tax=1,
+			description=_("Payer-borne withholding tax"),
+		)
+	]
+
+
 def get_reference_withholding_tax_deductions(
 	payment_entry: "PaymentEntry",
 	reference_document: "ReferenceDocument",
@@ -220,10 +298,11 @@ def get_reference_withholding_tax_deductions(
 		if not income_type or rate <= 0 or not base_amount:
 			continue
 
-		tax_amount = flt(
-			base_amount * rate / 100,
-			payment_entry.precision("amount", "deductions"),
+		condition = payment_entry.get("custom_tax_payment_condition") or "Withheld"
+		calculation = calculate_tax_payment(
+			base_amount, rate, condition, payment_entry.precision("amount", "deductions")
 		)
+		tax_amount = calculation.wht_amount
 		if not tax_amount:
 			continue
 
@@ -241,7 +320,10 @@ def get_reference_withholding_tax_deductions(
 				"custom_is_withholding_tax_entry": 1,
 				"custom_income_type": income_type,
 				"custom_tax_rate": rate,
-				"custom_base_amount": base_amount,
+				"custom_base_amount": calculation.taxable_income,
+				"custom_agreed_income": calculation.agreed_income,
+				"custom_payer_borne_tax": calculation.payer_borne_tax,
+				"custom_tax_payment_condition": condition,
 				"custom_reference_document_type": reference_document.doctype,
 				"custom_reference_document": reference_document.name,
 				"custom_reference_item_type": item.doctype,
@@ -261,10 +343,10 @@ def apply_thai_withholding_tax(
 	if not deductions:
 		return
 
-	for deduction in deductions:
+	for deduction in deductions + get_payer_borne_tax_deductions(payment_entry, deductions):
 		payment_entry.append("deductions", deduction)
 
-	total_tax = sum(abs(flt(deduction["amount"])) for deduction in deductions)
+	total_tax = get_withholding_cash_adjustment(deductions)
 	payment_entry.paid_amount = flt(
 		payment_entry.paid_amount - total_tax / (flt(payment_entry.source_exchange_rate) or 1),
 		payment_entry.precision("paid_amount"),

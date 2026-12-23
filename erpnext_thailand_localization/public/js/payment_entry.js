@@ -1,5 +1,14 @@
 frappe.ui.form.on("Payment Entry", {
 	setup(frm) {
+		frm.set_query("custom_payer_borne_tax_account", () => ({
+			filters: {
+				company: frm.doc.company,
+				is_group: 0,
+				disabled: 0,
+				root_type: frm.doc.payment_type === "Pay" ? "Expense" : "Income",
+				account_currency: frm.doc.company_currency,
+			},
+		}));
 		frm.make_methods = {
 			...(frm.make_methods || {}),
 			"Sales WHT Entry": () => frm.trigger("open_sales_withholding_tax_entry"),
@@ -70,6 +79,14 @@ frappe.ui.form.on("Payment Entry", {
 		frm.trigger("add_sales_withholding_tax_entry_button");
 	},
 
+	custom_tax_payment_condition(frm) {
+		if ((frm.doc.deductions || []).some((row) => row.custom_is_withholding_tax_entry)) {
+			frappe.msgprint(
+				__("Get Withholding Tax from References again to apply the new condition.")
+			);
+		}
+	},
+
 	async custom_get_withholding_tax_from_references(frm) {
 		await frm.trigger("get_withholding_tax_from_references");
 	},
@@ -138,11 +155,21 @@ frappe.ui.form.on("Payment Entry", {
 
 		const old_tax = (frm.doc.deductions || [])
 			.filter((row) => row.custom_is_withholding_tax_entry)
-			.reduce((total, row) => total + Math.abs(flt(row.amount)), 0);
-		const new_tax = deductions.reduce((total, row) => total + Math.abs(flt(row.amount)), 0);
+			.reduce(
+				(total, row) =>
+					total + Math.abs(flt(row.amount)) - flt(row.custom_payer_borne_tax),
+				0
+			);
+		const new_tax = deductions
+			.filter((row) => row.custom_is_withholding_tax_entry)
+			.reduce(
+				(total, row) =>
+					total + Math.abs(flt(row.amount)) - flt(row.custom_payer_borne_tax),
+				0
+			);
 
 		for (const row of [...(frm.doc.deductions || [])]) {
-			if (row.custom_is_withholding_tax_entry) {
+			if (row.custom_is_withholding_tax_entry || row.custom_is_payer_borne_tax) {
 				frappe.model.clear_doc(row.doctype, row.name);
 			}
 		}

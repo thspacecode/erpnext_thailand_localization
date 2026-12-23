@@ -101,6 +101,7 @@ class TestPNDFiling(ERPNextThaiTestSuite):
 							"base_amount": 1000,
 							"tax_rate": 3,
 							"tax_amount": 30,
+							"tax_payment_condition": "Withheld",
 						}
 					],
 				)
