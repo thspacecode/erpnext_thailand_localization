@@ -241,6 +241,7 @@
    "fieldtype": "Select",
    "label": "Tax Payment Condition",
    "options": "Withheld\nPayer Bears Tax One Time\nPayer Bears Tax Continuously",
+   "read_only": 1,
    "reqd": 1
   },
   {
@@ -284,8 +285,9 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "istable": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-08-16 16:19:35.029950",
+ "modified": "2026-12-23 15:17:42.175865",
  "modified_by": "Administrator",
  "module": "Thai WHT",
  "name": "Thai PND 3 Filing Item",

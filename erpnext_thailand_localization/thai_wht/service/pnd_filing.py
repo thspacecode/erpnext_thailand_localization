@@ -121,6 +121,7 @@ def get_eligible_items(
 					"base_amount": item.base_amount,
 					"tax_rate": item.tax_rate,
 					"tax_amount": item.tax_amount,
+					"tax_payment_condition": item.tax_payment_condition or "Withheld",
 				}
 			)
 	return result

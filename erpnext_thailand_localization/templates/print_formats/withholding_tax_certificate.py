@@ -63,6 +63,9 @@ def purchase_withholding_certificate(doc):
 	date = getdate(doc.payment_date) if doc.payment_date else None
 	return frappe._dict(
 		number=doc.name,
+		tax_payment_condition=next(
+			iter({item.get("tax_payment_condition") or "Withheld" for item in doc.items}), "Withheld"
+		),
 		total_base_amount=doc.total_base_amount or 0,
 		total_tax_amount=doc.total_tax_amount or 0,
 		pnd_types={doc.pnd} if doc.pnd else set(),

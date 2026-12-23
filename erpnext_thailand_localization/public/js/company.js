@@ -1,5 +1,20 @@
 frappe.ui.form.on("Company", {
 	setup(frm) {
+		for (const [fieldname, root_type] of [
+			["custom_payer_borne_wht_expense_account", "Expense"],
+			["custom_customer_borne_wht_income_account", "Income"],
+		]) {
+			frm.set_query(fieldname, () => ({
+				filters: {
+					company: frm.doc.name,
+					root_type,
+					is_group: 0,
+					disabled: 0,
+					account_currency: frm.doc.default_currency,
+				},
+			}));
+		}
+
 		frm.set_query("custom_purchase_vat_pending_allocation_account", () => ({
 			filters: {
 				company: frm.doc.name,

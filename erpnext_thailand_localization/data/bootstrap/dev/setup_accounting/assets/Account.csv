@@ -19,3 +19,5 @@ Installation Expense - DM,Installation Expense,Dunder Mifflin,{{ expense_root }}
 Audit Fees - DM,Audit Fees,Dunder Mifflin,{{ expense_root }},0,Expense Account
 Warehouse Rent Expense - DM,Warehouse Rent Expense,Dunder Mifflin,{{ expense_root }},0,Expense Account
 Legal Fees - DM,Legal Fees,Dunder Mifflin,{{ expense_root }},0,Expense Account
+Payer-borne WHT Expense - DM,Payer-borne WHT Expense,Dunder Mifflin,{{ expense_root }},0,Expense Account
+Customer-borne WHT Income - DM,Customer-borne WHT Income,Dunder Mifflin,{{ income_root }},0,Income Account

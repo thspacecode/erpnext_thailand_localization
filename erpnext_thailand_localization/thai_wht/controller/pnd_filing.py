@@ -211,6 +211,7 @@ class PNDFiling(Document):
 			item.base_amount = source_item.base_amount
 			item.tax_rate = source_item.tax_rate
 			item.tax_amount = source_item.tax_amount
+			item.tax_payment_condition = source_item.tax_payment_condition or "Withheld"
 			item.reference_doc_doctype = source_item.reference_doc_doctype
 			item.reference_doc = source_item.reference_doc
 			item.reference_doc_item_doctype = source_item.reference_doc_item_doctype

@@ -92,3 +92,38 @@ class TestPurchaseWithholdingCertificate(unittest.TestCase):
 		self.assertEqual(certificate.payer_address, "")
 		self.assertEqual(certificate.recipient_address, "")
 		self.assertEqual(certificate.date, "")
+
+
+class TestCertificatePaymentCondition(unittest.TestCase):
+	def test_payment_condition_mark(self):
+		"""Render the correct existing checkbox for each source payment condition."""
+		# Arrange: Reuse the template with synthetic certificate data; no PDF is generated.
+		for condition, x in (
+			("Withheld", "82.89"),
+			("Payer Bears Tax One Time", "283.54"),
+			("Payer Bears Tax Continuously", "175.84"),
+		):
+			with self.subTest(condition=condition):
+				certificate = frappe._dict(
+					tax_payment_condition=condition,
+					number="TEST",
+					payer_tax_id="",
+					recipient_tax_id="",
+					total_base_amount=10300,
+					total_tax_amount=309,
+					rows={},
+					pnd_types=set(),
+					tax_words="",
+					date="",
+					payer="",
+					payer_address="",
+					recipient="",
+					recipient_address="",
+				)
+				# Act: Render real Jinja but isolate the party and address lookups.
+				html = frappe.render_template(
+					'{% include "erpnext_thailand_localization/templates/print_formats/documents/withholding_tax_certificate.html.jinja" %}',
+					{"doc": frappe._dict(), "certificate": certificate},
+				)
+				# Assert: The check mark uses the coordinates from the certificate background.
+				self.assertIn(f'transform="translate({x} 710.79)"', html)

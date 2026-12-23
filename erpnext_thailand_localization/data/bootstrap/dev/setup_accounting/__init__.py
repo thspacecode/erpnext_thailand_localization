@@ -16,6 +16,7 @@ class SetupAccountingDev(SetupAccounting):
 				"asset_root": self.get_root_account("Asset"),
 				"liability_root": self.get_root_account("Liability"),
 				"expense_root": self.get_root_account("Expense"),
+				"income_root": self.get_root_account("Income"),
 			},
 		)
 
@@ -80,6 +81,8 @@ class SetupAccountingDev(SetupAccounting):
 				"custom_purchase_value_added_tax_account": "Input VAT - DM",
 				"custom_thai_withholding_tax_category": "Juristic Person - Domestic",
 				"custom_enable_sales_withholding_tax": 1,
+				"custom_customer_borne_wht_income_account": "Customer-borne WHT Income - DM",
+				"custom_payer_borne_wht_expense_account": "Payer-borne WHT Expense - DM",
 				"custom_sales_withholding_tax_account": (
 					f"Sales Withholding Tax Receivable - {self.company_abbr}"
 				),
