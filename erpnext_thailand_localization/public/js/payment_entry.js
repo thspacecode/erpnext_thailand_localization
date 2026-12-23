@@ -132,12 +132,16 @@ frappe.ui.form.on("Payment Entry", {
 		});
 	},
 
-	async recalculate_withholding_tax(frm) {
+	async recalculate_withholding_tax(frm, refresh_allocations = false) {
 		if (frm.doc.docstatus !== 0) return;
-		await frm.events.get_withholding_tax_from_references(frm, true);
+		await frm.events.get_withholding_tax_from_references(frm, true, refresh_allocations);
 	},
 
-	async get_withholding_tax_from_references(frm, recalculate = false) {
+	async get_withholding_tax_from_references(
+		frm,
+		recalculate = false,
+		refresh_allocations = false
+	) {
 		const has_existing_withholding_tax = (frm.doc.deductions || []).some(
 			(row) => row.custom_is_withholding_tax_entry
 		);
@@ -165,7 +169,7 @@ frappe.ui.form.on("Payment Entry", {
 			method: recalculate
 				? "erpnext_thailand_localization.thai_wht.service.payment_entry.recalculate_withholding_tax"
 				: "erpnext_thailand_localization.thai_wht.service.payment_entry.get_withholding_tax_from_references",
-			args: { doc: frm.doc },
+			args: { doc: frm.doc, ...(recalculate ? { refresh_allocations } : {}) },
 			freeze: true,
 			freeze_message: __("Getting Withholding Tax from References..."),
 		});
@@ -266,5 +270,16 @@ frappe.ui.form.on("Payment Entry Deduction", {
 				)
 			);
 		}
+	},
+});
+
+frappe.ui.form.on("Payment Entry Reference", {
+	async allocated_amount(frm) {
+		if ((frm.doc.deductions || []).some((row) => row.custom_is_withholding_tax_entry)) {
+			await frm.events.recalculate_withholding_tax(frm, true);
+		}
+	},
+	async references_remove(frm) {
+		await frm.events.recalculate_withholding_tax(frm, true);
 	},
 });

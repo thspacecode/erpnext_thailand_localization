@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 import frappe
 from frappe import _
 from frappe.model.mapper import get_mapped_doc
-from frappe.utils import flt
+from frappe.utils import cint, flt
 
 from erpnext_thailand_localization.thai_wht.service.pnd_filing import (
 	get_income_type_pnd,
@@ -11,6 +11,7 @@ from erpnext_thailand_localization.thai_wht.service.pnd_filing import (
 from erpnext_thailand_localization.thai_wht.service.withholding_tax import (
 	calculate_tax_payment,
 	get_payer_borne_tax_deductions,
+	get_payment_ratio,
 	get_reference_withholding_tax_deductions,
 	get_thai_withholding_tax_category,
 	get_withholding_tax_account,
@@ -91,13 +92,16 @@ def get_editable_payment_entry(doc):
 
 
 @frappe.whitelist()
-def recalculate_withholding_tax(doc: "str | Json[PaymentEntry]") -> list["Json[PaymentEntryDeduction]"]:
+def recalculate_withholding_tax(
+	doc: "str | Json[PaymentEntry]", refresh_allocations: bool = False
+) -> list["Json[PaymentEntryDeduction]"]:
 	"""Recalculate draft WHT from payment overrides, without fetching source defaults."""
 	payment_entry = get_editable_payment_entry(doc)
 	condition = payment_entry.get("custom_tax_payment_condition") or "Withheld"
 	category = get_thai_withholding_tax_category(
 		payment_entry.party_type, payment_entry.party, payment_entry.company
 	)
+	references = {}
 	deductions = []
 	for row in payment_entry.deductions:
 		if not row.get("custom_is_withholding_tax_entry"):
@@ -110,6 +114,27 @@ def recalculate_withholding_tax(doc: "str | Json[PaymentEntry]") -> list["Json[P
 			not agreed and (row.get("custom_tax_payment_condition") or "Withheld") == "Withheld"
 		):
 			agreed = row.custom_base_amount
+		if cint(refresh_allocations) and row.get("custom_reference_document"):
+			key = (row.custom_reference_document_type, row.custom_reference_document)
+			if key not in references:
+				if key[0] not in ("Sales Invoice", "Sales Order", "Purchase Invoice", "Purchase Order"):
+					frappe.throw(_("Unsupported withholding tax reference."))
+				reference = frappe.get_doc(*key)
+				reference.check_permission("read")
+				if (
+					reference.company != payment_entry.company
+					or reference.get(frappe.scrub(payment_entry.party_type)) != payment_entry.party
+				):
+					frappe.throw(_("Withholding tax reference must belong to this Company and Party."))
+				references[key] = reference
+			reference = references[key]
+			item = next((item for item in reference.items if item.name == row.custom_reference_item), None)
+			if not item:
+				frappe.throw(_("Withholding tax reference item was not found."))
+			agreed = flt(
+				flt(item.base_net_amount) * get_payment_ratio(payment_entry, reference),
+				payment_entry.precision("amount", "deductions"),
+			)
 		result = calculate_tax_payment(
 			agreed, row.custom_tax_rate, condition, payment_entry.precision("amount", "deductions")
 		)

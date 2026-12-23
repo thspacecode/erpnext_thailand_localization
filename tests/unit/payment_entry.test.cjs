@@ -55,6 +55,7 @@ test("condition changes recalculate draft WHT without changing submitted payment
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], frm);
   assert.equal(calls[0][1], true);
+  assert.equal(calls[0][2], false);
   frm.doc.docstatus = 1;
   await events.custom_tax_payment_condition(frm);
   assert.equal(calls.length, 1);
@@ -167,4 +168,20 @@ test("recalculation updates cash and preserves unrelated deductions and manual o
   assert.equal(old.custom_tax_rate, 5);
   assert.equal(old.amount, -525);
   assert.equal(doc.deductions.length, 3);
+});
+
+test("allocation changes refresh source amounts without fetching tax defaults", async () => {
+  const events = handlers()["Payment Entry Reference"];
+  const calls = [];
+  const frm = {
+    doc: { deductions: [{ custom_is_withholding_tax_entry: 1 }] },
+    events: {
+      recalculate_withholding_tax: async (...args) => calls.push(args),
+    },
+  };
+  await events.allocated_amount(frm);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][1], true);
+  await events.references_remove(frm);
+  assert.equal(calls.length, 2);
 });

@@ -193,6 +193,39 @@ class TestTaxPaymentAccounting(ERPNextThaiTestSuite):
 			original_item_rate,
 		)
 
+	def test_recalculate_withholding_tax_allocations(self):
+		"""Rebuild agreed income from allocation while retaining the payment's rate override."""
+		# Arrange: The source defaults to 3%, but the payment explicitly uses 5%.
+		case = test_payment_entry.TestBuyingPaymentEntry()
+		invoice = case.make_invoice(case.supplier, "ALLOCATION", case.item_code, 10000)
+		bank = frappe.get_cached_value("Company", invoice.company, "default_cash_account")
+		payment = get_payment_entry(invoice.doctype, invoice.name, bank_account=bank)
+		payment.deductions[0].custom_tax_rate = 5
+		payment.deductions[0].custom_income_type = test_payment_entry.TestSellingPaymentEntry.income_type
+		payment.references[0].allocated_amount = invoice.grand_total / 2
+		# Act and assert: Half the invoice settles 5,000 of income, at the manual 5%.
+		rows = recalculate_withholding_tax(payment.as_dict(), refresh_allocations=True)
+		self.assertEqual(rows[0]["custom_agreed_income"], 5000)
+		self.assertEqual(rows[0]["amount"], -250)
+		self.assertEqual(rows[0]["custom_tax_rate"], 5)
+		self.assertEqual(
+			rows[0]["custom_income_type"], test_payment_entry.TestSellingPaymentEntry.income_type
+		)
+		payment.set("deductions", rows)
+		# Act and assert: Zero allocation must retain the row so later allocation can restore it.
+		payment.references[0].allocated_amount = 0
+		rows = recalculate_withholding_tax(payment.as_dict(), refresh_allocations=True)
+		self.assertEqual(rows[0]["custom_agreed_income"], 0)
+		self.assertEqual(rows[0]["amount"], 0)
+		payment.set("deductions", rows)
+		payment.references[0].allocated_amount = invoice.grand_total
+		rows = recalculate_withholding_tax(payment.as_dict(), refresh_allocations=True)
+		self.assertEqual(rows[0]["custom_agreed_income"], 10000)
+		self.assertEqual(rows[0]["amount"], -500)
+		payment.set("references", [])
+		rows = recalculate_withholding_tax(payment.as_dict(), refresh_allocations=True)
+		self.assertEqual(rows[0]["amount"], 0)
+
 	def test_recalculate_withholding_tax_receipt(self):
 		"""Use the overridden receipt rate and reject invalid rates and submitted documents."""
 		# Arrange: The source rent item defaults to 5%; this receipt uses 3%.
