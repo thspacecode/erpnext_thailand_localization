@@ -15,6 +15,7 @@ from erpnext_thailand_localization.thai_wht.service.payment_entry import get_wit
 from erpnext_thailand_localization.thai_wht.service.rdprep_export import build_rdprep_text
 from erpnext_thailand_localization.thai_wht.service.withholding_tax import (
 	calculate_tax_payment,
+	get_payer_borne_tax_deductions,
 	get_withholding_cash_adjustment,
 )
 
@@ -61,7 +62,13 @@ class TestTaxPaymentAccounting(ERPNextThaiTestSuite):
 				payment = get_payment_entry(invoice.doctype, invoice.name, bank_account=bank)
 				gross_cash = payment.paid_amount + 300
 				payment.custom_tax_payment_condition = condition
-				payment.custom_payer_borne_tax_account = invoice.items[0].expense_account
+				frappe.db.set_value(
+					"Company",
+					invoice.company,
+					"custom_payer_borne_wht_expense_account",
+					invoice.items[0].expense_account,
+				)
+				frappe.clear_document_cache("Company", invoice.company)
 				payment.set("deductions", [])
 				payment.paid_amount = payment.received_amount = gross_cash
 				rows = get_withholding_tax_from_references(payment.as_dict())
@@ -126,7 +133,13 @@ class TestTaxPaymentAccounting(ERPNextThaiTestSuite):
 		payment = get_payment_entry(invoice.doctype, invoice.name, bank_account=bank)
 		payment.references[0].allocated_amount = invoice.grand_total / 2
 		payment.custom_tax_payment_condition = "Payer Bears Tax One Time"
-		payment.custom_payer_borne_tax_account = invoice.items[0].expense_account
+		frappe.db.set_value(
+			"Company",
+			invoice.company,
+			"custom_payer_borne_wht_expense_account",
+			invoice.items[0].expense_account,
+		)
+		frappe.clear_document_cache("Company", invoice.company)
 		# Act and assert: The tax benefit is 150; remitted tax is 154.50, not 150.
 		rows = get_withholding_tax_from_references(payment.as_dict())
 		self.assertEqual(
@@ -136,8 +149,11 @@ class TestTaxPaymentAccounting(ERPNextThaiTestSuite):
 		self.assertEqual(get_withholding_cash_adjustment(rows), 4.5)
 		with self.assertRaisesRegex(frappe.ValidationError, "Tax payment condition changed"):
 			payment.validate_tax_payment_condition()
-		payment.custom_payer_borne_tax_account = None
-		with self.assertRaisesRegex(frappe.ValidationError, "Please set Payer-borne Tax Account"):
+		frappe.db.set_value("Company", invoice.company, "custom_payer_borne_wht_expense_account", None)
+		frappe.clear_document_cache("Company", invoice.company)
+		with self.assertRaisesRegex(
+			frappe.ValidationError, "Please set Payer-borne WHT Expense Account in Company"
+		):
 			get_withholding_tax_from_references(payment.as_dict())
 
 	def test_sales_tax_payment_condition(self):
@@ -154,7 +170,13 @@ class TestTaxPaymentAccounting(ERPNextThaiTestSuite):
 				payment = get_payment_entry(invoice.doctype, invoice.name, bank_account=bank)
 				gross_cash = payment.paid_amount + 500
 				payment.custom_tax_payment_condition = condition
-				payment.custom_payer_borne_tax_account = invoice.items[0].income_account
+				frappe.db.set_value(
+					"Company",
+					invoice.company,
+					"custom_customer_borne_wht_income_account",
+					invoice.items[0].income_account,
+				)
+				frappe.clear_document_cache("Company", invoice.company)
 				payment.set("deductions", [])
 				for row in get_withholding_tax_from_references(payment.as_dict()):
 					payment.append("deductions", row)
@@ -200,6 +222,44 @@ class TestTaxPaymentAccounting(ERPNextThaiTestSuite):
 				)
 				self.assertEqual((item.base_amount, item.tax_payment_condition), (taxable, condition))
 				payment.cancel()
+
+	def test_get_payer_borne_tax_deductions(self):
+		"""Require the correct Company account and ignore legacy payment selections."""
+		# Arrange: Both settings start empty. A legacy payment value must not bypass them.
+		company = "Dunder Mifflin"
+		frappe.db.set_value(
+			"Company",
+			company,
+			{
+				"custom_payer_borne_wht_expense_account": None,
+				"custom_customer_borne_wht_income_account": None,
+			},
+		)
+		frappe.clear_document_cache("Company", company)
+		payment = frappe.new_doc("Payment Entry")
+		payment.company = company
+		payment.custom_payer_borne_tax_account = "Legacy account"
+		rows = [dict(custom_payer_borne_tax=300)]
+		for direction, label in (
+			("Pay", "Payer-borne WHT Expense Account"),
+			("Receive", "Customer-borne WHT Income Account"),
+		):
+			with self.subTest(direction=direction):
+				payment.payment_type = direction
+				# Act and assert: Zero contribution needs no setting; nonzero contribution does.
+				self.assertEqual(get_payer_borne_tax_deductions(payment, []), [])
+				with self.assertRaisesRegex(frappe.ValidationError, f"Please set {label} in Company"):
+					get_payer_borne_tax_deductions(payment, rows)
+		# Arrange: A real liability account is still invalid as a payer-borne expense.
+		wrong_account = frappe.get_cached_value(
+			"Company", company, "custom_purchase_withholding_tax_pnd3_account"
+		)
+		frappe.db.set_value("Company", company, "custom_payer_borne_wht_expense_account", wrong_account)
+		frappe.clear_document_cache("Company", company)
+		payment.payment_type = "Pay"
+		# Act and assert: Enforce the accounting side, not only the presence of a Link.
+		with self.assertRaisesRegex(frappe.ValidationError, "must be an active Expense account"):
+			get_payer_borne_tax_deductions(payment, rows)
 
 	def test_build_rdprep_text(self):
 		"""Validate taxable income times rate for all conditions in both import formats."""

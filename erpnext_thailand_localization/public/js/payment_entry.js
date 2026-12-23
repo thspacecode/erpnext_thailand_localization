@@ -1,14 +1,5 @@
 frappe.ui.form.on("Payment Entry", {
 	setup(frm) {
-		frm.set_query("custom_payer_borne_tax_account", () => ({
-			filters: {
-				company: frm.doc.company,
-				is_group: 0,
-				disabled: 0,
-				root_type: frm.doc.payment_type === "Pay" ? "Expense" : "Income",
-				account_currency: frm.doc.company_currency,
-			},
-		}));
 		frm.make_methods = {
 			...(frm.make_methods || {}),
 			"Sales WHT Entry": () => frm.trigger("open_sales_withholding_tax_entry"),

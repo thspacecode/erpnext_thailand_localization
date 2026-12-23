@@ -209,9 +209,15 @@ def get_payer_borne_tax_deductions(payment_entry, deductions):
 	)
 	if not contribution:
 		return []
-	account = payment_entry.get("custom_payer_borne_tax_account")
+	fieldname = (
+		"custom_payer_borne_wht_expense_account"
+		if payment_entry.payment_type == "Pay"
+		else "custom_customer_borne_wht_income_account"
+	)
+	account = frappe.get_cached_value("Company", payment_entry.company, fieldname)
 	if not account:
-		frappe.throw(_("Please set Payer-borne Tax Account."))
+		label = frappe.get_meta("Company").get_label(fieldname)
+		frappe.throw(_("Please set {0} in Company {1} tax settings.").format(_(label), payment_entry.company))
 	account_doc = frappe.get_cached_doc("Account", account)
 	currency = frappe.get_cached_value("Company", payment_entry.company, "default_currency")
 	expected_type = "Expense" if payment_entry.payment_type == "Pay" else "Income"
