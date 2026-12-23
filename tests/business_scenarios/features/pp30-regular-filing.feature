@@ -26,6 +26,7 @@ Feature: Create PP30 regular and additional filings
       | Sales Invoice    | EXCESS    | Lackawanna County | 14500 | 1015 | excess-sales    |
       | Purchase Invoice | EXCESS    | Athlead           | 33800 | 2366 | excess-purchase |
     When I add "PP30 Filing"
+    And I click the "Details" tab
     And I select "Regular Filing" in select field "Filing Type"
     And I enter the Buddhist year from 3 months ago in field "Tax Year (Buddhist Era)"
     And I select the month from 3 months ago in select field "Tax Month"
@@ -87,6 +88,7 @@ Feature: Create PP30 regular and additional filings
       | Purchase Invoice | DISALLOWED-DEDUCTIBLE    | Aaron Grandy             | 5700  | 399   | purchase-deductible    |
       | Purchase Invoice | DISALLOWED-NONDEDUCTIBLE | Athlead                  | 7300  | 511   | purchase-nondeductible |
     When I add "PP30 Filing"
+    And I click the "Details" tab
     Then field "Company" is filled with "Dunder Mifflin"
     And field "Company Address" [fieldname=company_tax_address] is filled with "Dunder Mifflin-Billing"
     When I select "Regular Filing" in select field "Filing Type"
@@ -180,6 +182,7 @@ Feature: Create PP30 regular and additional filings
       | Sales Invoice    | ADDITIONAL | Lackawanna County        | 18000 | 1260 | add-sales       |
       | Purchase Invoice | ADDITIONAL | Hammermill Paper Company | 4000  | 280  | add-purchase    |
     When I add "PP30 Filing"
+    And I click the "Details" tab
     And I select "Additional Filing" in select field "Filing Type"
     And I enter "1" in field "Additional Filing Number"
     And I select remembered document "original-filing" in link field "Original Filing"
