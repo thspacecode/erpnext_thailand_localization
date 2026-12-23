@@ -74,7 +74,7 @@ class TestPP30Print(unittest.TestCase):
 		soup = BeautifulSoup(
 			self.render_form(
 				filing_type="Additional Filing",
-				filing_timeliness="After Deadline",
+				filing_timeliness="Late Filing",
 				sales_amount=10000,
 				purchases_overdeclared_amount=10000,
 				output_vat=700,
@@ -258,7 +258,7 @@ class TestPP30Address(unittest.TestCase):
 			doctype="PP30 Filing",
 			docstatus=1,
 			filing_type="Additional Filing",
-			filing_timeliness="Within Deadline",
+			filing_timeliness="On-time Filing",
 			sales_amount=10000,
 			sales_underdeclared_amount=10000,
 			output_vat=700,
@@ -274,7 +274,7 @@ class TestPP30Address(unittest.TestCase):
 		original = frappe._dict(
 			docstatus=1,
 			filing_type="Regular Filing",
-			filing_timeliness="Within Deadline",
+			filing_timeliness="On-time Filing",
 			check_permission=lambda permission: None,
 		)
 		doc.original_filing = "ORIGINAL"

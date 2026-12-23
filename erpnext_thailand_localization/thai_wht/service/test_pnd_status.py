@@ -37,7 +37,12 @@ class TestPNDStatus(unittest.TestCase):
 		doc.payment_journal_entry = None
 		doc.filed_date = "2026-12-01"
 		doc.tax_period = "2026-12-01"
-		values = {"grand_total": 30, "total_tax_amount": 30, "surcharge_amount": 0}
+		values = {
+			"filing_reference": "RD-TEST",
+			"grand_total": 30,
+			"total_tax_amount": 30,
+			"surcharge_amount": 0,
+		}
 		doc.get.side_effect = values.get
 		with (
 			patch.object(frappe, "get_doc", return_value=doc),

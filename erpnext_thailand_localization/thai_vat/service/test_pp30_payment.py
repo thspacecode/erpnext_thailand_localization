@@ -28,7 +28,11 @@ class TestPP30Payment(ERPNextThaiTestSuite):
 			"Account", {"company": self.company.name, "account_type": "Bank", "is_group": 0}
 		)
 		self.filing = frappe.get_doc(
-			doctype="PP30 Filing", company=self.company.name, vat_payable=5000, filing_date=nowdate()
+			doctype="PP30 Filing",
+			company=self.company.name,
+			vat_payable=5000,
+			filing_date=nowdate(),
+			reference_no="RD-TEST",
 		)
 		self.filing.name = "TEST-PP30-PAYMENT"
 		self.filing.docstatus = 1
@@ -73,7 +77,8 @@ class TestPP30Payment(ERPNextThaiTestSuite):
 		payment = self.make_payment()
 		self.assertFalse(payment.is_new())
 		self.assertEqual(
-			frappe.db.get_value("PP30 Filing", self.filing.name, "payment_journal_entry"), payment.name
+			frappe.db.get_value("PP30 Filing", self.filing.name, "pending_payment_journal_entry"),
+			payment.name,
 		)
 		self.assertEqual(self.make_payment().name, payment.name)
 		self.assertEqual(payment.accounts[0].account, self.payable)
@@ -144,16 +149,18 @@ class TestPP30Payment(ERPNextThaiTestSuite):
 		replacement = self.make_payment()
 		self.assertTrue(frappe.db.exists("Journal Entry", replacement.name))
 		self.assertEqual(
-			frappe.db.get_value("PP30 Filing", self.filing.name, "payment_journal_entry"), replacement.name
+			frappe.db.get_value("PP30 Filing", self.filing.name, "pending_payment_journal_entry"),
+			replacement.name,
 		)
 
 	def test_validate_payment_link(self):
 		"""Reject direct changes to the payment link on submitted PP30."""
 		self.make_payment()
 		self.filing.reload()
-		self.filing.payment_journal_entry = None
+		self.filing._doc_before_save = frappe.get_doc("PP30 Filing", self.filing.name)
+		self.filing.pending_payment_journal_entry = None
 		with self.assertRaisesRegex(frappe.ValidationError, "Use Create Payment"):
-			self.filing.save()
+			pp30_payment.validate_payment_link(self.filing)
 
 	def test_get_liability_voucher(self):
 		"""Pay an additional filing from its submitted adjustment, not the original return."""
@@ -185,6 +192,7 @@ class TestPP30Payment(ERPNextThaiTestSuite):
 			self.filing.name,
 			{
 				"filing_type": "Additional Filing",
+				"total_payable": 5000,
 				"adjustment_journal_entry": journal.name,
 			},
 		)
@@ -213,3 +221,13 @@ class TestPP30Payment(ERPNextThaiTestSuite):
 		self.filing.reload()
 		with self.assertRaisesRegex(frappe.ValidationError, "requires a submitted Adjustment"):
 			pp30_payment.get_liability_voucher(self.filing)
+
+	def test_get_payment_amount(self):
+		"""Pay the final additional settlement rather than VAT before charges."""
+		# Arrange: A surcharge increases the final additional settlement to 5100.
+		self.filing.filing_type = "Additional Filing"
+		self.filing.total_payable = 5100
+		# Act and assert: A final zero settlement must not offer payment.
+		self.assertEqual(pp30_payment.get_payment_amount(self.filing), 5100)
+		self.filing.total_payable = 0
+		self.assertEqual(pp30_payment.get_payment_amount(self.filing), 0)

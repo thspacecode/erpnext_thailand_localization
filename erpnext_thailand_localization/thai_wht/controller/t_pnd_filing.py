@@ -8,6 +8,7 @@ from erpnext_thailand_localization.tests.factories import (
 	PurchaseWHTEntryFactory,
 )
 from erpnext_thailand_localization.tests.utils import ERPNextThaiTestSuite
+from erpnext_thailand_localization.thai_wht.service import pnd_adjustment_accounting, pnd_payment
 
 if TYPE_CHECKING:
 	from frappe.contacts.doctype.address.address import Address
@@ -97,19 +98,117 @@ class PNDFilingTest:
 				}
 			)
 
-			# Act: Use the real validation, persistence, and GL lifecycle.
+			# Act: Let the accountant omit accounting explicitly; do not post filing GL.
+			doc.adjustment_without_accounting_entry = 1
+			doc.no_accounting_entry_reason = "Accountant confirmed no adjustment is needed."
 			doc.insert().submit()
 			doc.reload()
 
 			# Assert: Do not carry the original tax or sources into the additional filing.
 			self.assertEqual(doc.original_filing, original.name)
 			self.assertEqual(doc.docstatus, 1)
+			self.assertFalse(
+				frappe.db.exists("GL Entry", {"voucher_type": doc.doctype, "voucher_no": doc.name})
+			)
+			with self.assertRaisesRegex(frappe.ValidationError, "requires a submitted Adjustment"):
+				pnd_payment.get_liability_voucher(doc)
 			self.assertEqual(doc.total_tax_amount, 30)
 			self.assertEqual(len(doc.items), 1)
 			self.assertEqual(doc.items[0].withholding_tax_entry_item, source.items[0].name)
 			doc.append("items", {"withholding_tax_entry_item": original.items[0].withholding_tax_entry_item})
 			with self.assertRaisesRegex(frappe.ValidationError, "already filed"):
 				doc.validate_duplicate_sources()
+
+		def test_additional_accounting_flow(self):
+			"""Review a draft adjustment, submit the filing, pay it, and reverse in order."""
+			# Arrange: Use real submitted WHT sources for each concrete PND form.
+			original = self.get_valid_filing(submit_source=True)
+			original.insert().submit()
+			doc = self.get_filing_for_source(self.create_source(submit=True))
+			doc.update(
+				{
+					"company_address": original.company_address,
+					"filing_type": "Additional Filing",
+					"additional_filing_no": 1,
+					"original_filing": original.name,
+					"filing_reference": "RD-ADDITIONAL-TEST",
+				}
+			)
+			doc.insert()
+			with self.assertRaisesRegex(frappe.ValidationError, "Select a submitted Adjustment"):
+				doc.before_submit()
+
+			# Act: Save one suggested draft and reuse it, without posting GL yet.
+			journal = pnd_adjustment_accounting.make_adjustment_journal(doc.doctype, doc.name)
+			self.assertEqual(journal.docstatus, 0)
+			self.assertEqual(journal.total_debit, 30)
+			self.assertEqual(journal.total_credit, 30)
+			self.assertEqual(
+				pnd_adjustment_accounting.make_adjustment_journal(doc.doctype, doc.name).name, journal.name
+			)
+			doc.reload()
+			with self.assertRaisesRegex(frappe.ValidationError, "must be submitted"):
+				doc.before_submit()
+			journal.submit()
+			# Reject a journal from another company and reuse across the two PND forms.
+			other = frappe.new_doc("PND53 Filing" if doc.doctype == "PND3 Filing" else "PND3 Filing")
+			other.filing_type = "Additional Filing"
+			other.adjustment_journal_entry = journal.name
+			other.company = "Other company"
+			with self.assertRaisesRegex(frappe.ValidationError, "belong to the PND Company"):
+				pnd_adjustment_accounting.validate_accounting(other, require_entry=True)
+			other.company = doc.company
+			with self.assertRaisesRegex(frappe.ValidationError, "already linked"):
+				pnd_adjustment_accounting.validate_accounting(other, require_entry=True)
+			doc.submit()
+			self.assertFalse(
+				frappe.db.exists("GL Entry", {"voucher_type": doc.doctype, "voucher_no": doc.name})
+			)
+			self.assertEqual(
+				pnd_payment.get_liability_voucher(doc),
+				{"voucher_type": "Journal Entry", "voucher_no": journal.name},
+			)
+			with self.assertRaisesRegex(frappe.ValidationError, "Cancel the submitted PND Filing"):
+				journal.cancel()
+
+			# Assert: Payment settles the manual liability and controls completion.
+			bank = frappe.db.get_value(
+				"Account",
+				{
+					"company": doc.company,
+					"account_type": "Bank",
+					"is_group": 0,
+					"disabled": 0,
+					"account_currency": "THB",
+				},
+			)
+			payment = pnd_payment.make_payment(doc.doctype, doc.name, bank, "ADDITIONAL", str(doc.filed_date))
+			payment.submit()
+			doc.reload()
+			self.assertEqual(doc.payment_journal_entry, payment.name)
+			self.assertEqual(doc.filing_status, "Complete (Paid)")
+			with self.assertRaisesRegex(frappe.ValidationError, "Cancel the submitted PND payment"):
+				doc.before_cancel()
+			payment.cancel()
+			doc.reload().cancel()
+			self.assertEqual(journal.reload().docstatus, 2)
+
+		def test_validate_accounting(self):
+			"""Reject conflicting choices, unsupported regular choices, and missing reasons."""
+			doc = self.get_base_doc()
+			doc.filing_type = "Additional Filing"
+			doc.adjustment_without_accounting_entry = 1
+			with self.assertRaisesRegex(frappe.ValidationError, "Explain why"):
+				pnd_adjustment_accounting.validate_accounting(doc, require_entry=True)
+			doc.no_accounting_entry_reason = "No accounting needed."
+			pnd_adjustment_accounting.validate_accounting(doc, require_entry=True)
+			doc.adjustment_journal_entry = "conflicting-journal"
+			with self.assertRaisesRegex(frappe.ValidationError, "not both"):
+				pnd_adjustment_accounting.validate_accounting(doc)
+			doc.adjustment_journal_entry = None
+			doc.filing_type = "Regular Filing"
+			with self.assertRaisesRegex(frappe.ValidationError, "only available for additional"):
+				pnd_adjustment_accounting.validate_accounting(doc)
 
 		def test_set_filing_title(self):
 			"""Include the form, company, branch, Buddhist period, and additional number."""
@@ -225,7 +324,7 @@ class PNDFilingTest:
 
 			self.assertEqual(str(doc.tax_period), "2026-08-01")
 			self.assertEqual(doc.company_name, "Dunder Mifflin")
-			self.assertEqual(doc.company_tax_id, "0105555000013")
+			self.assertEqual(doc.company_tax_id, frappe.get_cached_value("Company", doc.company, "tax_id"))
 			self.assertEqual(doc.items[0].base_amount, 1000)
 			self.assertEqual(doc.total_tax_amount, 30)
 
@@ -288,7 +387,7 @@ class PNDFilingTest:
 
 			self.assertEqual(doc.company_name, "Dunder Mifflin")
 			self.assertEqual(doc.currency, "THB")
-			self.assertEqual(doc.company_tax_id, "0105555000013")
+			self.assertEqual(doc.company_tax_id, frappe.get_cached_value("Company", doc.company, "tax_id"))
 			self.assertEqual(doc.company_branch_code, "00000")
 			self.assertEqual(doc.company_address_line1, "1725 Slough Avenue")
 			self.assertEqual(doc.company_province, "Bangkok")

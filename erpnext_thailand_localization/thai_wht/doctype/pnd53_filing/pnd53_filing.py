@@ -28,6 +28,8 @@ class PND53Filing(PNDFiling):
 		)
 
 		additional_filing_no: DF.Int
+		adjustment_journal_entry: DF.Link | None
+		adjustment_without_accounting_entry: DF.Check
 		amended_from: DF.Link | None
 		attachment_page_count: DF.Int
 		company: DF.Link
@@ -45,31 +47,33 @@ class PND53Filing(PNDFiling):
 		completion_date: DF.Date | None
 		completion_note: DF.SmallText | None
 		currency: DF.Link
-		filed_date: DF.Date | None
+		filed_date: DF.Date
 		filing_notes: DF.SmallText | None
 		filing_reference: DF.Data | None
 		filing_status: DF.Literal[
 			"Draft", "Submitted", "Complete (Paid)", "Complete (No-Payment)", "Cancelled"
 		]
-		filing_timeliness: DF.Literal["", "Within Deadline", "After Deadline"]
+		filing_timeliness: DF.Literal["", "On-time Filing", "Late Filing"]
 		filing_title: DF.Data | None
 		filing_type: DF.Literal["Regular Filing", "Additional Filing"]
 		grand_total: DF.Currency
 		items: DF.Table[ThaiPND53FilingItem]
 		legal_basis: DF.Literal["Section 3 Tredecim", "Section 65 Quater", "Section 69 Bis"]
 		naming_series: DF.Literal["PND53-.YYYY.-.#####"]
+		no_accounting_entry_reason: DF.SmallText | None
 		no_payment_confirmed_by: DF.Link | None
 		no_payment_confirmed_on: DF.Datetime | None
 		original_filing: DF.Link | None
 		payment_journal_entry: DF.Link | None
 		payment_status: DF.Literal["Unpaid", "Draft", "Paid", "Cancelled"]
+		pending_payment_journal_entry: DF.Link | None
 		recipient_count: DF.Int
 		remarks: DF.SmallText | None
 		surcharge_account: DF.Link | None
 		surcharge_amount: DF.Currency
 		tax_month: DF.Literal["", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"]
 		tax_period: DF.Date | None
-		tax_year: DF.Int
+		tax_year: DF.Data | None
 		total_base_amount: DF.Currency
 		total_tax_amount: DF.Currency
 	# end: auto-generated types

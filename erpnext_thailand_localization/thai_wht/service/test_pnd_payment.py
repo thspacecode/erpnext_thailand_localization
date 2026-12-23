@@ -18,6 +18,7 @@ class TestPNDPayment(ERPNextThaiTestSuite):
 				"company": "Dunder Mifflin",
 				"currency": "THB",
 				"filed_date": "2026-09-07",
+				"filing_reference": "RD-TEST",
 				"total_tax_amount": 30,
 				"surcharge_amount": surcharge_amount,
 				"grand_total": 30 + surcharge_amount,
@@ -55,6 +56,9 @@ class TestPNDPayment(ERPNextThaiTestSuite):
 					doctype, filing.name, self.get_bank(), "PND-TEST", "2026-09-07"
 				)
 				self.assertEqual(payment.docstatus, 0)
+				filing.reload()
+				self.assertFalse(filing.payment_journal_entry)
+				self.assertEqual(filing.pending_payment_journal_entry, payment.name)
 				self.assertEqual(payment.accounts[0].debit_in_account_currency, 35)
 				self.assertEqual(payment.accounts[0].party, "Revenue Department")
 				self.assertEqual(
@@ -66,6 +70,8 @@ class TestPNDPayment(ERPNextThaiTestSuite):
 				payment.submit()
 				filing.reload()
 				self.assertEqual(filing.payment_status, "Paid")
+				self.assertEqual(filing.payment_journal_entry, payment.name)
+				self.assertFalse(filing.pending_payment_journal_entry)
 				self.assertEqual(filing.filing_status, "Complete (Paid)")
 				# Assert: Liability cannot be reversed while its payment is submitted.
 				with self.assertRaisesRegex(frappe.ValidationError, "Cancel the submitted PND payment"):

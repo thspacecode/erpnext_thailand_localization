@@ -25,6 +25,7 @@ class JournalEntryVATMixin(DocumentMixin):
 
 	def on_submit(self):
 		super().on_submit()
+		pp30_payment.update_payment_link(self)
 		pp30_status.update_payment_status(self)
 
 	def on_cancel(self):

@@ -52,6 +52,11 @@
   "company_postal_code",
   "additional_filing_section",
   "original_filing",
+  "adjustment_accounting_section",
+  "adjustment_journal_entry",
+  "adjustment_accounting_column",
+  "adjustment_without_accounting_entry",
+  "no_accounting_entry_reason",
   "items_section",
   "get_purchase_wht_entry",
   "items",
@@ -70,7 +75,8 @@
   "notes_section",
   "remarks",
   "connections_tab",
-  "filing_title"
+  "filing_title",
+  "pending_payment_journal_entry"
  ],
  "fields": [
   {
@@ -303,12 +309,15 @@
    "default": "Today",
    "fieldname": "filed_date",
    "fieldtype": "Date",
-   "label": "Filed Date"
+   "label": "Filed Date",
+   "reqd": 1
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "filing_reference",
    "fieldtype": "Data",
-   "label": "Filing Reference No"
+   "label": "Filing Reference No",
+   "read_only_depends_on": "eval:!!doc.filing_reference && !doc.__unsaved"
   },
   {
    "fieldname": "filing_tracking_column",
@@ -428,7 +437,7 @@
   },
   {
    "fieldname": "tax_year",
-   "fieldtype": "Int",
+   "fieldtype": "Data",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Tax Year (Buddhist Era)",
@@ -475,7 +484,8 @@
    "fieldname": "filing_timeliness",
    "fieldtype": "Select",
    "label": "Filing Timeliness",
-   "options": "\nWithin Deadline\nAfter Deadline"
+   "mandatory_depends_on": "eval:doc.filing_type == \"Regular Filing\"",
+   "options": "\nOn-time Filing\nLate Filing"
   },
   {
    "depends_on": "eval:doc.docstatus == 0",
@@ -511,6 +521,45 @@
    "fieldname": "additional_filing_section",
    "fieldtype": "Section Break",
    "label": "Additional Filing"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "pending_payment_journal_entry",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Pending Payment Journal Entry",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.filing_type === \"Additional Filing\"",
+   "fieldname": "adjustment_accounting_section",
+   "fieldtype": "Section Break",
+   "label": "Additional Filing Accounting"
+  },
+  {
+   "fieldname": "adjustment_journal_entry",
+   "fieldtype": "Link",
+   "label": "Adjustment Journal Entry",
+   "options": "Journal Entry"
+  },
+  {
+   "fieldname": "adjustment_accounting_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "adjustment_without_accounting_entry",
+   "fieldtype": "Check",
+   "label": "Adjustment Without Accounting Entry"
+  },
+  {
+   "depends_on": "adjustment_without_accounting_entry",
+   "fieldname": "no_accounting_entry_reason",
+   "fieldtype": "Small Text",
+   "label": "No Accounting Entry Reason",
+   "mandatory_depends_on": "adjustment_without_accounting_entry"
   }
  ],
  "grid_page_length": 50,
@@ -518,7 +567,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-22 16:53:11.121389",
+ "modified": "2026-12-23 11:23:50.165390",
  "modified_by": "Administrator",
  "module": "Thai WHT",
  "name": "PND53 Filing",

@@ -15,7 +15,7 @@ class TestPP30AdditionalForm(TestCase):
 		"""Isolate form arithmetic from the linked original filing lookup."""
 		self.timeliness = patch(
 			"erpnext_thailand_localization.thai_vat.doctype.pp30_filing.additional_form.get_original_filing_timeliness",
-			return_value="Within Deadline",
+			return_value="On-time Filing",
 		).start()
 		self.addCleanup(patch.stopall)
 
@@ -67,7 +67,7 @@ class TestPP30AdditionalForm(TestCase):
 		self.timeliness.return_value = None
 		with self.assertRaisesRegex(frappe.ValidationError, "Set Filing Timeliness"):
 			calculate_additional_form(doc, require_complete=True)
-		self.timeliness.return_value = "Within Deadline"
+		self.timeliness.return_value = "On-time Filing"
 		with self.assertRaisesRegex(frappe.ValidationError, "at least one official"):
 			calculate_additional_form(doc, require_complete=True)
 		doc.sales_underdeclared_amount = 1000
@@ -120,14 +120,12 @@ class TestOriginalFilingTimeliness(TestCase):
 		)
 
 		# Arrange: The correction's own value must not override the original's value.
-		doc = frappe._dict(original_filing="REG", filing_timeliness="After Deadline")
-		original = frappe._dict(
-			docstatus=1, filing_type="Regular Filing", filing_timeliness="Within Deadline"
-		)
+		doc = frappe._dict(original_filing="REG", filing_timeliness="Late Filing")
+		original = frappe._dict(docstatus=1, filing_type="Regular Filing", filing_timeliness="On-time Filing")
 		original.check_permission = lambda permission: None
 		with patch("frappe.get_doc", return_value=original) as lookup:
 			# Act and assert: Read the linked filing and return blank rather than guessing.
-			self.assertEqual(get_original_filing_timeliness(doc), "Within Deadline")
+			self.assertEqual(get_original_filing_timeliness(doc), "On-time Filing")
 			lookup.assert_called_once_with("PP30 Filing", "REG")
 			original.filing_timeliness = None
 			self.assertIsNone(get_original_filing_timeliness(doc))

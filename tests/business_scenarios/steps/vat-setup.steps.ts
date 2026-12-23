@@ -98,7 +98,7 @@ Given(
 		expect(response.ok()).toBeTruthy();
 		const records = (await response.json()).data;
 		expect(records).toHaveLength(1);
-		expect(records[0].filing_timeliness).toBe("Within Deadline");
+		expect(records[0].filing_timeliness).toBe("On-time Filing");
 		bddForm.remembered.set(alias, records[0].name);
 	}
 );

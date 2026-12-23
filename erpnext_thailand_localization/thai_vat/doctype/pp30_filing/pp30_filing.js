@@ -16,8 +16,12 @@ frappe.ui.form.on("PP30 Filing", {
 			!payable_fields.some((field) => flt(frm.doc[field]) > 0)
 		) {
 			frm.page.set_primary_action(__("Mark Complete"), () => {
+				const fields =
+					erpnext_thailand_localization.monthly_filing.confirmation_fields(frm);
+				if (!fields) return;
 				frappe.prompt(
 					[
+						...fields,
 						{
 							fieldname: "confirmation_date",
 							fieldtype: "Date",
@@ -35,11 +39,16 @@ frappe.ui.form.on("PP30 Filing", {
 					async (values) => {
 						await frappe.call({
 							method: `${service}.complete_no_payment`,
-							args: { name: frm.doc.name, ...values },
+							args: {
+								name: frm.doc.name,
+								confirmation_date: values.confirmation_date,
+								note: values.note,
+							},
 						});
 						await frm.reload_doc();
 					},
-					__("Confirm No Payment Due")
+					__("Confirm No Payment Due"),
+					__("Mark Complete")
 				);
 			});
 		}
@@ -175,6 +184,7 @@ frappe.ui.form.on("PP30 Filing", {
 		}));
 	},
 	refresh(frm) {
+		erpnext_thailand_localization.monthly_filing.lock_reference(frm);
 		update_allocation_visibility(frm);
 		frm.trigger("add_completion_actions");
 		if (frm.doc.filing_status) {
@@ -187,74 +197,96 @@ frappe.ui.form.on("PP30 Filing", {
 			};
 			frm.page.set_indicator(__(frm.doc.filing_status), colors[frm.doc.filing_status]);
 		}
-		if (frm.doc.docstatus === 1 && frm.doc.vat_payable > 0) {
+		if (frm.payment_journal_action) {
+			frm.payment_journal_action.closest("li").remove();
+			frm.payment_journal_action = null;
+		}
+		if (
+			frm.doc.docstatus === 1 &&
+			frm.doc.filing_status === "Submitted" &&
+			(frm.doc.filing_type === "Additional Filing"
+				? frm.doc.total_payable
+				: frm.doc.vat_payable) > 0
+		) {
 			if (frappe.model.can_create("Journal Entry")) {
-				frm.add_custom_button(
-					__("Payment Journal Entry"),
-					() => {
-						frappe.prompt(
-							[
-								{
-									fieldname: "bank_account",
-									fieldtype: "Link",
-									options: "Account",
-									label: __("Bank Account"),
-									reqd: 1,
-									get_query: () => ({
-										filters: {
-											company: frm.doc.company,
-											account_type: "Bank",
-											account_currency: "THB",
-											is_group: 0,
-											disabled: 0,
-										},
-									}),
-								},
-								{
-									fieldname: "reference_no",
-									fieldtype: "Data",
-									label: __("Payment Reference"),
-									reqd: 1,
-								},
-								{
-									fieldname: "reference_date",
-									fieldtype: "Date",
-									label: __("Reference Date"),
-									reqd: 1,
-									default: frappe.datetime.get_today(),
-								},
-							],
-							async ({ bank_account, reference_no, reference_date }) => {
-								const { message } = await frappe.call({
-									method: "erpnext_thailand_localization.thai_vat.service.pp30_payment.make_payment",
-									args: {
-										source_name: frm.doc.name,
-										bank_account,
-										reference_no,
-										reference_date,
+				frm.payment_journal_action = frm.page.add_action_item(__("Make Payment"), () => {
+					const fields =
+						erpnext_thailand_localization.monthly_filing.confirmation_fields(frm);
+					if (!fields) return;
+					frappe.prompt(
+						[
+							...fields,
+							{
+								fieldname: "bank_account",
+								fieldtype: "Link",
+								options: "Account",
+								label: __("Bank Account"),
+								reqd: 1,
+								get_query: () => ({
+									filters: {
+										company: frm.doc.company,
+										account_type: "Bank",
+										account_currency: "THB",
+										is_group: 0,
+										disabled: 0,
 									},
-								});
-								await frm.reload_doc();
-								const [doc] = frappe.model.sync(message);
-								frappe.set_route("Form", doc.doctype, doc.name);
+								}),
 							},
-							__("Pay PP30"),
-							__("Create")
-						);
-					},
-					__("Create")
-				);
+							{
+								fieldname: "reference_no",
+								fieldtype: "Data",
+								label: __("Payment Reference"),
+								reqd: 1,
+							},
+							{
+								fieldname: "reference_date",
+								fieldtype: "Date",
+								label: __("Reference Date"),
+								reqd: 1,
+								default: frappe.datetime.get_today(),
+							},
+						],
+						async ({ bank_account, reference_no, reference_date }) => {
+							const { message } = await frappe.call({
+								method: "erpnext_thailand_localization.thai_vat.service.pp30_payment.make_payment",
+								args: {
+									source_name: frm.doc.name,
+									bank_account,
+									reference_no,
+									reference_date,
+								},
+							});
+							await frm.reload_doc();
+							const [doc] = frappe.model.sync(message);
+							frappe.set_route("Form", doc.doctype, doc.name);
+						},
+						__("Pay PP30"),
+						__("Make Payment")
+					);
+				});
 			}
 		}
-		if (!frm.is_new() && frm.doc.docstatus > 0 && frm.doc.filing_type === "Regular Filing") {
+		if (!frm.is_new() && frm.doc.docstatus > 0) {
 			frm.add_custom_button(
 				__("Accounting Ledger"),
 				() => {
+					if (
+						frm.doc.filing_type === "Additional Filing" &&
+						!frm.doc.adjustment_journal_entry
+					) {
+						frappe.msgprint(__("This filing has no accounting entry."));
+						return;
+					}
 					frappe.route_options = {
 						company: frm.doc.company,
-						voucher_no: frm.doc.name,
-						from_date: frm.doc.filing_date,
-						to_date: frm.doc.filing_date,
+						voucher_no:
+							frm.doc.filing_type === "Additional Filing"
+								? frm.doc.adjustment_journal_entry
+								: frm.doc.name,
+						from_date:
+							frm.doc.filing_type === "Additional Filing" ? "" : frm.doc.filing_date,
+						to_date:
+							frm.doc.filing_type === "Additional Filing" ? "" : frm.doc.filing_date,
 						categorize_by: "",
 						show_cancelled_entries: frm.doc.docstatus === 2,
 					};
