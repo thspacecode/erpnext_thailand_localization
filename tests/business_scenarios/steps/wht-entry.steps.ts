@@ -38,3 +38,20 @@ When(
 		await expect(detail.locator(".attached-file-link")).toContainText("bdd-wht-");
 	}
 );
+
+Then(
+	"the API finds no {string} referencing remembered payment {string}",
+	async ({ request, bddForm }, doctype: string, paymentAlias: string) => {
+		const response = await request.get(`/api/resource/${encodeURIComponent(doctype)}`, {
+			params: {
+				filters: JSON.stringify([
+					["Withholding Tax Entry Item", "reference_doc_doctype", "=", "Payment Entry"],
+					["Withholding Tax Entry Item", "reference_doc", "=", bddForm.rememberedName(paymentAlias)],
+				]),
+				limit_page_length: 1,
+			},
+		});
+		expect(response.ok()).toBeTruthy();
+		expect((await response.json()).data).toEqual([]);
+	}
+);

@@ -61,7 +61,7 @@ When(
 When(
 	"I save and submit {string}",
 	async ({ page, bddForm }, doctype: string) => {
-		expect((await bddForm.document()).doctype).toBe(doctype);
+		await expect.poll(async () => (await bddForm.document()).doctype).toBe(doctype);
 		await page.getByRole("button", { name: "Save", exact: true }).click();
 		await bddForm.settle();
 		await page.getByRole("button", { name: "Submit", exact: true }).click();
@@ -285,7 +285,7 @@ When(
 );
 
 When("I submit {string}", async ({ page, bddForm }, doctype: string) => {
-	expect((await bddForm.document()).doctype).toBe(doctype);
+	await expect.poll(async () => (await bddForm.document()).doctype).toBe(doctype);
 	await page.getByRole("button", { name: "Submit", exact: true }).click();
 	await page.getByRole("dialog").getByRole("button", { name: "Yes", exact: true }).click();
 	await bddForm.settle();
@@ -428,3 +428,19 @@ When(
 		await bddForm.settle();
 	}
 );
+
+When("I open row {int} in {formField}", async ({ bddForm }, index: number, table: Field) => {
+	await (await bddForm.row(table, index)).locator(".btn-open-row").click();
+});
+
+When(
+	"I select {string} in select field {formField} in the open row",
+	async ({ page, bddForm }, value: string, field: Field) => {
+		await (await bddForm.input(field, page.locator(".grid-row-open"))).selectOption({ label: value });
+		await bddForm.settle();
+	}
+);
+
+When("I close the open row", async ({ page }) => {
+	await page.locator(".grid-row-open .grid-collapse-row").click();
+});

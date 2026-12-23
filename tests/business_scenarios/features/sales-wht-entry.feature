@@ -59,3 +59,28 @@ Feature: Create Sales WHT Entry from a customer payment
     And field "Certificate Status" is filled with "Certificate Received"
     And action "Add WHT Detail" is absent
     And field "Total Tax Amount" has numeric value 50
+
+  Scenario Outline: Do not create sales WHT for an ineligible customer or an item without WHT setup
+    Given "Customer" "<Customer>" has field values:
+      | Field                                | Value      |
+      | custom_thai_withholding_tax_category | <Category> |
+    And "Item" "<Item>" has field values:
+      | Field                                  | Value         |
+      | custom_thai_withholding_tax_income_type | <Income Type> |
+    When I add "Sales Invoice"
+    And I select "<Customer>" in link field "Customer"
+    And I select "<Item>" in field "Item" [fieldname=item_code] of row 1 in "Items" [fieldname=items]
+    And I enter "1" in field "Quantity" of row 1 in "Items" [fieldname=items]
+    And I enter "1000" in field "Rate" [fieldname=rate] of row 1 in "Items" [fieldname=items]
+    And I save and submit "Sales Invoice"
+    And I click "Payment" in the "Create" menu
+    And I select "Cash - DM" in link field "Account Paid To" [fieldname=paid_to]
+    And I save and submit "Payment Entry"
+    Then the current document is a submitted "Payment Entry"
+    When I remember this document as "customer-payment"
+    Then the API finds no "Sales WHT Entry" referencing remembered payment "customer-payment"
+
+    Examples:
+      | Customer            | Category                   | Item                  | Income Type |
+      | Mr. Deckert         | Individual - Domestic      | WAREHOUSE-RENT        | 5 ค่าเช่า   |
+      | Vance Refrigeration | Juristic Person - Domestic | DM-PREMIUM-COPY-PAPER |             |

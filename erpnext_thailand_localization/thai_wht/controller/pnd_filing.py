@@ -53,7 +53,7 @@ class PNDFiling(Document):
 	def before_update_after_submit(self):
 		validate_filing_details(self)
 		previous = self.get_doc_before_save()
-		if previous and previous.filed_date != self.filed_date:
+		if previous and getdate(previous.filed_date) != getdate(self.filed_date):
 			frappe.throw(_("Cancel and amend the filing to change its posted Filed Date."))
 		pnd_payment.validate_payment_link(self)
 		pnd_status.validate_completion_fields(self)
