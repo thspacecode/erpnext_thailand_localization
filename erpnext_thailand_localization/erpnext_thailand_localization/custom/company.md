@@ -12,7 +12,7 @@
 | custom_combined_vat_filing_column | Column Break | custom_combined_vat_approval_date | 0 |
 | custom_combined_vat_filing_section | Section Break | custom_purchase_vat_pending_allocation_templates | 0 |
 | custom_combined_vat_settings_section | Section Break | custom_enable_combined_vat_filing | 0 |
-| custom_customer_borne_wht_income_account | Link | custom_sales_withholding_tax_account | 0 |
+| custom_customer_borne_wht_income_account | Link | custom_enable_sales_withholding_tax | 0 |
 | custom_enable_combined_vat_filing | Check | custom_combined_vat_filing_section | 0 |
 | custom_enable_purchase_vat_pending_allocation | Check | custom_purchase_vat_allocation_column | 0 |
 | custom_enable_purchase_withholding_tax | Check | custom_purchase_withholding_tax_section | 0 |
@@ -21,7 +21,7 @@
 | custom_enable_undue_sales_vat | Check | custom_undue_vat_settings_section | 0 |
 | custom_enable_vat | Check | custom_undue_value_added_tax_section | 0 |
 | custom_non_deductible_purchase_vat_account | Link | custom_vat_accounts_column | 0 |
-| custom_payer_borne_wht_expense_account | Link | custom_purchase_withholding_tax_pnd53_account | 0 |
+| custom_payer_borne_wht_expense_account | Link | custom_enable_purchase_withholding_tax | 0 |
 | custom_purchase_value_added_tax_account | Link | custom_undue_value_added_tax_column | 0 |
 | custom_purchase_vat_allocation_column | Column Break | custom_purchase_vat_allocation_left_column | 0 |
 | custom_purchase_vat_allocation_left_column | Column Break | custom_purchase_vat_allocation_section | 0 |
@@ -29,12 +29,12 @@
 | custom_purchase_vat_pending_allocation_account | Link | custom_enable_purchase_vat_pending_allocation | 0 |
 | custom_purchase_vat_pending_allocation_templates | Table | custom_purchase_vat_pending_allocation_account | 0 |
 | custom_purchase_vat_templates | Table | custom_purchase_value_added_tax_account | 0 |
-| custom_purchase_withholding_tax_pnd3_account | Link | custom_enable_purchase_withholding_tax | 0 |
+| custom_purchase_withholding_tax_pnd3_account | Link | custom_payer_borne_wht_expense_account | 0 |
 | custom_purchase_withholding_tax_pnd53_account | Link | custom_purchase_withholding_tax_pnd3_account | 0 |
 | custom_purchase_withholding_tax_section | Column Break | custom_sales_withholding_tax_account | 0 |
 | custom_sales_value_added_tax_account | Link | custom_undue_sales_value_added_tax_column | 0 |
 | custom_sales_vat_templates | Table | custom_sales_value_added_tax_account | 0 |
-| custom_sales_withholding_tax_account | Link | custom_enable_sales_withholding_tax | 0 |
+| custom_sales_withholding_tax_account | Link | custom_customer_borne_wht_income_account | 0 |
 | custom_sales_withholding_tax_column | Column Break | custom_withholding_tax_settings_section | 0 |
 | custom_sales_withholding_tax_section | Section Break | custom_withholding_tax_tab | 0 |
 | custom_thai_withholding_tax_category | Link | custom_sales_withholding_tax_section | 0 |
