@@ -444,3 +444,13 @@ When(
 When("I close the open row", async ({ page }) => {
 	await page.locator(".grid-row-open .grid-collapse-row").click();
 });
+
+
+Then(
+	"field {formField} in the open row displays {string}",
+	async ({ page, bddForm }, field: Field, value: string) => {
+		const control = await bddForm.control(field, page.locator(".grid-row-open"));
+		await expect(control.locator(".control-value")).toBeVisible();
+		await expect(control.locator(".control-value")).toHaveText(value);
+	}
+);

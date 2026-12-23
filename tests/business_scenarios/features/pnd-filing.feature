@@ -27,7 +27,7 @@ Feature: File and pay PND withholding tax
       | purchase-wht |
     And I click "Get Items" in the dialog
     And I open row 1 in "Items" [fieldname=items]
-    And I select "Withheld" in select field "Tax Payment Condition" in the open row
+    Then field "Tax Payment Condition" [fieldname=tax_payment_condition] in the open row displays "Withheld"
     And I close the open row
     And I click the "Filing Detail" tab
     And I select "On-time Filing" in select field "Filing Timeliness"
@@ -93,7 +93,7 @@ Feature: File and pay PND withholding tax
       | purchase-wht |
     And I click "Get Items" in the dialog
     And I open row 1 in "Items" [fieldname=items]
-    And I select "Withheld" in select field "Tax Payment Condition" in the open row
+    Then field "Tax Payment Condition" [fieldname=tax_payment_condition] in the open row displays "Withheld"
     And I close the open row
     And I click "Save"
     And I remember this document as "pnd-filing"
