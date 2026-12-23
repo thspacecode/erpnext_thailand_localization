@@ -112,7 +112,6 @@
    "fieldtype": "Column Break"
   },
   {
-   "default": "Today",
    "description": "Internal first day of the filing month, derived from Tax Year and Tax Month.",
    "fieldname": "tax_period",
    "fieldtype": "Date",
@@ -566,7 +565,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-23 11:52:26.943111",
+ "modified": "2026-12-23 20:26:09.003184",
  "modified_by": "Administrator",
  "module": "Thai WHT",
  "name": "PND3 Filing",

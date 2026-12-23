@@ -11,6 +11,7 @@ frappe.ui.form.on("Purchase WHT Entry", {
 	},
 
 	refresh(frm) {
+		erpnext_thailand_localization.entry_filing.set_indicator(frm);
 		frm.trigger("add_get_items_from_payment_entry_button");
 	},
 

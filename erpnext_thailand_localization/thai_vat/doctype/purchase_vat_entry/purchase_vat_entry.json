@@ -56,7 +56,8 @@
   "remarks",
   "auto_generated",
   "filing_tab",
-  "filings"
+  "filings",
+  "filing_status"
  ],
  "fields": [
   {
@@ -369,6 +370,16 @@
   {
    "fieldname": "allocation_column",
    "fieldtype": "Column Break"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "filing_status",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Filing Status",
+   "no_copy": 1,
+   "options": "Submitted\nFiled\nNon-Deductible",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -376,7 +387,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-21 09:40:46.073039",
+ "modified": "2026-12-23 20:34:50.981914",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Purchase VAT Entry",
