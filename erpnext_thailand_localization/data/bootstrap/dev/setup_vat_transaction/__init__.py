@@ -113,7 +113,7 @@ class SetupVatTransaction(SetupTransaction):
 			dict(
 				company="Dunder Mifflin",
 				company_tax_address=self.company_address,
-				tax_year=period.year + 543,
+				tax_year=str(period.year + 543),
 				tax_month=f"{period.month:02d}",
 				filing_type="Regular Filing",
 				filing_date=filing_date,
