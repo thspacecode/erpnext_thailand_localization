@@ -1,5 +1,3 @@
 [pre_model_sync]
 
 [post_model_sync]
-
-erpnext_thailand_localization.patches.v1_0.move_draft_filing_payments
