@@ -117,7 +117,7 @@ class SetupVatTransaction(SetupTransaction):
 				tax_month=f"{period.month:02d}",
 				filing_type="Regular Filing",
 				filing_date=filing_date,
-				filing_timeliness="Within Deadline",
+				filing_timeliness="On-time Filing",
 				reference_no=f"DM-VAT-{period_key}-REGULAR",
 				remarks="Development VAT examples. Expense accounts illustrate accounting only, not tax advice.",
 			)

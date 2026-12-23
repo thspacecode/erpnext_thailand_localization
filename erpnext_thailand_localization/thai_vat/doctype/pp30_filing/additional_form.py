@@ -64,7 +64,7 @@ def calculate_additional_form(doc, require_complete=False):
 
 def validate_form_choices(doc, values):
 	"""Require original timeliness and correction amounts for populated form boxes."""
-	if get_original_filing_timeliness(doc) not in ("Within Deadline", "After Deadline"):
+	if get_original_filing_timeliness(doc) not in ("On-time Filing", "Late Filing"):
 		frappe.throw(
 			_(
 				"Set Filing Timeliness on the original regular filing before submitting or printing the additional filing."

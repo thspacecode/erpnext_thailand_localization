@@ -56,7 +56,7 @@ class TestMonthlyFiling(unittest.TestCase):
 			{
 				"doctype": "PND3 Filing",
 				"filing_type": "Additional Filing",
-				"filing_timeliness": "After Deadline",
+				"filing_timeliness": "Late Filing",
 			}
 		)
 		validate_filing_details(doc)

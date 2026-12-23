@@ -101,9 +101,9 @@ body:has(.pp30-form) { margin: 0 !important; padding: 0 !important; }
 {% endif %}
 {% if additional %}
 {% set original_timeliness = get_original_filing_timeliness(doc) %}
-{% if original_timeliness == 'Within Deadline' %}
+{% if original_timeliness == 'On-time Filing' %}
 <g data-check="original_within_deadline">{{ check(517.51, 143.79) }}</g>
-{% elif original_timeliness == 'After Deadline' %}
+{% elif original_timeliness == 'Late Filing' %}
 <g data-check="original_after_deadline">{{ check(517.51, 154.79) }}</g>
 {% endif %}
 {% for reason, x, y in [

@@ -485,7 +485,7 @@
    "fieldtype": "Select",
    "label": "Filing Timeliness",
    "mandatory_depends_on": "eval:doc.filing_type == \"Regular Filing\"",
-   "options": "\nWithin Deadline\nAfter Deadline"
+   "options": "\nOn-time Filing\nLate Filing"
   },
   {
    "depends_on": "eval:doc.docstatus == 0",
@@ -567,7 +567,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-23 10:59:54.232707",
+ "modified": "2026-12-23 11:23:49.921695",
  "modified_by": "Administrator",
  "module": "Thai WHT",
  "name": "PND3 Filing",

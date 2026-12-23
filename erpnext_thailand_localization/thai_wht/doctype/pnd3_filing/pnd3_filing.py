@@ -53,7 +53,7 @@ class PND3Filing(PNDFiling):
 		filing_status: DF.Literal[
 			"Draft", "Submitted", "Complete (Paid)", "Complete (No-Payment)", "Cancelled"
 		]
-		filing_timeliness: DF.Literal["", "Within Deadline", "After Deadline"]
+		filing_timeliness: DF.Literal["", "On-time Filing", "Late Filing"]
 		filing_title: DF.Data | None
 		filing_type: DF.Literal["Regular Filing", "Additional Filing"]
 		grand_total: DF.Currency

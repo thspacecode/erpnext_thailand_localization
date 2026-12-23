@@ -31,7 +31,7 @@ Feature: Create PP30 regular and additional filings
     And I select the month from 3 months ago in select field "Tax Month"
     And I click "Save"
     And I click the "Filing Detail" tab
-    And I select "After Deadline" in select field "Filing Timeliness"
+    And I select "Late Filing" in select field "Filing Timeliness"
     And I enter today's date in field "Filing Date"
     And I click the "Sales VAT" tab
     And I click "Get Sales VAT Entry"
@@ -92,7 +92,7 @@ Feature: Create PP30 regular and additional filings
     When I select "Regular Filing" in select field "Filing Type"
     And I click "Save"
     And I click the "Filing Detail" tab
-    And I select "Within Deadline" in select field "Filing Timeliness"
+    And I select "On-time Filing" in select field "Filing Timeliness"
     And I enter today's date in field "Filing Date"
     And I enter "BDD-PP30-REGULAR" in field "Filing Reference No"
     And I click the "Sales VAT" tab

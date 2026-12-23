@@ -605,7 +605,7 @@
    "fieldtype": "Select",
    "label": "Filing Timeliness",
    "mandatory_depends_on": "eval:doc.filing_type == \"Regular Filing\"",
-   "options": "\nWithin Deadline\nAfter Deadline"
+   "options": "\nOn-time Filing\nLate Filing"
   },
   {
    "default": "0",
@@ -697,7 +697,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-23 10:22:25.448875",
+ "modified": "2026-12-23 11:23:49.328046",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",

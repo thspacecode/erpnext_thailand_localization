@@ -526,7 +526,7 @@ msgstr "คอลัมน์หลังปรับปรุง"
 
 #. Option for the 'Filing Timeliness' (Select) field in DocType 'PP30 Filing'
 #: erpnext_thailand_localization/thai_vat/doctype/pp30_filing/pp30_filing.json:601
-msgid "After Deadline"
+msgid "Late Filing"
 msgstr "เกินกำหนดเวลา"
 
 #. Label of the after_tax_base (Currency) field in DocType 'PP30 Adjustment'
@@ -4651,7 +4651,7 @@ msgstr ""
 
 #. Option for the 'Filing Timeliness' (Select) field in DocType 'PP30 Filing'
 #: erpnext_thailand_localization/thai_vat/doctype/pp30_filing/pp30_filing.json:601
-msgid "Within Deadline"
+msgid "On-time Filing"
 msgstr "ภายในกำหนดเวลา"
 
 #. Option for the 'Reason' (Select) field in DocType 'PP30 Adjustment'
