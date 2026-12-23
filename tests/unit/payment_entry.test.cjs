@@ -162,7 +162,9 @@ test("recalculation updates cash and preserves unrelated deductions and manual o
   assert.equal(doc.paid_amount, 9975);
   assert.equal(doc.received_amount, 9975);
   assert.equal(doc.base_paid_amount, 9975);
-  assert.equal(doc.deductions[0], manual);
-  assert.equal(doc.deductions[1].custom_tax_rate, 5);
+  assert.equal(doc.deductions[0], old);
+  assert.equal(doc.deductions[1], manual);
+  assert.equal(old.custom_tax_rate, 5);
+  assert.equal(old.amount, -525);
   assert.equal(doc.deductions.length, 3);
 });

@@ -190,12 +190,23 @@ frappe.ui.form.on("Payment Entry", {
 			);
 
 		for (const row of [...(frm.doc.deductions || [])]) {
-			if (row.custom_is_withholding_tax_entry || row.custom_is_payer_borne_tax) {
+			if (
+				(!recalculate && row.custom_is_withholding_tax_entry) ||
+				row.custom_is_payer_borne_tax
+			) {
 				frappe.model.clear_doc(row.doctype, row.name);
 			}
 		}
 		for (const deduction of deductions) {
-			frm.add_child("deductions", deduction);
+			const existing =
+				recalculate && deduction.custom_is_withholding_tax_entry
+					? (frm.doc.deductions || []).find((row) => row.name === deduction.name)
+					: null;
+			if (existing) {
+				Object.assign(existing, deduction);
+			} else {
+				frm.add_child("deductions", deduction);
+			}
 		}
 
 		const tax_difference = new_tax - old_tax;
