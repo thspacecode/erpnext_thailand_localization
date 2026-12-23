@@ -9,8 +9,11 @@ from erpnext_thailand_localization.thai_wht.service.pnd_filing import (
 	get_income_type_pnd,
 )
 from erpnext_thailand_localization.thai_wht.service.withholding_tax import (
+	calculate_tax_payment,
 	get_payer_borne_tax_deductions,
 	get_reference_withholding_tax_deductions,
+	get_thai_withholding_tax_category,
+	get_withholding_tax_account,
 )
 from erpnext_thailand_localization.types import Json
 
@@ -29,23 +32,7 @@ if TYPE_CHECKING:
 def get_withholding_tax_from_references(
 	doc: "str | Json[PaymentEntry]",
 ) -> list["Json[PaymentEntryDeduction]"]:
-	payment_entry = frappe.get_doc(frappe.parse_json(doc))
-	if payment_entry.doctype != "Payment Entry":
-		frappe.throw(_("Only Payment Entry documents are supported."))
-	if payment_entry.docstatus != 0:
-		frappe.throw(_("Withholding tax can only be fetched for a draft Payment Entry."))
-	if payment_entry.payment_type not in ("Pay", "Receive"):
-		frappe.throw(_("Withholding tax is not supported for Internal Transfer."))
-
-	expected_party_type = "Customer" if payment_entry.payment_type == "Receive" else "Supplier"
-	if payment_entry.party_type != expected_party_type or not payment_entry.party:
-		frappe.throw(
-			_("Payment Type {0} requires Party Type {1} to fetch withholding tax.").format(
-				_(payment_entry.payment_type), _(expected_party_type)
-			)
-		)
-	if not payment_entry.has_permission("write"):
-		frappe.throw(_("You do not have permission to edit this Payment Entry."), frappe.PermissionError)
+	payment_entry = get_editable_payment_entry(doc)
 
 	reference_doctypes = (
 		("Sales Invoice", "Sales Order")
@@ -78,6 +65,73 @@ def get_withholding_tax_from_references(
 			)
 		deductions.extend(get_reference_withholding_tax_deductions(payment_entry, reference_document))
 
+	return deductions + get_payer_borne_tax_deductions(payment_entry, deductions)
+
+
+def get_editable_payment_entry(doc):
+	payment_entry = frappe.get_doc(frappe.parse_json(doc))
+	if payment_entry.doctype != "Payment Entry":
+		frappe.throw(_("Only Payment Entry documents are supported."))
+	if payment_entry.docstatus != 0:
+		frappe.throw(_("Withholding tax can only be fetched for a draft Payment Entry."))
+	if payment_entry.payment_type not in ("Pay", "Receive"):
+		frappe.throw(_("Withholding tax is not supported for Internal Transfer."))
+
+	expected_party_type = "Customer" if payment_entry.payment_type == "Receive" else "Supplier"
+	if payment_entry.party_type != expected_party_type or not payment_entry.party:
+		frappe.throw(
+			_("Payment Type {0} requires Party Type {1} to fetch withholding tax.").format(
+				_(payment_entry.payment_type), _(expected_party_type)
+			)
+		)
+	if not payment_entry.has_permission("write"):
+		frappe.throw(_("You do not have permission to edit this Payment Entry."), frappe.PermissionError)
+
+	return payment_entry
+
+
+@frappe.whitelist()
+def recalculate_withholding_tax(doc: "str | Json[PaymentEntry]") -> list["Json[PaymentEntryDeduction]"]:
+	"""Recalculate draft WHT from payment overrides, without fetching source defaults."""
+	payment_entry = get_editable_payment_entry(doc)
+	condition = payment_entry.get("custom_tax_payment_condition") or "Withheld"
+	category = get_thai_withholding_tax_category(
+		payment_entry.party_type, payment_entry.party, payment_entry.company
+	)
+	deductions = []
+	for row in payment_entry.deductions:
+		if not row.get("custom_is_withholding_tax_entry"):
+			continue
+		if not row.custom_income_type:
+			frappe.throw(_("Please select an Income Type for each withholding tax row."))
+		frappe.get_doc("Thai Withholding Tax Income Type", row.custom_income_type).check_permission("read")
+		agreed = row.get("custom_agreed_income")
+		if agreed is None or (
+			not agreed and (row.get("custom_tax_payment_condition") or "Withheld") == "Withheld"
+		):
+			agreed = row.custom_base_amount
+		result = calculate_tax_payment(
+			agreed, row.custom_tax_rate, condition, payment_entry.precision("amount", "deductions")
+		)
+		row.update(
+			dict(
+				account=get_withholding_tax_account(
+					payment_entry.company,
+					"Purchase Invoice" if payment_entry.payment_type == "Pay" else "Sales Invoice",
+					row.custom_income_type,
+					category,
+				),
+				amount=result.wht_amount * (-1 if payment_entry.payment_type == "Pay" else 1),
+				custom_base_amount=result.taxable_income,
+				custom_agreed_income=result.agreed_income,
+				custom_payer_borne_tax=result.payer_borne_tax,
+				custom_tax_payment_condition=condition,
+				description=_("Thai Withholding Tax: {0} ({1}%)").format(
+					row.custom_income_type, row.custom_tax_rate
+				),
+			)
+		)
+		deductions.append(row.as_dict())
 	return deductions + get_payer_borne_tax_deductions(payment_entry, deductions)
 
 

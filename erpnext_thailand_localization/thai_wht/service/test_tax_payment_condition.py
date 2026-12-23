@@ -11,12 +11,16 @@ from erpnext_thailand_localization.thai_wht.override_whitelist_method.get_paymen
 	get_payment_entry,
 )
 from erpnext_thailand_localization.thai_wht.service import test_payment_entry, test_rdprep_export
-from erpnext_thailand_localization.thai_wht.service.payment_entry import get_withholding_tax_from_references
+from erpnext_thailand_localization.thai_wht.service.payment_entry import (
+	get_withholding_tax_from_references,
+	recalculate_withholding_tax,
+)
 from erpnext_thailand_localization.thai_wht.service.rdprep_export import build_rdprep_text
 from erpnext_thailand_localization.thai_wht.service.withholding_tax import (
 	calculate_tax_payment,
 	get_payer_borne_tax_deductions,
 	get_withholding_cash_adjustment,
+	get_withholding_tax_account,
 )
 
 
@@ -123,6 +127,92 @@ class TestTaxPaymentAccounting(ERPNextThaiTestSuite):
 				)
 				payment.cancel()
 				self.assertEqual(frappe.db.get_value("Purchase WHT Entry", item.parent, "docstatus"), 2)
+
+	def test_recalculate_withholding_tax(self):
+		"""Preserve payment overrides, aggregate three contributions, and persist a valid payment."""
+		# Arrange: Three source-linked deductions share one payment and one expense account.
+		case = test_payment_entry.TestBuyingPaymentEntry()
+		invoice = case.make_invoice(case.supplier, "OVERRIDE", case.item_code, 10000)
+		bank = frappe.get_cached_value("Company", invoice.company, "default_cash_account")
+		payment = get_payment_entry(invoice.doctype, invoice.name, bank_account=bank)
+		gross_cash = payment.paid_amount + get_withholding_cash_adjustment(payment.deductions)
+		frappe.db.set_value(
+			"Company",
+			invoice.company,
+			"custom_payer_borne_wht_expense_account",
+			invoice.items[0].expense_account,
+		)
+		frappe.clear_document_cache("Company", invoice.company)
+		original_item_rate = frappe.get_cached_value(
+			"Item", case.item_code, "custom_thai_withholding_tax_rate"
+		)
+		original = payment.deductions[0].as_dict()
+		payment.set("deductions", [])
+		for agreed in (2000, 3000, 5000):
+			row = payment.append("deductions", dict(original, name=None))
+			row.custom_agreed_income = agreed
+			row.custom_income_type = test_payment_entry.TestSellingPaymentEntry.income_type
+			row.custom_tax_rate = 5
+		payment.custom_tax_payment_condition = "Payer Bears Tax One Time"
+		# Act: Recalculate from the overrides, not from the original 3% source item.
+		rows = recalculate_withholding_tax(payment.as_dict())
+		self.assertEqual(len(rows), 4)
+		self.assertEqual([row["amount"] for row in rows], [-105, -157.5, -262.5, 500])
+		self.assertEqual([row["custom_base_amount"] for row in rows[:3]], [2100, 3150, 5250])
+		self.assertTrue(rows[3]["custom_is_payer_borne_tax"])
+		self.assertTrue(all(row["custom_tax_rate"] == 5 for row in rows[:3]))
+		self.assertTrue(
+			all(
+				row["custom_income_type"] == test_payment_entry.TestSellingPaymentEntry.income_type
+				for row in rows[:3]
+			)
+		)
+		# Assert: The new income type selects its PND account and source links remain intact.
+		account = get_withholding_tax_account(
+			invoice.company,
+			invoice.doctype,
+			test_payment_entry.TestSellingPaymentEntry.income_type,
+			frappe.get_cached_value("Supplier", case.supplier, "custom_thai_withholding_tax_category"),
+		)
+		self.assertTrue(all(row["account"] == account for row in rows[:3]))
+		self.assertTrue(all(row["custom_reference_document"] == invoice.name for row in rows[:3]))
+		payment.set("deductions", rows)
+		payment.paid_amount = payment.received_amount = gross_cash - get_withholding_cash_adjustment(rows)
+		payment.reference_no = "OVERRIDE"
+		payment.reference_date = payment.posting_date
+		payment.insert()
+		self.assertEqual(payment.difference_amount, 0)
+		# Act and assert: Changing the condition keeps the manual rate and removes the adjustment.
+		payment.custom_tax_payment_condition = "Withheld"
+		rows = recalculate_withholding_tax(payment.as_dict())
+		self.assertEqual(len(rows), 3)
+		self.assertEqual([row["amount"] for row in rows], [-100, -150, -250])
+		self.assertTrue(all(row["custom_tax_rate"] == 5 for row in rows))
+		self.assertEqual(
+			frappe.get_cached_value("Item", case.item_code, "custom_thai_withholding_tax_rate"),
+			original_item_rate,
+		)
+
+	def test_recalculate_withholding_tax_receipt(self):
+		"""Use the overridden receipt rate and reject invalid rates and submitted documents."""
+		# Arrange: The source rent item defaults to 5%; this receipt uses 3%.
+		case = test_payment_entry.TestSellingPaymentEntry()
+		invoice = case.make_invoice(case.customer, "OVERRIDE-RECEIPT", case.item_code, 10000)
+		bank = frappe.get_cached_value("Company", invoice.company, "default_cash_account")
+		payment = get_payment_entry(invoice.doctype, invoice.name, bank_account=bank)
+		payment.deductions[0].custom_tax_rate = 3
+		# Act and assert: Receipts use a positive WHT deduction, with no payer adjustment.
+		rows = recalculate_withholding_tax(payment.as_dict())
+		self.assertEqual(len(rows), 1)
+		self.assertEqual(rows[0]["amount"], 300)
+		self.assertEqual(rows[0]["custom_tax_rate"], 3)
+		payment.deductions[0].custom_tax_rate = -1
+		with self.assertRaisesRegex(frappe.ValidationError, "Tax rate is not valid"):
+			recalculate_withholding_tax(payment.as_dict())
+		payment.deductions[0].custom_tax_rate = 3
+		payment.docstatus = 1
+		with self.assertRaisesRegex(frappe.ValidationError, "draft Payment Entry"):
+			recalculate_withholding_tax(payment.as_dict())
 
 	def test_get_withholding_tax_from_references(self):
 		"""Keep partial payments proportional and reject a stale condition on save."""

@@ -80,7 +80,7 @@ frappe.ui.form.on("Payment Entry", {
 			frm.doc.docstatus === 0 &&
 			(frm.doc.deductions || []).some((row) => row.custom_is_withholding_tax_entry)
 		) {
-			await frm.events.get_withholding_tax_from_references(frm, true);
+			await frm.events.recalculate_withholding_tax(frm);
 		}
 	},
 
@@ -132,12 +132,17 @@ frappe.ui.form.on("Payment Entry", {
 		});
 	},
 
-	async get_withholding_tax_from_references(frm, automatic = false) {
+	async recalculate_withholding_tax(frm) {
+		if (frm.doc.docstatus !== 0) return;
+		await frm.events.get_withholding_tax_from_references(frm, true);
+	},
+
+	async get_withholding_tax_from_references(frm, recalculate = false) {
 		const has_existing_withholding_tax = (frm.doc.deductions || []).some(
 			(row) => row.custom_is_withholding_tax_entry
 		);
 
-		if (has_existing_withholding_tax && !automatic) {
+		if (has_existing_withholding_tax && !recalculate) {
 			const should_override = await new Promise((resolve) => {
 				frappe.confirm(
 					__(
@@ -153,15 +158,21 @@ frappe.ui.form.on("Payment Entry", {
 			}
 		}
 
-		const requested_condition = frm.doc.custom_tax_payment_condition;
+		const requested_values = JSON.stringify(frm.doc);
+		const request_id = (frm.wht_request_id || 0) + 1;
+		frm.wht_request_id = request_id;
 		const { message: deductions = [] } = await frappe.call({
-			method: "erpnext_thailand_localization.thai_wht.service.payment_entry.get_withholding_tax_from_references",
+			method: recalculate
+				? "erpnext_thailand_localization.thai_wht.service.payment_entry.recalculate_withholding_tax"
+				: "erpnext_thailand_localization.thai_wht.service.payment_entry.get_withholding_tax_from_references",
 			args: { doc: frm.doc },
 			freeze: true,
 			freeze_message: __("Getting Withholding Tax from References..."),
 		});
 
-		if (frm.doc.custom_tax_payment_condition !== requested_condition) return;
+		if (frm.wht_request_id !== request_id || JSON.stringify(frm.doc) !== requested_values) {
+			return;
+		}
 
 		const old_tax = (frm.doc.deductions || [])
 			.filter((row) => row.custom_is_withholding_tax_entry)
@@ -209,9 +220,10 @@ frappe.ui.form.on("Payment Entry", {
 		frm.refresh_fields();
 		frm.dirty();
 
-		if (deductions.length) {
+		const wht_count = deductions.filter((row) => row.custom_is_withholding_tax_entry).length;
+		if (wht_count) {
 			frappe.show_alert({
-				message: __("Added {0} withholding tax deduction row(s).", [deductions.length]),
+				message: __("Added {0} withholding tax deduction row(s).", [wht_count]),
 				indicator: "green",
 			});
 		} else {
@@ -221,6 +233,16 @@ frappe.ui.form.on("Payment Entry", {
 });
 
 frappe.ui.form.on("Payment Entry Deduction", {
+	async custom_income_type(frm, cdt, cdn) {
+		if (locals[cdt][cdn].custom_is_withholding_tax_entry) {
+			await frm.events.recalculate_withholding_tax(frm);
+		}
+	},
+	async custom_tax_rate(frm, cdt, cdn) {
+		if (locals[cdt][cdn].custom_is_withholding_tax_entry) {
+			await frm.events.recalculate_withholding_tax(frm);
+		}
+	},
 	form_render(frm, cdt, cdn) {
 		const grid_row = frm.fields_dict.deductions.grid.grid_rows_by_docname[cdn];
 		if (grid_row) frm.events.lock_payer_borne_tax_row(frm, grid_row);
