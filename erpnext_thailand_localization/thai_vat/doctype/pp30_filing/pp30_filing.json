@@ -94,7 +94,8 @@
   "remarks",
   "others_section",
   "amended_from",
-  "connections_tab"
+  "connections_tab",
+  "pending_payment_journal_entry"
  ],
  "fields": [
   {
@@ -157,7 +158,7 @@
   },
   {
    "fieldname": "tax_year",
-   "fieldtype": "Int",
+   "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Tax Year (Buddhist Era)",
    "reqd": 1
@@ -178,12 +179,15 @@
    "default": "Today",
    "fieldname": "filing_date",
    "fieldtype": "Date",
-   "label": "Filing Date"
+   "label": "Filing Date",
+   "reqd": 1
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "reference_no",
    "fieldtype": "Data",
-   "label": "Filing Reference No"
+   "label": "Filing Reference No",
+   "read_only_depends_on": "eval:!!doc.reference_no && !doc.__unsaved"
   },
   {
    "fieldname": "amounts_tab",
@@ -600,6 +604,7 @@
    "fieldname": "filing_timeliness",
    "fieldtype": "Select",
    "label": "Filing Timeliness",
+   "mandatory_depends_on": "eval:doc.filing_type == \"Regular Filing\"",
    "options": "\nWithin Deadline\nAfter Deadline"
   },
   {
@@ -675,6 +680,16 @@
    "fieldname": "filing_notes",
    "fieldtype": "Small Text",
    "label": "Filing Notes"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "pending_payment_journal_entry",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Pending Payment Journal Entry",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -682,7 +697,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-22 16:28:50.165433",
+ "modified": "2026-12-23 10:22:25.448875",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "PP30 Filing",

@@ -7,6 +7,7 @@ from frappe.contacts.doctype.address.address import get_default_address
 from frappe.model.document import Document
 from frappe.utils import cint, flt, get_first_day, getdate
 
+from erpnext_thailand_localization.service.monthly_filing import validate_filing_details
 from erpnext_thailand_localization.service.utils import (
 	normalize_branch_code,
 	normalize_digits,
@@ -24,6 +25,7 @@ class PNDFiling(Document):
 	rows_per_attachment_page = 6
 
 	def validate(self) -> None:
+		validate_filing_details(self)
 		pnd_payment.validate_payment_link(self)
 		pnd_status.validate_completion_fields(self)
 		self.normalize_period()
@@ -42,6 +44,7 @@ class PNDFiling(Document):
 		self.validate_duplicate_sources()
 
 	def before_update_after_submit(self):
+		validate_filing_details(self)
 		previous = self.get_doc_before_save()
 		if previous and previous.filed_date != self.filed_date:
 			frappe.throw(_("Cancel and amend the filing to change its posted Filed Date."))

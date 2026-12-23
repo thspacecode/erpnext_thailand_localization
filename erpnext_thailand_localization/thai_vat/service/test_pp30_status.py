@@ -15,6 +15,7 @@ class TestPP30Status(TestCase):
 			name=frappe.generate_hash(length=10),
 			docstatus=1,
 			filing_date=nowdate(),
+			reference_no="RD-TEST",
 			vat_payable=0,
 			total_payable=0,
 			filing_status="Submitted",

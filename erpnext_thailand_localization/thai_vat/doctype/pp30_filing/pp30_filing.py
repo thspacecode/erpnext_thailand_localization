@@ -7,11 +7,13 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint
 
+from erpnext_thailand_localization.service.monthly_filing import validate_filing_details
 from erpnext_thailand_localization.thai_vat.service import pp30_payment, pp30_status
 
 
 class PP30Filing(Document):
 	def before_update_after_submit(self):
+		validate_filing_details(self)
 		pp30_payment.validate_payment_link(self)
 		pp30_status.validate_completion_fields(self)
 
@@ -56,7 +58,7 @@ class PP30Filing(Document):
 		excess_vat: DF.Currency
 		excess_vat_before_credit: DF.Currency
 		exempt_sales: DF.Currency
-		filing_date: DF.Date | None
+		filing_date: DF.Date
 		filing_notes: DF.SmallText | None
 		filing_status: DF.Literal[
 			"Draft", "Submitted", "Complete (Paid)", "Complete (No-Payment)", "Cancelled"
@@ -72,6 +74,7 @@ class PP30Filing(Document):
 		output_vat: DF.Currency
 		payment_journal_entry: DF.Link | None
 		penalty: DF.Currency
+		pending_payment_journal_entry: DF.Link | None
 		purchase_amount: DF.Currency
 		purchase_entries: DF.Table[PP30PurchaseEntry]
 		purchase_vat_adjustment: DF.Table[PP30Adjustment]
@@ -88,7 +91,7 @@ class PP30Filing(Document):
 		surcharge: DF.Currency
 		tax_id: DF.Data
 		tax_month: DF.Literal["", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"]
-		tax_year: DF.Int
+		tax_year: DF.Data
 		taxable_sales: DF.Currency
 		taxpayer_name: DF.Data
 		total_excess: DF.Currency
@@ -100,6 +103,8 @@ class PP30Filing(Document):
 	# end: auto-generated types
 
 	def validate(self):
+		pp30_payment.validate_payment_link(self)
+		validate_filing_details(self)
 		pp30_status.validate_completion_fields(self)
 		self.filing_status = pp30_status.get_status(self)
 		if self.use_branch_totals:
@@ -260,7 +265,7 @@ class PP30Filing(Document):
 			or len(self.tax_id) != 13
 		):
 			frappe.throw(_("Tax ID must contain exactly 13 digits."))
-		if not 2400 <= self.tax_year <= 2999:
+		if not str(self.tax_year).isdigit() or not 2400 <= cint(self.tax_year) <= 2999:
 			frappe.throw(_("Tax Year must be a Buddhist Era year between 2400 and 2999."))
 		self.validate_branch_number(self.branch_no)
 

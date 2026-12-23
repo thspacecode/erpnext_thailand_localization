@@ -13,6 +13,7 @@ class JournalEntryWHTMixin(DocumentMixin):
 
 	def on_submit(self):
 		super().on_submit()
+		pnd_payment.update_payment_link(self)
 		pnd_payment.update_payment_status(self)
 		pnd_status.update_payment_status(self)
 
