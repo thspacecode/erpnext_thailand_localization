@@ -269,3 +269,24 @@ before_tests = "erpnext_thailand_localization.migrate.before_tests"
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
+
+entry_status_handler = "erpnext_thailand_localization.service.entry_filing.set_entry_status"
+filing_entries_handler = "erpnext_thailand_localization.service.entry_filing.update_linked_entries"
+doc_events = {
+	**{
+		doctype: {
+			"before_validate": entry_status_handler,
+			"before_update_after_submit": entry_status_handler,
+			"on_change": "erpnext_thailand_localization.service.entry_filing.refresh_entry_status",
+		}
+		for doctype in ("Sales VAT Entry", "Purchase VAT Entry", "Purchase WHT Entry")
+	},
+	**{
+		doctype: {
+			"on_update": filing_entries_handler,
+			"on_update_after_submit": filing_entries_handler,
+			"on_trash": filing_entries_handler,
+		}
+		for doctype in ("PP30 Filing", "PND3 Filing", "PND53 Filing")
+	},
+}

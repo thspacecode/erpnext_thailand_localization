@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.contacts.doctype.address.address import get_default_address
 from frappe.model.document import Document
-from frappe.utils import cint, flt, get_first_day, getdate
+from frappe.utils import add_months, cint, flt, get_first_day, getdate, today
 
 from erpnext_thailand_localization.service.monthly_filing import validate_filing_details
 from erpnext_thailand_localization.service.utils import (
@@ -82,6 +82,8 @@ class PNDFiling(Document):
 
 	def normalize_period(self) -> None:
 		"""Derive the internal Gregorian date from the PP30-style Buddhist year and month."""
+		if not self.tax_year and not self.tax_month and not self.tax_period:
+			self.tax_period = get_first_day(add_months(today(), -1))
 		if not self.tax_year and not self.tax_month and self.tax_period:
 			period = get_first_day(getdate(self.tax_period))
 			self.tax_year = period.year + 543

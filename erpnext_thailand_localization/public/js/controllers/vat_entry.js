@@ -9,6 +9,10 @@ erpnext_thailand_localization.VATEntryController = class VATEntryController exte
 		}));
 	}
 
+	refresh() {
+		erpnext_thailand_localization.entry_filing.set_indicator(this.frm);
+	}
+
 	vat_details() {
 		this.update_totals();
 	}

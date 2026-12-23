@@ -343,7 +343,8 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 
 	set_default_tax_period() {
 		const frm = this.frm;
-		const period = frm.doc.tax_period || frappe.datetime.month_start();
+		const period =
+			frm.doc.tax_period || frappe.datetime.add_months(frappe.datetime.month_start(), -1);
 		const [year, month] = period.split("-");
 		const values = {};
 		if (!frm.doc.tax_year) values.tax_year = Number(year) + 543;

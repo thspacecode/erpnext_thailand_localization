@@ -29,7 +29,14 @@ def get_filings(doctype: str, name: str) -> list[dict]:
 	for filters, action in queries:
 		rows = frappe.qb.get_query(
 			"PP30 Filing",
-			fields=["name", "tax_month", "tax_year", "filing_type", "additional_filing_number"],
+			fields=[
+				"name",
+				"filing_title",
+				"tax_month",
+				"tax_year",
+				"filing_type",
+				"additional_filing_number",
+			],
 			filters=filters,
 			distinct=True,
 			ignore_permissions=False,

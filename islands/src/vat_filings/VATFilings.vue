@@ -117,7 +117,7 @@ function open_filing(event, name) {
 								:href="filing_link(row.name)"
 								class="truncate text-base text-ink-gray-8 hover:underline focus-visible:underline"
 								@click="open_filing($event, row.name)"
-								>{{ row.name }}</a
+								>{{ row.filing_title || row.name }}</a
 							>
 							<Badge
 								:theme="row.filing_type === 'Additional Filing' ? 'amber' : 'blue'"

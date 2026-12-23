@@ -31,6 +31,7 @@ class PurchaseWHTEntry(WHTEntryController):
 		amended_from: DF.Link | None
 		company: DF.Link
 		company_currency: DF.Link
+		filing_status: DF.Literal["Submitted", "Filed"]
 		items: DF.Table[WithholdingTaxEntryItem]
 		naming_series: DF.Literal["PWHT-.YYYY.-.#####"]
 		payment_date: DF.Date

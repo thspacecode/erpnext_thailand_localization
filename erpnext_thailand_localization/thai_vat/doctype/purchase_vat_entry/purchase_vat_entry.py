@@ -34,6 +34,7 @@ class PurchaseVATEntry(VATEntryController):
 		company_tax_address: DF.Link | None
 		conversion_cost_center: DF.Link | None
 		expense_allowed: DF.Check
+		filing_status: DF.Literal["Submitted", "Filed", "Non-Deductible"]
 		naming_series: DF.Literal["PVAT-.YYYY.-.#####"]
 		non_deductible: DF.Check
 		party: DF.Link
