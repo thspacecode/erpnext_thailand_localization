@@ -1,5 +1,10 @@
 frappe.ui.form.on("Payment Entry", {
 	setup(frm) {
+		$(frm.wrapper).on("grid-row-render", (event, grid_row) => {
+			if (grid_row.grid.df.fieldname === "deductions") {
+				frm.events.lock_payer_borne_tax_row(frm, grid_row);
+			}
+		});
 		frm.make_methods = {
 			...(frm.make_methods || {}),
 			"Sales WHT Entry": () => frm.trigger("open_sales_withholding_tax_entry"),
@@ -70,11 +75,22 @@ frappe.ui.form.on("Payment Entry", {
 		frm.trigger("add_sales_withholding_tax_entry_button");
 	},
 
-	custom_tax_payment_condition(frm) {
-		if ((frm.doc.deductions || []).some((row) => row.custom_is_withholding_tax_entry)) {
-			frappe.msgprint(
-				__("Get Withholding Tax from References again to apply the new condition.")
-			);
+	async custom_tax_payment_condition(frm) {
+		if (
+			frm.doc.docstatus === 0 &&
+			(frm.doc.deductions || []).some((row) => row.custom_is_withholding_tax_entry)
+		) {
+			await frm.events.get_withholding_tax_from_references(frm, true);
+		}
+	},
+
+	lock_payer_borne_tax_row(frm, grid_row) {
+		if (!grid_row.doc.custom_is_payer_borne_tax) return;
+		for (const df of grid_row.docfields) {
+			if (!frappe.model.no_value_type.includes(df.fieldtype)) {
+				df.read_only = 1;
+				grid_row.toggle_editable(df.fieldname, false);
+			}
 		}
 	},
 
@@ -116,12 +132,12 @@ frappe.ui.form.on("Payment Entry", {
 		});
 	},
 
-	async get_withholding_tax_from_references(frm) {
+	async get_withholding_tax_from_references(frm, automatic = false) {
 		const has_existing_withholding_tax = (frm.doc.deductions || []).some(
 			(row) => row.custom_is_withholding_tax_entry
 		);
 
-		if (has_existing_withholding_tax) {
+		if (has_existing_withholding_tax && !automatic) {
 			const should_override = await new Promise((resolve) => {
 				frappe.confirm(
 					__(
@@ -137,12 +153,15 @@ frappe.ui.form.on("Payment Entry", {
 			}
 		}
 
+		const requested_condition = frm.doc.custom_tax_payment_condition;
 		const { message: deductions = [] } = await frappe.call({
 			method: "erpnext_thailand_localization.thai_wht.service.payment_entry.get_withholding_tax_from_references",
 			args: { doc: frm.doc },
 			freeze: true,
 			freeze_message: __("Getting Withholding Tax from References..."),
 		});
+
+		if (frm.doc.custom_tax_payment_condition !== requested_condition) return;
 
 		const old_tax = (frm.doc.deductions || [])
 			.filter((row) => row.custom_is_withholding_tax_entry)
@@ -197,6 +216,22 @@ frappe.ui.form.on("Payment Entry", {
 			});
 		} else {
 			frappe.msgprint(__("No withholding tax was found in the selected references."));
+		}
+	},
+});
+
+frappe.ui.form.on("Payment Entry Deduction", {
+	form_render(frm, cdt, cdn) {
+		const grid_row = frm.fields_dict.deductions.grid.grid_rows_by_docname[cdn];
+		if (grid_row) frm.events.lock_payer_borne_tax_row(frm, grid_row);
+	},
+	before_deductions_remove(frm, cdt, cdn) {
+		if (locals[cdt][cdn].custom_is_payer_borne_tax) {
+			frappe.throw(
+				__(
+					"Payer-borne tax rows are calculated automatically. Change the tax payment condition instead."
+				)
+			);
 		}
 	},
 });
