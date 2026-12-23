@@ -14,7 +14,12 @@ from erpnext_thailand_localization.service.utils import (
 	validate_branch_code,
 	validate_tax_id,
 )
-from erpnext_thailand_localization.thai_wht.service import pnd_ledger, pnd_payment, pnd_status
+from erpnext_thailand_localization.thai_wht.service import (
+	pnd_adjustment_accounting,
+	pnd_ledger,
+	pnd_payment,
+	pnd_status,
+)
 from erpnext_thailand_localization.thai_wht.service.pnd_filing import get_income_type_pnd
 
 
@@ -26,6 +31,7 @@ class PNDFiling(Document):
 
 	def validate(self) -> None:
 		validate_filing_details(self)
+		pnd_adjustment_accounting.validate_accounting(self)
 		pnd_payment.validate_payment_link(self)
 		pnd_status.validate_completion_fields(self)
 		self.normalize_period()
@@ -38,6 +44,7 @@ class PNDFiling(Document):
 		self.filing_status = pnd_status.get_status(self)
 
 	def before_submit(self) -> None:
+		pnd_adjustment_accounting.validate_accounting(self, require_entry=True)
 		self.validate_original_filing()
 		self.validate_required_tax_data()
 		self.validate_sources()
@@ -52,11 +59,17 @@ class PNDFiling(Document):
 		pnd_status.validate_completion_fields(self)
 
 	def on_submit(self):
-		pnd_ledger.post_gl_entries(self)
+		if self.filing_type == "Regular Filing":
+			pnd_ledger.post_gl_entries(self)
 		pnd_status.update_status(self)
 
 	def on_cancel(self):
-		pnd_ledger.cancel_gl_entries(self)
+		if self.filing_type == "Regular Filing":
+			pnd_ledger.cancel_gl_entries(self)
+		elif self.adjustment_journal_entry:
+			journal = frappe.get_doc("Journal Entry", self.adjustment_journal_entry, for_update=True)
+			if journal.docstatus == 1:
+				journal.cancel()
 		pnd_status.update_status(self)
 
 	def before_cancel(self):

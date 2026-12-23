@@ -21,6 +21,7 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		const frm = this.frm;
 		erpnext_thailand_localization.monthly_filing.lock_reference(frm);
 		this.add_payment_button();
+		this.add_adjustment_ledger_button();
 		this.add_accounting_ledger_button();
 		this.add_completion_actions();
 		this.set_status_indicator();
@@ -84,17 +85,38 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 		}
 	}
 
+	add_adjustment_ledger_button() {
+		const frm = this.frm;
+		if (frm.is_new() || frm.doc.docstatus !== 0 || frm.doc.filing_type !== "Additional Filing")
+			return;
+		frm.add_custom_button(__("Make Additional Filing Ledger"), async () => {
+			if (frm.is_dirty()) await frm.save();
+			const { message } = await frappe.call({
+				method: "erpnext_thailand_localization.thai_wht.service.pnd_adjustment_accounting.make_adjustment_journal",
+				args: { filing_doctype: frm.doctype, source_name: frm.doc.name },
+			});
+			await frm.reload_doc();
+			const [journal] = frappe.model.sync(message);
+			frappe.set_route("Form", journal.doctype, journal.name);
+		});
+	}
+
 	add_accounting_ledger_button() {
 		const frm = this.frm;
 		if (frm.is_new() || frm.doc.docstatus === 0) return;
 		frm.add_custom_button(
 			__("Accounting Ledger"),
 			() => {
+				const additional = frm.doc.filing_type === "Additional Filing";
+				if (additional && !frm.doc.adjustment_journal_entry) {
+					frappe.msgprint(__("This filing has no accounting entry."));
+					return;
+				}
 				frappe.route_options = {
 					company: frm.doc.company,
-					voucher_no: frm.doc.name,
-					from_date: frm.doc.filed_date,
-					to_date: frm.doc.filed_date,
+					voucher_no: additional ? frm.doc.adjustment_journal_entry : frm.doc.name,
+					from_date: additional ? "" : frm.doc.filed_date,
+					to_date: additional ? "" : frm.doc.filed_date,
 					categorize_by: "",
 					show_cancelled_entries: frm.doc.docstatus === 2,
 				};
@@ -291,6 +313,9 @@ erpnext_thailand_localization.PNDFilingController = class PNDFilingController ex
 	}
 
 	set_queries() {
+		this.frm.set_query("adjustment_journal_entry", () => ({
+			filters: { company: this.frm.doc.company, docstatus: 1 },
+		}));
 		const frm = this.frm;
 		frm.set_query("original_filing", () => ({
 			filters: {

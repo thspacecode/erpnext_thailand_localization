@@ -52,6 +52,11 @@
   "company_postal_code",
   "additional_filing_section",
   "original_filing",
+  "adjustment_accounting_section",
+  "adjustment_journal_entry",
+  "adjustment_accounting_column",
+  "adjustment_without_accounting_entry",
+  "no_accounting_entry_reason",
   "items_section",
   "get_purchase_wht_entry",
   "items",
@@ -526,6 +531,35 @@
    "no_copy": 1,
    "options": "Journal Entry",
    "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.filing_type === \"Additional Filing\"",
+   "fieldname": "adjustment_accounting_section",
+   "fieldtype": "Section Break",
+   "label": "Additional Filing Accounting"
+  },
+  {
+   "fieldname": "adjustment_journal_entry",
+   "fieldtype": "Link",
+   "label": "Adjustment Journal Entry",
+   "options": "Journal Entry"
+  },
+  {
+   "fieldname": "adjustment_accounting_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "adjustment_without_accounting_entry",
+   "fieldtype": "Check",
+   "label": "Adjustment Without Accounting Entry"
+  },
+  {
+   "depends_on": "adjustment_without_accounting_entry",
+   "fieldname": "no_accounting_entry_reason",
+   "fieldtype": "Small Text",
+   "label": "No Accounting Entry Reason",
+   "mandatory_depends_on": "adjustment_without_accounting_entry"
   }
  ],
  "grid_page_length": 50,
@@ -533,7 +567,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-23 10:22:26.136367",
+ "modified": "2026-12-23 10:59:54.919288",
  "modified_by": "Administrator",
  "module": "Thai WHT",
  "name": "PND53 Filing",
