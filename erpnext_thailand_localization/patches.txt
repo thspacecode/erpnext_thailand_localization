@@ -1,3 +1,4 @@
 [pre_model_sync]
 
 [post_model_sync]
+erpnext_thailand_localization.patches.v16.set_tax_adjustment_reason
