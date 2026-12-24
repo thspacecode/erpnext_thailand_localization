@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
-from unittest.mock import patch
+from unittest import TestCase
+from unittest.mock import Mock, patch
 
 import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import (
@@ -18,6 +19,7 @@ from erpnext_thailand_localization.thai_wht.override_whitelist_method.get_paymen
 from erpnext_thailand_localization.thai_wht.service.withholding_tax import (
 	apply_thai_withholding_tax,
 	fetch_wht_detail,
+	get_reference_income_bases,
 	get_thai_withholding_tax_category,
 	get_wht_rate,
 )
@@ -414,3 +416,18 @@ class TestWithholdingTax(ERPNextThaiTestSuite):
 				}
 			],
 		)
+
+
+class TestIncomeBases(TestCase):
+	def test_get_reference_income_bases(self):
+		"""Preserve default bases and accept only mappings to the source's own items."""
+		source = frappe._dict(items=[frappe._dict(name="item-1", base_net_amount=100)])
+		self.assertEqual(get_reference_income_bases(source), {})
+		source.get_withholding_tax_income_bases = Mock(return_value={"item-1": 75})
+		self.assertEqual(get_reference_income_bases(source), {"item-1": 75})
+		source.get_withholding_tax_income_bases.return_value = []
+		with self.assertRaisesRegex(frappe.ValidationError, "item-to-amount mapping"):
+			get_reference_income_bases(source)
+		source.get_withholding_tax_income_bases.return_value = {"foreign-item": 75}
+		with self.assertRaisesRegex(frappe.ValidationError, "source document items"):
+			get_reference_income_bases(source)
