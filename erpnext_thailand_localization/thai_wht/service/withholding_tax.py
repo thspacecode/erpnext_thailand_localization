@@ -245,6 +245,20 @@ def get_payer_borne_tax_deductions(payment_entry, deductions):
 	]
 
 
+def get_reference_income_bases(reference_document: "ReferenceDocument") -> dict[str, float]:
+	"""Let the source controller adjust full-document bases before payment allocation."""
+	provider = getattr(reference_document, "get_withholding_tax_income_bases", None)
+	if provider is None:
+		return {}
+	bases = provider()
+	if not isinstance(bases, dict):
+		frappe.throw(_("Withholding tax income bases must be an item-to-amount mapping."))
+	items = {item.name for item in reference_document.get("items") or []}
+	if set(bases) - items:
+		frappe.throw(_("Withholding tax income bases must reference source document items."))
+	return bases
+
+
 def get_reference_withholding_tax_deductions(
 	payment_entry: "PaymentEntry",
 	reference_document: "ReferenceDocument",
@@ -268,12 +282,19 @@ def get_reference_withholding_tax_deductions(
 		"Company", payment_entry.company, "cost_center"
 	)
 	category = get_thai_withholding_tax_category(party_type, party, payment_entry.company)
+	income_bases = get_reference_income_bases(reference_document)
 	item_details = {}
 	deductions = []
 	sign = 1 if reference_document.doctype in ("Sales Invoice", "Sales Order") else -1
 
 	for item in reference_document.get("items") or []:
 		if not item.item_code:
+			continue
+		base_amount = flt(
+			flt(income_bases.get(item.name, item.base_net_amount)) * payment_ratio,
+			payment_entry.precision("amount", "deductions"),
+		)
+		if not base_amount:
 			continue
 
 		if item.item_code not in item_details:
@@ -297,10 +318,6 @@ def get_reference_withholding_tax_deductions(
 			)
 
 		rate = flt(detail.get("tax_rate"))
-		base_amount = flt(
-			flt(item.base_net_amount) * payment_ratio,
-			payment_entry.precision("amount", "deductions"),
-		)
 		if not income_type or rate <= 0 or not base_amount:
 			continue
 
