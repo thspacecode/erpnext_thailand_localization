@@ -49,7 +49,8 @@ Feature: Purchase credit and debit notes
     Then the current document is a submitted "Purchase Invoice"
     And field "Tax Adjustment Against" [fieldname=custom_tax_adjustment_against] is filled with remembered document "original-invoice"
     And the "Update Stock" [fieldname=update_stock] checkbox is cleared
-    And the "Is Return" [fieldname=is_return] checkbox is selected
+    And field "Is Return" [fieldname=is_return] is hidden
+    And document field "is_return" has numeric value 1
     And document field "return_against" is empty
     And field "Original Value" [fieldname=custom_tax_adjustment_original_value] has numeric value 1000
     And field "Corrected Value" [fieldname=custom_tax_adjustment_corrected_value] has numeric value 900
@@ -98,7 +99,8 @@ Feature: Purchase credit and debit notes
     Then the current document is a submitted "Purchase Invoice"
     And field "Tax Adjustment Against" [fieldname=custom_tax_adjustment_against] is filled with remembered document "original-invoice"
     And the "Update Stock" [fieldname=update_stock] checkbox is cleared
-    And the "Is Return" [fieldname=is_return] checkbox is cleared
+    And field "Is Return" [fieldname=is_return] is hidden
+    And document field "is_return" has numeric value 0
     And document field "return_against" is empty
     And field "Original Value" [fieldname=custom_tax_adjustment_original_value] has numeric value 1000
     And field "Corrected Value" [fieldname=custom_tax_adjustment_corrected_value] has numeric value 1100

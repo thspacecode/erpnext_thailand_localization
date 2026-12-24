@@ -9,13 +9,15 @@
 | custom_is_tax_adjustment_note | Check | is_return | 0 |
 | custom_tax_adjustment_against | Link | custom_tax_adjustment_column | 0 |
 | custom_tax_adjustment_column | Column Break | custom_tax_adjustment_reason_details | 0 |
-| custom_tax_adjustment_corrected_value | Currency | custom_tax_adjustment_original_value | 0 |
-| custom_tax_adjustment_original_value | Currency | custom_tax_adjustment_against | 0 |
+| custom_tax_adjustment_corrected_value | Currency | custom_tax_adjustment_values_column | 0 |
+| custom_tax_adjustment_original_value | Currency | custom_tax_adjustment_values_section | 0 |
 | custom_tax_adjustment_reason | Link | custom_tax_adjustment_type | 0 |
 | custom_tax_adjustment_reason_details | Small Text | custom_tax_adjustment_reason | 0 |
 | custom_tax_adjustment_section | Section Break | has_subcontracted | 0 |
 | custom_tax_adjustment_type | Select | custom_tax_adjustment_section | 0 |
 | custom_tax_adjustment_value_difference | Currency | custom_tax_adjustment_corrected_value | 0 |
+| custom_tax_adjustment_values_column | Column Break | custom_tax_adjustment_original_value | 0 |
+| custom_tax_adjustment_values_section | Section Break | custom_tax_adjustment_against | 0 |
 | custom_tax_adjustment_vat_difference | Currency | custom_tax_adjustment_value_difference | 0 |
 
 ## Custom Permissions
@@ -24,4 +26,6 @@ None exported.
 
 ## Property Setters
 
-None exported.
+| Applied On | Field / Row | Property | Type | Value |
+| --- | --- | --- | --- | --- |
+| DocField | is_return | hidden | Check | 1 |

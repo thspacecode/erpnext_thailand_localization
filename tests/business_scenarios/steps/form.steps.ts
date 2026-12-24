@@ -476,3 +476,7 @@ Then(
 		await expect.poll(async () => Number((await bddForm.document())[fieldname])).toBe(value);
 	}
 );
+
+Then("field {formField} is hidden", async ({ bddForm }, field: Field) => {
+	await expect(await bddForm.control(field)).toBeHidden();
+});
