@@ -8,22 +8,36 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, nowdate
 
+from erpnext_thailand_localization.service.utils import validate_tax_id_checksum
+
 if TYPE_CHECKING:
-	from erpnext_thailand_localization.thai_wht.model.pnd_filing import PNDFiling
+	from erpnext_thailand_localization.thai_wht.controller.pnd_filing import PNDFiling
 
 
 @frappe.whitelist()
-def download_rdprep(doctype: str, name: str) -> None:
-	"""Download stored, submitted snapshots after checking read permission."""
+def validate_rdprep_export(doctype: str, name: str) -> None:
+	"""Check the stored export through Desk so validation errors appear in a dialog."""
+	build_rdprep_text(get_rdprep_filing(doctype, name))
+
+
+def get_rdprep_filing(doctype: str, name: str) -> "PNDFiling":
+	"""Load only supported, readable, submitted filings."""
 	if doctype not in ("PND3 Filing", "PND53 Filing"):
 		frappe.throw(_("Unsupported PND filing type."))
 	doc = frappe.get_doc(doctype, name)
 	doc.check_permission("read")
 	if doc.docstatus != 1:
 		frappe.throw(_("Submit the filing before exporting for RDPrep."))
+	return doc
+
+
+@frappe.whitelist()
+def download_rdprep(doctype: str, name: str) -> None:
+	"""Download stored, submitted snapshots after checking read permission."""
+	doc = get_rdprep_filing(doctype, name)
 
 	content = build_rdprep_text(doc)
-	frappe.response.filename = f"{doc.pnd_type.replace(' ', '')}-{getdate(doc.tax_period):%Y-%m}.txt"
+	frappe.response.filename = f"{doc.get_title()}.txt"
 	frappe.response.filecontent = content.encode("utf-8-sig")
 	frappe.response.type = "download"
 	frappe.response.display_content_as = "attachment"
@@ -55,9 +69,9 @@ def build_rdprep_text(doc: "PNDFiling") -> str:
 		"incomeAmt1",
 		"netAmt1",
 		"condition1",
-		"addressLine1Reference",
-		"addressLine2Reference",
 	)
+	if doc.pnd_type == "PND 53":
+		columns = columns[:5] + columns[7:]
 	lines = ["|".join(columns)]
 	for index, item in enumerate(doc.items, 1):
 		lines.append("|".join(build_rdprep_row(doc, item, index, period)))
@@ -65,7 +79,7 @@ def build_rdprep_text(doc: "PNDFiling") -> str:
 
 
 def build_rdprep_row(doc, item, index, period):
-	"""Validate one recipient snapshot and keep free-form addresses unmapped."""
+	"""Validate one recipient snapshot and omit free-form address lines."""
 	label = _("Row {0}").format(index)
 	validate_rdprep_tax_id(item.recipient_tax_id, label)
 	if item.recipient_tax_id == doc.company_tax_id:
@@ -95,7 +109,7 @@ def build_rdprep_row(doc, item, index, period):
 		income < 0
 		or tax < 0
 		or income == tax == 0
-		or (doc.filing_type == "Normal" and (income <= 0 or tax > income))
+		or (doc.filing_type == "Regular Filing" and (income <= 0 or tax > income))
 	):
 		frappe.throw(_("{0}: Income or tax amount is not valid for this filing type.").format(label))
 	if abs(tax - income * rate / 100) > Decimal("0.99"):
@@ -106,7 +120,7 @@ def build_rdprep_row(doc, item, index, period):
 		str(index),
 		item.recipient_tax_id,
 		branch,
-		rdprep_text(item.get("recipient_title"), label, "titleName", 100, required=is_pnd3),
+		rdprep_text(item.get("recipient_title"), label, "titleName", 100),
 		rdprep_text(
 			item.recipient_first_name if is_pnd3 else item.recipient_name,
 			label,
@@ -126,17 +140,13 @@ def build_rdprep_row(doc, item, index, period):
 		f"{income:.2f}",
 		f"{tax:.2f}",
 		condition,
-		rdprep_text(item.address_line1, label, "addressLine1Reference", 0, reference=True),
-		rdprep_text(item.address_line2, label, "addressLine2Reference", 0, reference=True),
 	]
 	if values[10] and not re.fullmatch(r"[0-9]{5}", values[10]):
 		frappe.throw(_("{0}: Postcode must contain five digits.").format(label))
-	return values
+	return values if is_pnd3 else values[:5] + values[7:]
 
 
-def rdprep_text(
-	value: str | None, label: str, field: str, limit: int, *, required: bool = False, reference: bool = False
-) -> str:
+def rdprep_text(value: str | None, label: str, field: str, limit: int, *, required: bool = False) -> str:
 	"""Reject unsafe values instead of silently changing names or addresses."""
 	value = (value or "").strip()
 	if required and not value:
@@ -144,7 +154,7 @@ def rdprep_text(
 	if limit and len(value) > limit:
 		frappe.throw(_("{0}: {1} exceeds {2} characters.").format(label, field, limit))
 	if re.search(r"[|\r\n\x00-\x1f]", value) or (
-		not reference and re.search(r"[^\u0E00-\u0E7F0-9a-zA-Z,.`~!@#$%&*()\-_=+\\;:/ \t]", value)
+		re.search(r"[^\u0E00-\u0E7F0-9a-zA-Z,.`~!@#$%&*()\-_=+\\;:/ \t]", value)
 	):
 		frappe.throw(_("{0}: {1} contains characters that RDPrep cannot import.").format(label, field))
 	return value
@@ -193,6 +203,4 @@ def validate_rdprep_tax_id(value: str, label: str) -> None:
 	}
 	if not re.fullmatch(r"[0-9]{13}", value or "") or value in dummy_ids:
 		frappe.throw(_("{0}: Invalid RDPrep Tax ID.").format(label))
-	checksum = (11 - sum(int(digit) * (13 - index) for index, digit in enumerate(value[:12])) % 11) % 10
-	if checksum != int(value[-1]):
-		frappe.throw(_("{0}: Invalid RDPrep Tax ID checksum.").format(label))
+	validate_tax_id_checksum(value, label)

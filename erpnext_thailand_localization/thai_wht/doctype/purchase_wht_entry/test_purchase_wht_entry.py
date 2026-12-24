@@ -6,8 +6,8 @@ from typing import TYPE_CHECKING
 from erpnext_thailand_localization.tests.factories import (
 	PurchaseWHTEntryFactory,
 )
-from erpnext_thailand_localization.thai_wht.model.t_withholding_tax_entry import (
-	WithholdingTaxEntryTest,
+from erpnext_thailand_localization.thai_wht.controllers.t_wht_entry_controller import (
+	WHTEntryControllerTest,
 )
 
 if TYPE_CHECKING:
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 	)
 
 
-class IntegrationTestPurchaseWHTEntry(WithholdingTaxEntryTest.TestCase):
+class IntegrationTestPurchaseWHTEntry(WHTEntryControllerTest.TestCase):
 	def get_base_doc(self) -> "PurchaseWHTEntry":
 		return PurchaseWHTEntryFactory.build(
 			supplier="Hammermill Paper Company",

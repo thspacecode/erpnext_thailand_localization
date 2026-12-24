@@ -14,9 +14,12 @@ class PP30PurchaseEntry(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		allocation_percentage: DF.Percent
+		claimable_vat: DF.Currency
 		parent: DF.Data
 		parentfield: DF.Data
 		parenttype: DF.Data
+		pending_allocation: DF.Check
 		vat_entry: DF.Link
 	# end: auto-generated types
 

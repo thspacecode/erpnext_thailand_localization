@@ -2,27 +2,47 @@
  "actions": [],
  "allow_bulk_edit": 1,
  "allow_rename": 1,
- "autoname": "naming_series:",
+ "autoname": "hash",
  "creation": "2026-08-13 14:43:59.128486",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
+  "filing_detail_tab",
+  "filing_tracking_section",
+  "filing_status",
+  "filed_date",
+  "filing_reference",
+  "filing_tracking_column",
+  "filing_timeliness",
+  "filing_notes",
+  "payment_section",
+  "payment_journal_entry",
+  "payment_status",
+  "completion_date",
+  "completion_note",
+  "no_payment_confirmed_on",
+  "no_payment_confirmed_by",
+  "details_tab",
   "naming_series",
+  "amended_from",
   "filing_section",
   "company",
-  "company_address",
-  "period_column",
+  "company_name",
   "company_tax_id",
+  "period_column",
+  "company_address",
   "company_branch_code",
+  "company_address_display",
   "filing_details_section",
+  "tax_year",
   "filing_type",
-  "additional_filing_no",
   "legal_basis",
   "filing_details_column",
+  "tax_month",
+  "additional_filing_no",
   "tax_period",
   "company_snapshot_section",
-  "company_name",
   "company_identity_column",
   "company_address_line1",
   "company_address_line2",
@@ -30,7 +50,15 @@
   "company_district",
   "company_province",
   "company_postal_code",
+  "additional_filing_section",
+  "original_filing",
+  "adjustment_accounting_section",
+  "adjustment_journal_entry",
+  "adjustment_accounting_column",
+  "adjustment_without_accounting_entry",
+  "no_accounting_entry_reason",
   "items_section",
+  "get_purchase_wht_entry",
   "items",
   "summary_section",
   "recipient_count",
@@ -39,32 +67,30 @@
   "total_base_amount",
   "total_tax_amount",
   "surcharge_amount",
+  "surcharge_account",
   "grand_total",
-  "filing_tracking_section",
-  "filing_status",
-  "filed_date",
-  "filing_reference",
-  "filing_tracking_column",
-  "filing_receipt",
-  "filing_notes",
-  "amended_from",
   "currency_section",
-  "currency"
+  "currency",
+  "more_info_tab",
+  "notes_section",
+  "remarks",
+  "connections_tab",
+  "filing_title",
+  "pending_payment_journal_entry"
  ],
  "fields": [
   {
    "default": "PND3-.YYYY.-.#####",
    "fieldname": "naming_series",
    "fieldtype": "Select",
-   "in_list_view": 1,
+   "hidden": 1,
    "label": "Naming Series",
-   "options": "PND3-.YYYY.-.#####",
-   "reqd": 1
+   "options": "PND3-.YYYY.-.#####"
   },
   {
    "fieldname": "filing_section",
    "fieldtype": "Section Break",
-   "label": "Company Details"
+   "label": "Company"
   },
   {
    "fieldname": "company",
@@ -86,30 +112,28 @@
    "fieldtype": "Column Break"
   },
   {
-   "default": "Today",
-   "description": "Filing month; defaults to the first day of the current month.",
+   "description": "Internal first day of the filing month, derived from Tax Year and Tax Month.",
    "fieldname": "tax_period",
    "fieldtype": "Date",
-   "in_list_view": 1,
-   "in_standard_filter": 1,
+   "hidden": 1,
    "label": "Tax Period",
-   "reqd": 1
+   "read_only": 1
   },
   {
-   "default": "Normal",
+   "default": "Regular Filing",
    "fieldname": "filing_type",
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Filing Type",
-   "options": "Normal\nAdditional",
+   "options": "Regular Filing\nAdditional Filing",
    "reqd": 1
   },
   {
-   "depends_on": "eval:doc.filing_type == 'Additional'",
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
    "fieldname": "additional_filing_no",
    "fieldtype": "Int",
-   "label": "Additional Filing No.",
-   "mandatory_depends_on": "eval:doc.filing_type == 'Additional'",
+   "label": "Additional Filing Number",
+   "mandatory_depends_on": "eval:doc.filing_type == \"Additional Filing\"",
    "non_negative": 1
   },
   {
@@ -123,12 +147,14 @@
    "collapsible": 1,
    "fieldname": "company_snapshot_section",
    "fieldtype": "Section Break",
+   "hidden": 1,
    "label": "Company Taxpayer Snapshot"
   },
   {
+   "fetch_from": "company.company_name",
    "fieldname": "company_name",
    "fieldtype": "Data",
-   "label": "Company Legal Name",
+   "label": "Name",
    "read_only": 1,
    "reqd": 1
   },
@@ -136,55 +162,62 @@
    "fetch_from": "company.tax_id",
    "fieldname": "company_tax_id",
    "fieldtype": "Data",
-   "label": "Company Tax ID",
+   "label": "Tax ID",
    "read_only": 1,
    "reqd": 1
   },
   {
-   "fetch_from": "company_address.branch_code",
+   "fetch_from": "company_address.custom_branch_code",
    "fieldname": "company_branch_code",
    "fieldtype": "Data",
-   "label": "Company Branch Code",
+   "label": "Branch Number",
    "read_only": 1,
    "reqd": 1
   },
   {
    "fieldname": "company_identity_column",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "hidden": 1
   },
   {
    "fieldname": "company_address_line1",
    "fieldtype": "Data",
+   "hidden": 1,
    "label": "Address Line 1",
    "read_only": 1
   },
   {
    "fieldname": "company_address_line2",
    "fieldtype": "Data",
+   "hidden": 1,
    "label": "Address Line 2",
    "read_only": 1
   },
   {
    "fieldname": "company_subdistrict",
    "fieldtype": "Data",
+   "hidden": 1,
    "label": "Subdistrict",
    "read_only": 1
   },
   {
    "fieldname": "company_district",
    "fieldtype": "Data",
+   "hidden": 1,
    "label": "District",
    "read_only": 1
   },
   {
    "fieldname": "company_province",
    "fieldtype": "Data",
+   "hidden": 1,
    "label": "Province",
    "read_only": 1
   },
   {
    "fieldname": "company_postal_code",
    "fieldtype": "Data",
+   "hidden": 1,
    "label": "Postal Code",
    "read_only": 1
   },
@@ -256,42 +289,38 @@
    "reqd": 1
   },
   {
-   "collapsible": 1,
    "fieldname": "filing_tracking_section",
    "fieldtype": "Section Break",
-   "label": "Filing Tracking"
+   "label": "Filing Detail"
   },
   {
    "allow_on_submit": 1,
-   "default": "Prepared",
+   "default": "Draft",
    "fieldname": "filing_status",
    "fieldtype": "Select",
    "in_standard_filter": 1,
    "label": "Filing Status",
-   "options": "Prepared\nFiled\nAccepted\nRejected",
-   "reqd": 1
+   "no_copy": 1,
+   "options": "Draft\nSubmitted\nComplete (Paid)\nComplete (No-Payment)\nCancelled",
+   "read_only": 1
   },
   {
-   "allow_on_submit": 1,
+   "default": "Today",
    "fieldname": "filed_date",
    "fieldtype": "Date",
-   "label": "Filed Date"
+   "label": "Filed Date",
+   "reqd": 1
   },
   {
    "allow_on_submit": 1,
    "fieldname": "filing_reference",
    "fieldtype": "Data",
-   "label": "Revenue Department Reference"
+   "label": "Filing Reference No",
+   "read_only_depends_on": "eval:!!doc.filing_reference && !doc.__unsaved"
   },
   {
    "fieldname": "filing_tracking_column",
    "fieldtype": "Column Break"
-  },
-  {
-   "allow_on_submit": 1,
-   "fieldname": "filing_receipt",
-   "fieldtype": "Attach",
-   "label": "Filing Receipt"
   },
   {
    "allow_on_submit": 1,
@@ -311,7 +340,7 @@
   {
    "fieldname": "filing_details_section",
    "fieldtype": "Section Break",
-   "label": "Filing Details"
+   "label": "Filing Period"
   },
   {
    "fieldname": "filing_details_column",
@@ -332,16 +361,215 @@
    "options": "Currency",
    "read_only": 1,
    "reqd": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "payment_journal_entry",
+   "fieldtype": "Link",
+   "label": "Payment Journal Entry",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "Unpaid",
+   "fieldname": "payment_status",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "Payment Status",
+   "no_copy": 1,
+   "options": "Unpaid\nDraft\nPaid\nCancelled",
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "completion_date",
+   "fieldtype": "Date",
+   "label": "Completion Date",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "completion_note",
+   "fieldtype": "Small Text",
+   "label": "Completion Note",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "no_payment_confirmed_on",
+   "fieldtype": "Datetime",
+   "label": "No Payment Confirmed On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "no_payment_confirmed_by",
+   "fieldtype": "Link",
+   "label": "No Payment Confirmed By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.surcharge_amount > 0",
+   "fieldname": "surcharge_account",
+   "fieldtype": "Link",
+   "label": "Surcharge Expense Account",
+   "mandatory_depends_on": "eval:doc.surcharge_amount > 0",
+   "options": "Account"
+  },
+  {
+   "fieldname": "details_tab",
+   "fieldtype": "Tab Break",
+   "label": "Details"
+  },
+  {
+   "fieldname": "connections_tab",
+   "fieldtype": "Tab Break",
+   "label": "Connections",
+   "show_dashboard": 1
+  },
+  {
+   "fieldname": "tax_year",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Tax Year (Buddhist Era)",
+   "mandatory_depends_on": "eval:doc.docstatus == 0"
+  },
+  {
+   "fieldname": "tax_month",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Tax Month",
+   "mandatory_depends_on": "eval:doc.docstatus == 0",
+   "options": "\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12"
+  },
+  {
+   "fieldname": "filing_detail_tab",
+   "fieldtype": "Tab Break",
+   "label": "Filing Detail"
+  },
+  {
+   "fieldname": "payment_section",
+   "fieldtype": "Section Break",
+   "label": "Payment"
+  },
+  {
+   "fieldname": "more_info_tab",
+   "fieldtype": "Tab Break",
+   "label": "More Info"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Regular Filing\"",
+   "fieldname": "filing_timeliness",
+   "fieldtype": "Select",
+   "label": "Filing Timeliness",
+   "mandatory_depends_on": "eval:doc.filing_type == \"Regular Filing\"",
+   "options": "\nOn-time Filing\nLate Filing"
+  },
+  {
+   "depends_on": "eval:doc.docstatus == 0",
+   "fieldname": "get_purchase_wht_entry",
+   "fieldtype": "Button",
+   "label": "Get Purchase WHT Entry"
+  },
+  {
+   "fieldname": "filing_title",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Filing Title",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "company_address_display",
+   "fieldtype": "Small Text",
+   "label": "Address",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "original_filing",
+   "fieldtype": "Link",
+   "label": "Original Filing",
+   "mandatory_depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "no_copy": 1,
+   "options": "PND3 Filing"
+  },
+  {
+   "depends_on": "eval:doc.filing_type == \"Additional Filing\"",
+   "fieldname": "additional_filing_section",
+   "fieldtype": "Section Break",
+   "label": "Additional Filing"
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "pending_payment_journal_entry",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Pending Payment Journal Entry",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.filing_type === \"Additional Filing\"",
+   "fieldname": "adjustment_accounting_section",
+   "fieldtype": "Section Break",
+   "label": "Additional Filing Accounting"
+  },
+  {
+   "fieldname": "adjustment_journal_entry",
+   "fieldtype": "Link",
+   "label": "Adjustment Journal Entry",
+   "options": "Journal Entry"
+  },
+  {
+   "fieldname": "adjustment_accounting_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "adjustment_without_accounting_entry",
+   "fieldtype": "Check",
+   "label": "Adjustment Without Accounting Entry"
+  },
+  {
+   "depends_on": "adjustment_without_accounting_entry",
+   "fieldname": "no_accounting_entry_reason",
+   "fieldtype": "Small Text",
+   "label": "No Accounting Entry Reason",
+   "mandatory_depends_on": "adjustment_without_accounting_entry"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
+ "link_display_mode": "Search",
  "links": [],
- "modified": "2026-08-16 16:19:34.366156",
+ "modified": "2026-12-23 20:26:09.003184",
  "modified_by": "Administrator",
  "module": "Thai WHT",
  "name": "PND3 Filing",
+ "naming_rule": "Expression",
  "owner": "Administrator",
  "permissions": [
   {
@@ -390,9 +618,11 @@
  ],
  "row_format": "Dynamic",
  "rows_threshold_for_grid_search": 20,
- "search_fields": "company,tax_period,filing_type,filing_status",
+ "search_fields": "company,tax_year,tax_month,filing_type,filing_status",
+ "show_title_field_in_link": 1,
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
+ "title_field": "filing_title",
  "track_changes": 1
 }

@@ -1,0 +1,15 @@
+idx,company,customer,po_no,posting_date,set_posting_time,currency,conversion_rate,taxes_and_charges,remarks,[items]item_code,[items]qty,[items]rate,[items]price_list_rate
+1,Dunder Mifflin,Lackawanna County,DM-VAT-{{ two_months_ago }}-REGULAR,{{ two_months_ago }}-03,1,THB,1,Thai VAT Regular - DM,Development sales VAT: REGULAR.,INSTALLATION-SERVICE,3,24000,24000
+,,,,,,,,,,AUDIT-FEE,1,28500,28500
+2,Dunder Mifflin,Vance Refrigeration,DM-VAT-{{ two_months_ago }}-ZERO,{{ two_months_ago }}-07,1,THB,1,Thai VAT 0% - DM,Development sales VAT: ZERO.,WAREHOUSE-RENT,2,8500,8500
+3,Dunder Mifflin,Dunmore High School,DM-VAT-{{ two_months_ago }}-EXEMPT,{{ two_months_ago }}-11,1,THB,1,Thai VAT Regular - DM,Development sales VAT: EXEMPT.,DELIVERY-SERVICE,4,1250,1250
+4,Dunder Mifflin,Phil Maguire,DM-VAT-{{ two_months_ago }}-OMITTED,{{ two_months_ago }}-18,1,THB,1,Thai VAT Regular - DM,Development sales VAT: OMITTED.,AUDIT-FEE,1,12500,12500
+5,Dunder Mifflin,Lackawanna County,DM-VAT-{{ two_months_ago }}-PAYMENT,{{ two_months_ago }}-23,1,THB,1,Thai Undue VAT - DM,Development sales VAT: PAYMENT.,INSTALLATION-SERVICE,2,11500,11500
+6,Dunder Mifflin,Vance Refrigeration,DM-VAT-{{ previous_month }}-REGULAR,{{ previous_month }}-02,1,THB,1,Thai VAT Regular - DM,Development sales VAT: REGULAR.,WAREHOUSE-RENT,3,18000,18000
+,,,,,,,,,,INSTALLATION-SERVICE,1,16500,16500
+7,Dunder Mifflin,Dunmore High School,DM-VAT-{{ previous_month }}-ZERO,{{ previous_month }}-08,1,THB,1,Thai VAT 0% - DM,Development sales VAT: ZERO.,AUDIT-FEE,2,6750,6750
+8,Dunder Mifflin,Mr. Deckert,DM-VAT-{{ previous_month }}-EXEMPT,{{ previous_month }}-14,1,THB,1,Thai VAT Regular - DM,Development sales VAT: EXEMPT.,DELIVERY-SERVICE,3,1800,1800
+9,Dunder Mifflin,Lackawanna County,DM-VAT-{{ previous_month }}-OMITTED,{{ previous_month }}-19,1,THB,1,Thai VAT Regular - DM,Development sales VAT: OMITTED.,LEGAL-CONSULTING-SERVICE,2,7250,7250
+10,Dunder Mifflin,Vance Refrigeration,DM-VAT-{{ previous_month }}-PAYMENT,{{ previous_month }}-26,1,THB,1,Thai Undue VAT - DM,Development sales VAT: PAYMENT.,WAREHOUSE-RENT,1,22500,22500
+11,Dunder Mifflin,Lackawanna County,DM-VAT-{{ current_month }}-ADDITIONAL,{{ current_month }}-01,1,THB,1,Thai VAT Regular - DM,Prior-period sales discovered after regular filing.,AUDIT-FEE,1,18000,18000
+12,Dunder Mifflin,Lackawanna County,DM-VAT-{{ three_months_ago }}-EXCESS,{{ three_months_ago }}-03,1,THB,1,Thai VAT Regular - DM,Development PP30 excess input VAT.,INSTALLATION-SERVICE,1,14500,14500

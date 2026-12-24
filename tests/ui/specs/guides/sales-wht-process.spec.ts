@@ -234,6 +234,8 @@ async function createDraftPaymentEntry(
 
 	paymentEntry.deductions = [];
 	paymentEntry.posting_date = SALES_WHT_PROCESS.transactionDate;
+	paymentEntry.reference_no = "SAL-WHT-00001";
+	paymentEntry.reference_date = SALES_WHT_PROCESS.transactionDate;
 	paymentEntry.references = [paymentEntry.references[0], secondReference];
 	paymentEntry.paid_amount = total;
 	paymentEntry.received_amount = total;

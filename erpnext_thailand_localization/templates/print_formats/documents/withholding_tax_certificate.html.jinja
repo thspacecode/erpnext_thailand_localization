@@ -12,8 +12,8 @@
 {%- endmacro %}
 <style>
 @font-face {
-    font-family: 'Sarabun';
-    src: url('/assets/erpnext_thailand_localization/fonts/Sarabun-Regular.ttf') format('truetype');
+    font-family: 'Noto Sans Thai';
+    src: url("{{ frappe.utils.get_url('/assets/erpnext_thailand_localization/fonts/noto-sans-thai/NotoSansThai-Regular.woff2') }}") format('woff2');
 }
 .pwht-certificate-reference,
 .pwht-party-details {
@@ -22,7 +22,7 @@
     width: 100%;
     height: 100%;
     overflow: visible;
-    font-family: 'Sarabun', sans-serif;
+    font-family: 'Noto Sans Thai', sans-serif;
     font-size: 9px;
 }
 .pwht-table-values {
@@ -30,7 +30,7 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    font-family: 'Sarabun', sans-serif;
+    font-family: 'Noto Sans Thai', sans-serif;
     font-size: 8px;
     font-variant-numeric: tabular-nums;
 }
@@ -41,13 +41,13 @@
     justify-content: center;
     width: {{ 10 / 595 * 100 }}%;
     height: {{ 14 / 842 * 100 }}%;
-    font-family: 'Sarabun', sans-serif;
+    font-family: 'Noto Sans Thai', sans-serif;
     font-size: 10pt;
     line-height: 1;
 }
 .pwht-value {
     position: absolute;
-    font-family: 'Sarabun', sans-serif;
+    font-family: 'Noto Sans Thai', sans-serif;
     line-height: 1.25;
     white-space: nowrap;
 }
@@ -133,7 +133,8 @@ body:has(.pwht-certificate) {
             <text x="553.16" y="658" text-anchor="middle">{{ tax_total[1] }}</text>
         </g>
         <text class="pwht-tax-words" x="554" y="679" text-anchor="end" font-size="9">{{ certificate.tax_words | e }}</text>
-        <path class="pwht-payment-condition-check" transform="translate(82.89 710.79)" d="M 2.2 5.8 L 4.5 8.2 L 9.2 3.2" fill="none" stroke="black" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+        {% set condition_x = {"Withheld": 82.89, "Payer Bears Tax Continuously": 175.84, "Payer Bears Tax One Time": 283.54} %}
+        <path class="pwht-payment-condition-check" transform="translate({{ condition_x[certificate.tax_payment_condition] }} 710.79)" d="M 2.2 5.8 L 4.5 8.2 L 9.2 3.2" fill="none" stroke="black" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
         <g class="pwht-issue-date">
             <path d="M 333 769 H 479" fill="none" stroke="black" stroke-width="0.6" stroke-dasharray="0.6 1.2"/>
             <text x="406" y="766" text-anchor="middle" font-size="9">{{ certificate.date | e }}</text>

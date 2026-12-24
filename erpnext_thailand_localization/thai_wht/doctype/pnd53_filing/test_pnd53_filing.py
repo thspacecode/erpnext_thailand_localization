@@ -4,7 +4,7 @@
 from typing import TYPE_CHECKING
 
 from erpnext_thailand_localization.tests.factories import PND53FilingFactory
-from erpnext_thailand_localization.thai_wht.model.t_pnd_filing import PNDFilingTest
+from erpnext_thailand_localization.thai_wht.controller.t_pnd_filing import PNDFilingTest
 
 if TYPE_CHECKING:
 	from erpnext_thailand_localization.thai_wht.doctype.pnd53_filing.pnd53_filing import (

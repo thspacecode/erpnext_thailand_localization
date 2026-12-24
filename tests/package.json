@@ -1,0 +1,24 @@
+{
+	"name": "erpnext_thailand_localization",
+	"version": "0.0.1",
+	"private": true,
+	"description": "Playwright UI testing harness for ERPNext Thailand Localization",
+	"scripts": {
+		"test:ui": "playwright test --config ui/playwright.config.ts",
+		"test:ui:headed": "yarn test:ui --headed",
+		"test:ui:ui": "yarn test:ui --ui",
+		"test:ui:debug": "PWDEBUG=1 yarn test:ui",
+		"test:ui:report": "playwright show-report ui/playwright-report",
+		"test:ui:codegen": "playwright codegen ${PLAYWRIGHT_BASE_URL:-http://localhost:8000}",
+		"playwright:install": "playwright install --with-deps",
+		"bddgen": "bddgen --config playwright.bdd.config.ts",
+		"test:bdd": "yarn bddgen && playwright test --config playwright.bdd.config.ts",
+		"test:bdd:headed": "yarn test:bdd --headed"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.61.0",
+		"@types/node": "^22.0.0",
+		"dotenv": "^16.4.5",
+		"playwright-bdd": "9.2.1"
+	}
+}

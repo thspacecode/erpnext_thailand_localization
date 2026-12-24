@@ -3,7 +3,7 @@ from frappe import _
 from frappe.utils import flt
 
 
-def get_purchase_vat_rows(doc, taxes, *, tax_invoice_number, tax_invoice_date, report_date):
+def get_purchase_vat_rows(doc, taxes, *, tax_invoice_number, tax_invoice_date, posting_date):
 	"""Use final company-currency amounts for supported net-total purchase VAT rows."""
 	rows = []
 	for tax in taxes:
@@ -28,12 +28,13 @@ def get_purchase_vat_rows(doc, taxes, *, tax_invoice_number, tax_invoice_date, r
 				"party": doc.supplier,
 				"tax_invoice_number": tax_invoice_number,
 				"tax_invoice_date": tax_invoice_date,
-				"report_date": report_date,
+				"posting_date": posting_date,
 				"vat_category": "Taxable",
 				"rate": tax.rate,
 				"tax_base": flt(base, 2),
 				"tax_amount": amount,
-				"source_identity": tax.name,
+				"field_name": "taxes",
+				"row_name": tax.name,
 				"undue_vat_account": tax.account_head,
 				"conversion_cost_center": tax.get("cost_center") or doc.get("cost_center"),
 			}

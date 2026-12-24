@@ -1,0 +1,23 @@
+{
+ "doctype": "Report",
+ "name": "VAT Report",
+ "report_name": "VAT Report",
+ "module": "Thai VAT",
+ "ref_doctype": "Purchase VAT Entry",
+ "report_type": "Script Report",
+ "is_standard": "Yes",
+ "add_total_row": 0,
+ "disabled": 0,
+ "prepared_report": 0,
+ "roles": [
+  {
+   "role": "Accounts User"
+  },
+  {
+   "role": "Accounts Manager"
+  },
+  {
+   "role": "System Manager"
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{%
+const escape = (value) => frappe.utils.escape_html(String(value ?? ""));
+const purchase = filters.vat_type === "Purchase";
+const rows = original_data || [];
+const money = (value) => frappe.format(value, {fieldtype: "Currency", precision: 2, options: "THB"});
+%}
+<style>
+	.vat-register { font-size: 12px; }
+	.vat-register h2, .vat-register .period { text-align: center; }
+	.vat-register table { width: 100%; border-collapse: collapse; }
+	.vat-register th, .vat-register td { border: 1px solid #333; padding: 5px; }
+	.vat-register th { text-align: center; }
+	.vat-register .money { text-align: right; white-space: nowrap; }
+	.vat-register thead { display: table-header-group; }
+	.vat-register tr { page-break-inside: avoid; }
+</style>
+<div class="vat-register">
+	<h2>{%= purchase ? "รายงานภาษีซื้อ" : "รายงานภาษีขาย" %}</h2>
+	{% if (!filters.pp30_filing) { %}
+	<p class="period">รอบภาษี {%= escape(frappe.datetime.str_to_user(filters.from_date)) %} – {%= escape(frappe.datetime.str_to_user(filters.to_date)) %}</p>
+	{% } %}
+	{% for (const item of ((report.vat_summary || []).filter(item => item.datatype !== "Currency"))) { %}
+	<p>{%= escape(item.label) %}: {%= escape(item.value) %}</p>
+	{% } %}
+	{% if (filters.pp30_filing) { %}
+	<p>ภ.พ.30: {%= escape(filters.pp30_filing) %}</p>
+	{% } %}
+	{% if (!filters.company_tax_address) { %}
+	<p>รวมทุกสถานประกอบการ</p>
+	{% } %}
+	<table>
+		<thead>
+			<tr>
+				<th rowspan="2">ลำดับที่</th><th colspan="2">ใบกำกับภาษี</th>
+				<th rowspan="2">{%= purchase ? "ชื่อผู้ขายสินค้า / ผู้ให้บริการ" : "ชื่อผู้ซื้อสินค้า / ผู้รับบริการ" %}</th>
+				<th rowspan="2">เลขประจำตัวผู้เสียภาษีอากร</th><th colspan="2">สถานประกอบการ</th>
+				<th rowspan="2">ฐานภาษีรวม</th><th colspan="3">มูลค่าสินค้าหรือบริการ</th><th rowspan="2">จำนวนเงินภาษีมูลค่าเพิ่ม</th>
+			</tr>
+			<tr><th>วัน เดือน ปี</th><th>เลขที่ / เล่มที่</th><th>สำนักงานใหญ่</th><th>สาขาที่</th><th>อัตราปกติ</th><th>อัตรา 0%</th><th>ยกเว้นภาษี</th></tr>
+		</thead>
+		<tbody>
+			{% for (const [index, row] of rows.entries()) { %}
+			<tr>
+				<td>{%= index + 1 %}</td><td>{%= escape(frappe.datetime.str_to_user(row.tax_invoice_date)) %}</td>
+				<td>{%= escape(row.tax_invoice_number) %}</td><td>{%= escape(row.party_name) %}</td>
+				<td>{%= escape(row.tax_id) %}</td><td>{%= escape(row.head_office) %}</td><td>{%= escape(row.branch) %}</td>
+				<td class="money">{%= money(row.tax_base) %}</td><td class="money">{%= money(row.vat_regular) %}</td><td class="money">{%= money(row.vat_zero) %}</td><td class="money">{%= money(row.vat_exempt) %}</td><td class="money">{%= money(row.tax_amount) %}</td>
+			</tr>
+			{% } %}
+			<tr><td colspan="7">รวม</td><td class="money">{%= money(rows.reduce((sum, row) => sum + flt(row.tax_base), 0)) %}</td><td class="money">{%= money(rows.reduce((sum, row) => sum + flt(row.vat_regular), 0)) %}</td><td class="money">{%= money(rows.reduce((sum, row) => sum + flt(row.vat_zero), 0)) %}</td><td class="money">{%= money(rows.reduce((sum, row) => sum + flt(row.vat_exempt), 0)) %}</td><td class="money">{%= money(rows.reduce((sum, row) => sum + flt(row.tax_amount), 0)) %}</td></tr>
+		</tbody>
+	</table>
+</div>

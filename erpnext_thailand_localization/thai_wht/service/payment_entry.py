@@ -3,13 +3,18 @@ from typing import TYPE_CHECKING
 import frappe
 from frappe import _
 from frappe.model.mapper import get_mapped_doc
-from frappe.utils import flt
+from frappe.utils import cint, flt
 
 from erpnext_thailand_localization.thai_wht.service.pnd_filing import (
 	get_income_type_pnd,
 )
 from erpnext_thailand_localization.thai_wht.service.withholding_tax import (
+	calculate_tax_payment,
+	get_payer_borne_tax_deductions,
+	get_payment_ratio,
 	get_reference_withholding_tax_deductions,
+	get_thai_withholding_tax_category,
+	get_withholding_tax_account,
 )
 from erpnext_thailand_localization.types import Json
 
@@ -19,8 +24,8 @@ if TYPE_CHECKING:
 		PaymentEntryDeduction,
 	)
 
-	from erpnext_thailand_localization.thai_wht.model.withholding_tax_entry import (
-		WithholdingTaxEntry,
+	from erpnext_thailand_localization.thai_wht.controllers.wht_entry_controller import (
+		WHTEntryController,
 	)
 
 
@@ -28,23 +33,7 @@ if TYPE_CHECKING:
 def get_withholding_tax_from_references(
 	doc: "str | Json[PaymentEntry]",
 ) -> list["Json[PaymentEntryDeduction]"]:
-	payment_entry = frappe.get_doc(frappe.parse_json(doc))
-	if payment_entry.doctype != "Payment Entry":
-		frappe.throw(_("Only Payment Entry documents are supported."))
-	if payment_entry.docstatus != 0:
-		frappe.throw(_("Withholding tax can only be fetched for a draft Payment Entry."))
-	if payment_entry.payment_type not in ("Pay", "Receive"):
-		frappe.throw(_("Withholding tax is not supported for Internal Transfer."))
-
-	expected_party_type = "Customer" if payment_entry.payment_type == "Receive" else "Supplier"
-	if payment_entry.party_type != expected_party_type or not payment_entry.party:
-		frappe.throw(
-			_("Payment Type {0} requires Party Type {1} to fetch withholding tax.").format(
-				_(payment_entry.payment_type), _(expected_party_type)
-			)
-		)
-	if not payment_entry.has_permission("write"):
-		frappe.throw(_("You do not have permission to edit this Payment Entry."), frappe.PermissionError)
+	payment_entry = get_editable_payment_entry(doc)
 
 	reference_doctypes = (
 		("Sales Invoice", "Sales Order")
@@ -77,7 +66,98 @@ def get_withholding_tax_from_references(
 			)
 		deductions.extend(get_reference_withholding_tax_deductions(payment_entry, reference_document))
 
-	return deductions
+	return deductions + get_payer_borne_tax_deductions(payment_entry, deductions)
+
+
+def get_editable_payment_entry(doc):
+	payment_entry = frappe.get_doc(frappe.parse_json(doc))
+	if payment_entry.doctype != "Payment Entry":
+		frappe.throw(_("Only Payment Entry documents are supported."))
+	if payment_entry.docstatus != 0:
+		frappe.throw(_("Withholding tax can only be fetched for a draft Payment Entry."))
+	if payment_entry.payment_type not in ("Pay", "Receive"):
+		frappe.throw(_("Withholding tax is not supported for Internal Transfer."))
+
+	expected_party_type = "Customer" if payment_entry.payment_type == "Receive" else "Supplier"
+	if payment_entry.party_type != expected_party_type or not payment_entry.party:
+		frappe.throw(
+			_("Payment Type {0} requires Party Type {1} to fetch withholding tax.").format(
+				_(payment_entry.payment_type), _(expected_party_type)
+			)
+		)
+	if not payment_entry.has_permission("write"):
+		frappe.throw(_("You do not have permission to edit this Payment Entry."), frappe.PermissionError)
+
+	return payment_entry
+
+
+@frappe.whitelist()
+def recalculate_withholding_tax(
+	doc: "str | Json[PaymentEntry]", refresh_allocations: bool = False
+) -> list["Json[PaymentEntryDeduction]"]:
+	"""Recalculate draft WHT from payment overrides, without fetching source defaults."""
+	payment_entry = get_editable_payment_entry(doc)
+	condition = payment_entry.get("custom_tax_payment_condition") or "Withheld"
+	category = get_thai_withholding_tax_category(
+		payment_entry.party_type, payment_entry.party, payment_entry.company
+	)
+	references = {}
+	deductions = []
+	for row in payment_entry.deductions:
+		if not row.get("custom_is_withholding_tax_entry"):
+			continue
+		if not row.custom_income_type:
+			frappe.throw(_("Please select an Income Type for each withholding tax row."))
+		frappe.get_doc("Thai Withholding Tax Income Type", row.custom_income_type).check_permission("read")
+		agreed = row.get("custom_agreed_income")
+		if agreed is None or (
+			not agreed and (row.get("custom_tax_payment_condition") or "Withheld") == "Withheld"
+		):
+			agreed = row.custom_base_amount
+		if cint(refresh_allocations) and row.get("custom_reference_document"):
+			key = (row.custom_reference_document_type, row.custom_reference_document)
+			if key not in references:
+				if key[0] not in ("Sales Invoice", "Sales Order", "Purchase Invoice", "Purchase Order"):
+					frappe.throw(_("Unsupported withholding tax reference."))
+				reference = frappe.get_doc(*key)
+				reference.check_permission("read")
+				if (
+					reference.company != payment_entry.company
+					or reference.get(frappe.scrub(payment_entry.party_type)) != payment_entry.party
+				):
+					frappe.throw(_("Withholding tax reference must belong to this Company and Party."))
+				references[key] = reference
+			reference = references[key]
+			item = next((item for item in reference.items if item.name == row.custom_reference_item), None)
+			if not item:
+				frappe.throw(_("Withholding tax reference item was not found."))
+			agreed = flt(
+				flt(item.base_net_amount) * get_payment_ratio(payment_entry, reference),
+				payment_entry.precision("amount", "deductions"),
+			)
+		result = calculate_tax_payment(
+			agreed, row.custom_tax_rate, condition, payment_entry.precision("amount", "deductions")
+		)
+		row.update(
+			dict(
+				account=get_withholding_tax_account(
+					payment_entry.company,
+					"Purchase Invoice" if payment_entry.payment_type == "Pay" else "Sales Invoice",
+					row.custom_income_type,
+					category,
+				),
+				amount=result.wht_amount * (-1 if payment_entry.payment_type == "Pay" else 1),
+				custom_base_amount=result.taxable_income,
+				custom_agreed_income=result.agreed_income,
+				custom_payer_borne_tax=result.payer_borne_tax,
+				custom_tax_payment_condition=condition,
+				description=_("Thai Withholding Tax: {0} ({1}%)").format(
+					row.custom_income_type, row.custom_tax_rate
+				),
+			)
+		)
+		deductions.append(row.as_dict())
+	return deductions + get_payer_borne_tax_deductions(payment_entry, deductions)
 
 
 @frappe.whitelist()
@@ -171,7 +251,7 @@ def get_payment_entries_with_pending_withholding_tax(
 
 
 def map_payment_entry_deductions(
-	payment_entry: "PaymentEntry", withholding_tax_entry: "WithholdingTaxEntry"
+	payment_entry: "PaymentEntry", withholding_tax_entry: "WHTEntryController"
 ) -> None:
 	existing_deductions = {
 		item.reference_doc_item
@@ -220,6 +300,9 @@ def map_payment_entry_deductions(
 				"income_type": deduction.custom_income_type,
 				"base_amount": deduction.custom_base_amount,
 				"tax_rate": deduction.custom_tax_rate,
+				"tax_payment_condition": deduction.get("custom_tax_payment_condition") or "Withheld",
+				"agreed_income": deduction.get("custom_agreed_income") or deduction.custom_base_amount,
+				"payer_borne_tax": deduction.get("custom_payer_borne_tax") or 0,
 				"reference_doc_doctype": "Payment Entry",
 				"reference_doc": payment_entry.name,
 				"reference_doc_item_doctype": "Payment Entry Deduction",
@@ -236,8 +319,8 @@ def make_withholding_tax_entry(
 	party_type: str,
 	party_field: str,
 	address_field: str,
-	target_doc: "str | WithholdingTaxEntry | None" = None,
-) -> "WithholdingTaxEntry":
+	target_doc: "str | WHTEntryController | None" = None,
+) -> "WHTEntryController":
 	# Load the source Payment Entry and verify that the user can access it.
 	source = frappe.get_doc("Payment Entry", source_name)
 	source.check_permission("read")
@@ -286,7 +369,7 @@ def make_withholding_tax_entry(
 	company_currency = company_doc.default_currency
 
 	# Populate and validate values that are not handled by the document mapper.
-	def set_target_values(source_doc: "PaymentEntry", target: "WithholdingTaxEntry") -> None:
+	def set_target_values(source_doc: "PaymentEntry", target: "WHTEntryController") -> None:
 		# Ensure an existing target belongs to the same company and party.
 		if has_existing_target:
 			if target.company and target.company != source_doc.company:
