@@ -1,0 +1,10 @@
+name,note_type,reason
+Goods delivered exceed the agreed quantity.,Debit Note,Goods delivered exceed the agreed quantity.
+Services exceed the agreed scope.,Debit Note,Services exceed the agreed scope.
+The original price was calculated too low.,Debit Note,The original price was calculated too low.
+"Price reduction for defective, damaged, short, or non-compliant goods or services.",Credit Note,"Price reduction for defective, damaged, short, or non-compliant goods or services."
+The original price was calculated too high.,Credit Note,The original price was calculated too high.
+Goods returned or exchanged under the stated conditions.,Credit Note,Goods returned or exchanged under the stated conditions.
+Compensation required by law.,Credit Note,Compensation required by law.
+"Refund of advances, deposits, or similar payments under a trade agreement.",Credit Note,"Refund of advances, deposits, or similar payments under a trade agreement."
+"Service contract cancelled because services were defective, non-compliant, or not provided.",Credit Note,"Service contract cancelled because services were defective, non-compliant, or not provided."

@@ -32,6 +32,8 @@ class SalesVATEntry(VATEntryController):
 		company_tax_address: DF.Link | None
 		filing_status: DF.Literal["Submitted", "Filed"]
 		naming_series: DF.Literal["SVAT-.YYYY.-.#####"]
+		original_document: DF.DynamicLink | None
+		original_document_type: DF.Link | None
 		party: DF.Link
 		party_name: DF.Data | None
 		remarks: DF.SmallText | None
@@ -42,6 +44,7 @@ class SalesVATEntry(VATEntryController):
 		tax_invoice_date: DF.Date | None
 		tax_invoice_number: DF.Data | None
 		vat_details: DF.Table[VATEntryDetail]
+		vat_entry_type: DF.Literal["Tax Invoice", "Credit Note", "Debit Note"]
 		voucher_no: DF.DynamicLink
 		voucher_type: DF.Link
 	# end: auto-generated types

@@ -4928,3 +4928,193 @@ msgstr ""
 msgid "{0}: {1} is required."
 msgstr "{0}: ต้องระบุ {1}"
 
+#. Label of the custom_tax_adjustment_reason (Link) field in DocType 'Purchase
+#. Invoice'
+#. Label of the custom_tax_adjustment_reason (Link) field in DocType 'Sales
+#. Name of a DocType
+#: erpnext_thailand_localization/thai_vat/custom/purchase_invoice.json:397
+#: erpnext_thailand_localization/thai_vat/custom/sales_invoice.json:397
+#: erpnext_thailand_localization/thai_vat/doctype/tax_adjustment_reason/tax_adjustment_reason.json:39
+msgid "Tax Adjustment Reason"
+msgstr "สาเหตุการออกใบเพิ่มหนี้/ใบลดหนี้"
+
+
+#. Label of the custom_tax_adjustment_reason_details (Small Text) field in
+#. DocType 'Purchase Invoice'
+#. DocType 'Sales Invoice'
+#: erpnext_thailand_localization/thai_vat/custom/purchase_invoice.json:468
+#: erpnext_thailand_localization/thai_vat/custom/sales_invoice.json:468
+msgid "Tax Adjustment Reason Details"
+msgstr "รายละเอียดสาเหตุ"
+
+
+#: erpnext_thailand_localization/thai_vat/service/tax_adjustment.py:37
+msgid "Tax Adjustment Reason must match the Tax Adjustment Type."
+msgstr "สาเหตุต้องตรงกับประเภทใบเพิ่มหนี้/ใบลดหนี้"
+
+
+#. Label of the custom_tax_adjustment_section (Section Break) field in DocType
+#. 'Purchase Invoice'
+#. 'Sales Invoice'
+#: erpnext_thailand_localization/thai_vat/custom/purchase_invoice.json:539
+#: erpnext_thailand_localization/thai_vat/custom/sales_invoice.json:539
+msgid "Tax Adjustment"
+msgstr "การปรับปรุงภาษี"
+
+
+#. Label of the custom_is_tax_adjustment_note (Check) field in DocType
+#. 'Purchase Invoice'
+#. Label of the custom_is_tax_adjustment_note (Check) field in DocType 'Sales
+#. Invoice'
+#: erpnext_thailand_localization/thai_vat/custom/purchase_invoice.json:42
+#: erpnext_thailand_localization/thai_vat/custom/sales_invoice.json:42
+msgid "Is Tax Adjustment Note"
+msgstr "เป็นใบเพิ่มหนี้/ใบลดหนี้"
+
+
+#. Label of the custom_tax_adjustment_type (Select) field in DocType 'Purchase
+#. Invoice'
+#. Label of the custom_tax_adjustment_type (Select) field in DocType 'Sales
+#: erpnext_thailand_localization/thai_vat/custom/purchase_invoice.json:610
+#: erpnext_thailand_localization/thai_vat/custom/sales_invoice.json:610
+msgid "Tax Adjustment Type"
+msgstr "ประเภทใบเพิ่มหนี้/ใบลดหนี้"
+
+
+#. Label of the custom_tax_adjustment_against (Link) field in DocType 'Purchase
+#. Invoice'
+#. Label of the custom_tax_adjustment_against (Link) field in DocType 'Sales
+#: erpnext_thailand_localization/thai_vat/custom/purchase_invoice.json:113
+#: erpnext_thailand_localization/thai_vat/custom/sales_invoice.json:113
+msgid "Tax Adjustment Against"
+msgstr "อ้างอิงใบกำกับภาษีเดิม"
+
+
+#. Label of the note_type (Select) field in DocType 'Tax Adjustment Reason'
+#: erpnext_thailand_localization/thai_vat/doctype/tax_adjustment_reason/tax_adjustment_reason.json:19
+msgid "Note Type"
+msgstr "ประเภทเอกสาร"
+
+
+#. Label of the custom_tax_adjustment_original_value (Currency) field in
+#. DocType 'Purchase Invoice'
+#. DocType 'Sales Invoice'
+#: erpnext_thailand_localization/thai_vat/custom/purchase_invoice.json:326
+#: erpnext_thailand_localization/thai_vat/custom/sales_invoice.json:326
+msgid "Original Value"
+msgstr "มูลค่าเดิม"
+
+
+#. Label of the custom_tax_adjustment_corrected_value (Currency) field in
+#. DocType 'Purchase Invoice'
+#. DocType 'Sales Invoice'
+#: erpnext_thailand_localization/thai_vat/custom/purchase_invoice.json:255
+#: erpnext_thailand_localization/thai_vat/custom/sales_invoice.json:255
+msgid "Corrected Value"
+msgstr "มูลค่าที่ถูกต้อง"
+
+
+#. Label of the custom_tax_adjustment_value_difference (Currency) field in
+#. DocType 'Purchase Invoice'
+#. DocType 'Sales Invoice'
+#: erpnext_thailand_localization/thai_vat/custom/purchase_invoice.json:681
+#: erpnext_thailand_localization/thai_vat/custom/sales_invoice.json:681
+msgid "Value Difference"
+msgstr "ผลต่างมูลค่า"
+
+
+#. Label of the custom_tax_adjustment_vat_difference (Currency) field in
+#. DocType 'Purchase Invoice'
+#. DocType 'Sales Invoice'
+#: erpnext_thailand_localization/thai_vat/custom/purchase_invoice.json:752
+#: erpnext_thailand_localization/thai_vat/custom/sales_invoice.json:752
+msgid "VAT Difference"
+msgstr "ผลต่างภาษีมูลค่าเพิ่ม"
+
+
+#. Option for the 'Tax Adjustment Type' (Select) field in DocType 'Purchase
+#. Invoice'
+#. Option for the 'Tax Adjustment Type' (Select) field in DocType 'Sales
+#. Option for the 'Note Type' (Select) field in DocType 'Tax Adjustment Reason'
+#: erpnext_thailand_localization/thai_vat/custom/purchase_invoice.json:621
+#: erpnext_thailand_localization/thai_vat/custom/sales_invoice.json:621
+#: erpnext_thailand_localization/thai_vat/doctype/tax_adjustment_reason/tax_adjustment_reason.json:20
+msgid "Credit Note"
+msgstr "ใบลดหนี้"
+
+
+#. Option for the 'Tax Adjustment Type' (Select) field in DocType 'Purchase
+#. Invoice'
+#. Option for the 'Tax Adjustment Type' (Select) field in DocType 'Sales
+#. Option for the 'Note Type' (Select) field in DocType 'Tax Adjustment Reason'
+#: erpnext_thailand_localization/thai_vat/custom/purchase_invoice.json:621
+#: erpnext_thailand_localization/thai_vat/custom/sales_invoice.json:621
+#: erpnext_thailand_localization/thai_vat/doctype/tax_adjustment_reason/tax_adjustment_reason.json:20
+msgid "Debit Note"
+msgstr "ใบเพิ่มหนี้"
+
+
+#: erpnext_thailand_localization/data/initial_fixtures/set_tax_adjustment_reason/__init__.py:12
+msgid "Goods delivered exceed the agreed quantity."
+msgstr "ส่งสินค้าเกินจำนวนที่ตกลง"
+
+
+#: erpnext_thailand_localization/data/initial_fixtures/set_tax_adjustment_reason/__init__.py:13
+msgid "Services exceed the agreed scope."
+msgstr "ให้บริการเกินข้อกำหนดที่ตกลง"
+
+
+#: erpnext_thailand_localization/data/initial_fixtures/set_tax_adjustment_reason/__init__.py:14
+msgid "The original price was calculated too low."
+msgstr "คำนวณราคาสินค้าหรือค่าบริการต่ำกว่าความเป็นจริง"
+
+
+#: erpnext_thailand_localization/data/initial_fixtures/set_tax_adjustment_reason/__init__.py:15
+msgid "Price reduction for defective, damaged, short, or non-compliant goods or services."
+msgstr "ลดราคาเพราะสินค้าหรือบริการบกพร่อง เสียหาย ขาดจำนวน หรือผิดข้อกำหนด"
+
+
+#: erpnext_thailand_localization/data/initial_fixtures/set_tax_adjustment_reason/__init__.py:16
+msgid "The original price was calculated too high."
+msgstr "คำนวณราคาสินค้าหรือค่าบริการสูงกว่าความเป็นจริง"
+
+
+#: erpnext_thailand_localization/data/initial_fixtures/set_tax_adjustment_reason/__init__.py:17
+msgid "Goods returned or exchanged under the stated conditions."
+msgstr "คืนหรือแลกเปลี่ยนสินค้าตามเงื่อนไขที่กำหนด"
+
+
+#: erpnext_thailand_localization/data/initial_fixtures/set_tax_adjustment_reason/__init__.py:18
+msgid "Compensation required by law."
+msgstr "จ่ายค่าชดเชยตามกฎหมาย"
+
+
+#: erpnext_thailand_localization/data/initial_fixtures/set_tax_adjustment_reason/__init__.py:19
+msgid "Refund of advances, deposits, or similar payments under a trade agreement."
+msgstr "คืนเงินล่วงหน้า เงินประกัน เงินมัดจำ หรือเงินลักษณะเดียวกันตามข้อตกลงทางการค้า"
+
+
+#: erpnext_thailand_localization/data/initial_fixtures/set_tax_adjustment_reason/__init__.py:20
+msgid "Service contract cancelled because services were defective, non-compliant, or not provided."
+msgstr "ยกเลิกสัญญาเพราะบริการบกพร่อง ผิดข้อกำหนด หรือไม่ได้ให้บริการ"
+
+
+#: erpnext_thailand_localization/thai_vat/service/tax_adjustment.py:12
+msgid "Select a Tax Adjustment Type."
+msgstr "กรุณาเลือกประเภทใบเพิ่มหนี้/ใบลดหนี้"
+
+
+#: erpnext_thailand_localization/thai_vat/service/tax_adjustment.py:23
+msgid "Select an original invoice other than this adjustment."
+msgstr "กรุณาเลือกใบกำกับภาษีเดิมที่ไม่ใช่เอกสารปรับปรุงฉบับนี้"
+
+
+#: erpnext_thailand_localization/thai_vat/service/tax_adjustment.py:35
+msgid "Select a submitted original invoice with the same company, party and currency."
+msgstr "กรุณาเลือกใบกำกับภาษีเดิมที่ยืนยันแล้วและมีบริษัท คู่ค้า และสกุลเงินเดียวกัน"
+
+
+#: erpnext_thailand_localization/thai_vat/service/tax_adjustment.py:39
+msgid "Credit Notes must decrease value and Debit Notes must increase value."
+msgstr "ใบลดหนี้ต้องลดมูลค่าและใบเพิ่มหนี้ต้องเพิ่มมูลค่า"
+

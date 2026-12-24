@@ -62,8 +62,20 @@ class VATEntryController(Document):
 			if frappe.db.exists(doctype, filters):
 				frappe.throw(_("An active VAT Entry already exists for this source."))
 
+		self.set_tax_adjustment_details(source)
 		if self.voucher_type == "Journal Entry":
 			validate_journal_vat(self, source)
+
+	def set_tax_adjustment_details(self, source):
+		self.vat_entry_type = "Tax Invoice"
+		self.original_document_type = None
+		self.original_document = None
+		if source.doctype in ("Sales Invoice", "Purchase Invoice") and source.get(
+			"custom_is_tax_adjustment_note"
+		):
+			self.vat_entry_type = source.custom_tax_adjustment_type
+			self.original_document_type = source.doctype
+			self.original_document = source.custom_tax_adjustment_against
 
 	def validate_generated_details(self, previous):
 		if not previous or not previous.auto_generated:

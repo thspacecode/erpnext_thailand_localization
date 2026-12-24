@@ -454,3 +454,29 @@ Then(
 		await expect(control.locator(".control-value")).toHaveText(value);
 	}
 );
+
+Then(
+	"the {formField} checkbox is {word}",
+	async ({ bddForm }, field: Field, state: string) => {
+		expect(["selected", "cleared"]).toContain(state);
+		const control = await bddForm.control(field);
+		await expect(control).toBeVisible();
+		await expect(control.locator("input[type=checkbox][data-fieldname]"))
+			.toBeChecked({ checked: state === "selected" });
+	}
+);
+
+Then("document field {string} is empty", async ({ bddForm }, fieldname: string) => {
+	await expect.poll(async () => (await bddForm.document())[fieldname] ?? "").toBe("");
+});
+
+Then(
+	"document field {string} has numeric value {float}",
+	async ({ bddForm }, fieldname: string, value: number) => {
+		await expect.poll(async () => Number((await bddForm.document())[fieldname])).toBe(value);
+	}
+);
+
+Then("field {formField} is hidden", async ({ bddForm }, field: Field) => {
+	await expect(await bddForm.control(field)).toBeHidden();
+});

@@ -160,18 +160,48 @@ class TestPP30Filing(TestCase):
 			self.assertEqual(frappe.parse_json(doc.branches[0].address_snapshot).postal_code, "10500")
 
 	def test_invalid_amounts(self):
-		"""Reject negative amounts and sales categories that exceed total sales."""
-		# Arrange: A valid baseline uses entered VAT amounts.
-		doc = frappe.get_doc(doctype="PP30 Filing", sales_amount=100, zero_rated_sales=20)
+		"""Reject non-finite signed totals and negative carried-forward credit."""
+		# Arrange: Credit notes may make source totals negative, but not prior credit.
+		doc = frappe.get_doc(doctype="PP30 Filing", sales_amount=-100, output_vat=-7)
 		doc.calculate_amounts()
-		# Act and assert: Change one condition at a time.
-		doc.output_vat = -1
+		self.assertEqual(doc.excess_vat, Decimal("7.00"))
+		# Act and assert: Reject non-finite inputs rather than propagating them.
+		for field in (
+			"sales_amount",
+			"zero_rated_sales",
+			"exempt_sales",
+			"output_vat",
+			"purchase_amount",
+			"input_vat",
+		):
+			for value in (float("nan"), float("inf"), float("-inf")):
+				with self.subTest(field=field, value=value):
+					before = doc.get(field)
+					doc.set(field, value)
+					with self.assertRaisesRegex(frappe.ValidationError, "finite numbers"):
+						doc.calculate_amounts()
+					doc.set(field, before)
+		doc.carried_forward_credit = -1
 		with self.assertRaisesRegex(frappe.ValidationError, "finite, non-negative"):
 			doc.calculate_amounts()
-		doc.output_vat = 0
-		doc.zero_rated_sales = 101
-		with self.assertRaisesRegex(frappe.ValidationError, "must not exceed monthly sales"):
-			doc.calculate_amounts()
+
+	def test_calculate_taxable_sales(self):
+		"""Preserve negative taxable, zero-rated and exempt credit-note bases."""
+		# Arrange: Three credit-note categories reduce monthly sales by 600.
+		doc = frappe.get_doc(
+			doctype="PP30 Filing",
+			sales_amount=-600,
+			zero_rated_sales=-200,
+			exempt_sales=-300,
+			output_vat=-7,
+		)
+		# Act and assert: Only the taxable credit base contributes to box 4.
+		doc.calculate_amounts()
+		self.assertEqual(doc.sales_amount, Decimal("-600.00"))
+		self.assertEqual(doc.zero_rated_sales, Decimal("-200.00"))
+		self.assertEqual(doc.exempt_sales, Decimal("-300.00"))
+		self.assertEqual(doc.taxable_sales, Decimal("-100.00"))
+		self.assertEqual(doc.excess_vat, Decimal("7.00"))
 
 	def test_validate_taxpayer(self):
 		"""Require an explicit Buddhist Era year and numeric taxpayer identifiers."""

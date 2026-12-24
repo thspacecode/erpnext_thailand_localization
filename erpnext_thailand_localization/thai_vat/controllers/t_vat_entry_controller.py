@@ -222,3 +222,23 @@ class VATEntryControllerTest:
 			):
 				with self.assertRaisesRegex(frappe.ValidationError, "Cancel the submitted PP30"):
 					entry.before_cancel()
+
+		def test_set_tax_adjustment_details(self):
+			"""Reset adjustment references when the source is a regular VAT document."""
+			# Arrange: Model a credit note, then replace it with a regular source.
+			entry = self.make_entry()
+			source = frappe.get_doc(
+				doctype="Sales Invoice",
+				custom_is_tax_adjustment_note=1,
+				custom_tax_adjustment_type="Credit Note",
+				custom_tax_adjustment_against="ORIGINAL-1",
+			)
+			# Act and assert: Classification comes from the source, not amount signs.
+			entry.set_tax_adjustment_details(source)
+			self.assertEqual(entry.vat_entry_type, "Credit Note")
+			self.assertEqual(entry.original_document_type, "Sales Invoice")
+			self.assertEqual(entry.original_document, "ORIGINAL-1")
+			entry.set_tax_adjustment_details(frappe.get_doc(doctype="Journal Entry"))
+			self.assertEqual(entry.vat_entry_type, "Tax Invoice")
+			self.assertIsNone(entry.original_document_type)
+			self.assertIsNone(entry.original_document)

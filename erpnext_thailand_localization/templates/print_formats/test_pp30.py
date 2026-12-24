@@ -49,6 +49,32 @@ class TestPP30Print(unittest.TestCase):
 			},
 		)
 
+	def test_render_negative_amounts(self):
+		"""Keep negative base and VAT signs, including credits below one baht."""
+		# Arrange and act: Render regular-filing credit amounts in the real template.
+		soup = BeautifulSoup(
+			self.render_form(
+				filing_type="Regular Filing",
+				sales_amount=-10000,
+				taxable_sales=-10000,
+				output_vat=-700,
+				purchase_amount=-10000,
+				input_vat=-0.70,
+			),
+			"html.parser",
+		)
+		# Assert: No absolute-value conversion; the fractional credit retains -0 baht.
+		for field in ("sales_amount", "taxable_sales", "purchase_amount"):
+			self.assertEqual(
+				[text.get_text() for text in soup.select(f'g[data-field="{field}"] text')], ["-10,000", "00"]
+			)
+		self.assertEqual(
+			[text.get_text() for text in soup.select('g[data-field="output_vat"] text')], ["-700", "00"]
+		)
+		self.assertEqual(
+			[text.get_text() for text in soup.select('g[data-field="input_vat"] text')], ["-0", "70"]
+		)
+
 	def test_render_filing_type(self):
 		"""Mark only the selected filing type and show the additional sequence."""
 		# Arrange and act: Render both filing types from their saved values.
