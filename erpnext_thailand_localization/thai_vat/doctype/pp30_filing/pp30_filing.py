@@ -285,7 +285,7 @@ class PP30Filing(Document):
 		self.calculate_taxable_sales(self, fields)
 		credit = self.money(self.carried_forward_credit)
 		self.carried_forward_credit = credit
-		difference = self.money(self.output_vat) - self.money(self.input_vat)
+		difference = self.signed_money(self.output_vat) - self.signed_money(self.input_vat)
 		self.vat_payable_before_credit = max(difference, Decimal("0.00"))
 		self.excess_vat_before_credit = max(-difference, Decimal("0.00"))
 		self.vat_payable = max(difference - credit, Decimal("0.00"))
@@ -293,14 +293,12 @@ class PP30Filing(Document):
 
 	def calculate_taxable_sales(self, target, fields):
 		for field in fields:
-			target.set(field, self.money(target.get(field)))
+			target.set(field, self.signed_money(target.get(field)))
 		taxable = (
-			self.money(target.sales_amount)
-			- self.money(target.zero_rated_sales)
-			- self.money(target.exempt_sales)
+			self.signed_money(target.sales_amount)
+			- self.signed_money(target.zero_rated_sales)
+			- self.signed_money(target.exempt_sales)
 		)
-		if taxable < 0:
-			frappe.throw(_("Zero-rated and exempt sales must not exceed monthly sales."))
 		target.taxable_sales = taxable
 
 	def money(self, value):

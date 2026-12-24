@@ -161,7 +161,7 @@ body:has(.pp30-form) { margin: 0 !important; padding: 0 !important; }
 {% for field, y, baht_x, satang_x in amounts %}
 {% set parts = ('%.2f' | format(doc.get(field) or 0)).split('.') %}
 <g data-field="{{ field }}" font-size="9" text-anchor="end">
-<text x="{{ baht_x }}" y="{{ y }}">{{ '{:,}'.format(parts[0] | int) }}</text>
+<text x="{{ baht_x }}" y="{{ y }}">{{ '-0' if parts[0] == '-0' else '{:,}'.format(parts[0] | int) }}</text>
 <text x="{{ satang_x }}" y="{{ y }}">{{ parts[1] }}</text>
 </g>
 {% endfor %}
