@@ -37,6 +37,8 @@ class PurchaseVATEntry(VATEntryController):
 		filing_status: DF.Literal["Submitted", "Filed", "Non-Deductible"]
 		naming_series: DF.Literal["PVAT-.YYYY.-.#####"]
 		non_deductible: DF.Check
+		original_document: DF.DynamicLink | None
+		original_document_type: DF.Link | None
 		party: DF.Link
 		party_name: DF.Data | None
 		pending_allocation_account: DF.Link | None
@@ -51,6 +53,7 @@ class PurchaseVATEntry(VATEntryController):
 		tax_invoice_number: DF.Data | None
 		undue_vat_account: DF.Link | None
 		vat_details: DF.Table[VATEntryDetail]
+		vat_entry_type: DF.Literal["Tax Invoice", "Credit Note", "Debit Note"]
 		voucher_no: DF.DynamicLink
 		voucher_type: DF.Link
 	# end: auto-generated types

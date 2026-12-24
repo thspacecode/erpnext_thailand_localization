@@ -15,10 +15,15 @@
   "source_column",
   "voucher_no",
   "tax_invoice_section",
+  "vat_entry_type",
   "tax_invoice_number",
-  "tax_invoice_date",
   "tax_invoice_column",
+  "tax_invoice_date",
   "report_date",
+  "tax_adjustment_section",
+  "original_document_type",
+  "tax_adjustment_column",
+  "original_document",
   "main_section",
   "company",
   "main_column",
@@ -104,7 +109,7 @@
    "fieldname": "report_date",
    "fieldtype": "Date",
    "in_standard_filter": 1,
-   "label": "Report Date"
+   "label": "Posting Date"
   },
   {
    "fieldname": "party_section",
@@ -302,6 +307,40 @@
   {
    "fieldname": "filing_status_section",
    "fieldtype": "Section Break"
+  },
+  {
+   "default": "Tax Invoice",
+   "fieldname": "vat_entry_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "VAT Entry Type",
+   "options": "Tax Invoice\nCredit Note\nDebit Note",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.vat_entry_type == \"Credit Note\" || doc.vat_entry_type == \"Debit Note\"",
+   "fieldname": "tax_adjustment_section",
+   "fieldtype": "Section Break",
+   "label": "Tax Adjustment Detail"
+  },
+  {
+   "fieldname": "original_document_type",
+   "fieldtype": "Link",
+   "label": "Original Document Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tax_adjustment_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "original_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Original Document",
+   "options": "original_document_type",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -309,7 +348,7 @@
  "is_submittable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-24 19:42:11.328017",
+ "modified": "2026-12-24 19:57:25.625767",
  "modified_by": "Administrator",
  "module": "Thai VAT",
  "name": "Sales VAT Entry",

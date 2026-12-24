@@ -61,6 +61,9 @@ Feature: Sales credit and debit notes
     And I click "Sales VAT Entry" in the connections
     And I open row 1 in the list
     Then the current document is a submitted "Sales VAT Entry"
+    And field "VAT Entry Type" is filled with "Credit Note"
+    And field "Original Document Type" is filled with "Sales Invoice"
+    And field "Original Document" is filled with remembered document "original-invoice"
     And field "Source Document Type" is filled with "Sales Invoice"
     And field "Source Document" is filled with remembered document "adjustment-invoice"
     And field "Tax Invoice Number" is filled with remembered document "adjustment-invoice"
@@ -110,6 +113,9 @@ Feature: Sales credit and debit notes
     And I click "Sales VAT Entry" in the connections
     And I open row 1 in the list
     Then the current document is a submitted "Sales VAT Entry"
+    And field "VAT Entry Type" is filled with "Debit Note"
+    And field "Original Document Type" is filled with "Sales Invoice"
+    And field "Original Document" is filled with remembered document "original-invoice"
     And field "Source Document Type" is filled with "Sales Invoice"
     And field "Source Document" is filled with remembered document "adjustment-invoice"
     And field "Tax Invoice Number" is filled with remembered document "adjustment-invoice"

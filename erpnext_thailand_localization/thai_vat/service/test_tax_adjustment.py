@@ -52,6 +52,14 @@ class TestTaxAdjustment(ERPNextThaiTestSuite):
 		self.assertEqual(doc.is_return, int(sign == -1))
 		self.assertFalse(doc.return_against)
 		self.assertEqual(doc.custom_tax_adjustment_against, original.name)
+		self.assertEqual(entry.vat_entry_type, note_type)
+		self.assertEqual(entry.original_document_type, original.doctype)
+		self.assertEqual(entry.original_document, original.name)
+		original_entry = frappe.get_doc(
+			entry_type, {"voucher_type": original.doctype, "voucher_no": original.name}
+		)
+		self.assertEqual(original_entry.vat_entry_type, "Tax Invoice")
+		self.assertFalse(original_entry.original_document)
 		self.assertEqual(entry.tax_amount, sign * 7)
 		self.assertEqual(entry.docstatus, 1)
 		self.assertEqual(doc.custom_tax_adjustment_vat_difference, sign * 7)

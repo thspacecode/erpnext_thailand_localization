@@ -64,6 +64,9 @@ Feature: Purchase credit and debit notes
     When I remember this document as "adjustment-invoice"
     And I open the document in link field "Purchase VAT Entry" [fieldname=custom_purchase_vat_entry]
     Then the current document is a submitted "Purchase VAT Entry"
+    And field "VAT Entry Type" is filled with "Credit Note"
+    And field "Original Document Type" is filled with "Purchase Invoice"
+    And field "Original Document" is filled with remembered document "original-invoice"
     And field "Source Document Type" is filled with "Purchase Invoice"
     And field "Source Document" is filled with remembered document "adjustment-invoice"
     And field "Tax Invoice Number" is filled with remembered document "adjustment-bill"
@@ -114,6 +117,9 @@ Feature: Purchase credit and debit notes
     When I remember this document as "adjustment-invoice"
     And I open the document in link field "Purchase VAT Entry" [fieldname=custom_purchase_vat_entry]
     Then the current document is a submitted "Purchase VAT Entry"
+    And field "VAT Entry Type" is filled with "Debit Note"
+    And field "Original Document Type" is filled with "Purchase Invoice"
+    And field "Original Document" is filled with remembered document "original-invoice"
     And field "Source Document Type" is filled with "Purchase Invoice"
     And field "Source Document" is filled with remembered document "adjustment-invoice"
     And field "Tax Invoice Number" is filled with remembered document "adjustment-bill"

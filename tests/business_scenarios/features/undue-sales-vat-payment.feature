@@ -57,7 +57,7 @@ Feature: Create Sales VAT Entry from an undue VAT payment
     And field "Source Document" is filled with remembered document "undue-payment"
     And field "Tax Invoice Number" is filled with remembered document "undue-payment"
     And field "Tax Invoice Date" is today's date
-    And field "Report Date" is today's date
+    And field "Posting Date" [fieldname=report_date] is today's date
     And field "VAT Account" is filled with "Output VAT - DM"
     And table "VAT Details" [fieldname=vat_details] has 1 row
     And field "VAT Category" in row 1 of "VAT Details" [fieldname=vat_details] is filled with "Taxable"
