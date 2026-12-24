@@ -14,7 +14,7 @@ class TaxAdjustmentReason(Document):
 		from frappe.types import DF
 
 		note_type: DF.Literal["Credit Note", "Debit Note"]
-		reason: DF.Text
+		reason: DF.Data
 	# end: auto-generated types
 
 	pass
