@@ -6,4 +6,5 @@ from erpnext_thailand_localization.data.initial_fixtures.set_withholding_tax imp
 
 def execute():
 	SetTaxAdjustmentReason().make()
-	return SetWithholdingTax().make()
+	SetWithholdingTax().make()
+	return
